@@ -4,6 +4,31 @@
 // Ils ne se distinguent que par leurs vêtements, leur chapeau, leurs couleurs et leur arme. Les modèles sont faits de formes simples :
 // ils seront remplacés par tes vrais modèles 3D (Meshy) plus tard.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// ---------- les VRAIES armes 3D (reprises de nos anciens projets, rangées dans la Boîte à outils) ----------
+// katana : celui de Poly Haven ; kanabō de l'Oni : la massue cloutée de Meshy (« aztec war club »).
+// longueur = longueur finale ; prise = où est la main, le long du modèle (de -1 à 1) ; sens = de quel côté part la lame.
+const ARMES3D = {
+  katana: { url: 'modeles/katana.gltf', longueur: 2.0, prise: 0.62, sens: -1, eclat: '#4a5560' }, // eclat : la lame brille un peu dans la nuit
+  kanabo: { url: 'modeles/kanabo.gltf', longueur: 1.95, prise: -0.8, sens: 1 },
+};
+const chargees = {};
+function chargerArme(nom) {
+  if (!chargees[nom]) chargees[nom] = new GLTFLoader().loadAsync(ARMES3D[nom].url).then(g => {
+    const A = ARMES3D[nom], modele = g.scene, boite = new THREE.Box3().setFromObject(modele), L = boite.max.z - boite.min.z;
+    const milieu = (boite.max.z + boite.min.z) / 2;
+    const dedans = new THREE.Group(); dedans.add(modele); modele.position.z = -(milieu + A.prise * L / 2);
+    const arme = new THREE.Group(); arme.add(dedans); dedans.scale.setScalar(A.longueur / L); if (A.sens < 0) dedans.rotation.y = Math.PI;
+    arme.traverse(o => { if (o.isMesh) { o.castShadow = true; if (o.material.metalness !== undefined) { o.material.metalness = Math.min(o.material.metalness, 0.35); o.material.roughness = Math.max(o.material.roughness, 0.45); } if (A.eclat && o.material.emissive) o.material.emissive.set(A.eclat); } });
+    return arme;
+  }).catch(e => { console.warn('arme 3D non chargée, on garde l’arme simple', nom, e); return null; });
+  return chargees[nom];
+}
+// remplace l'arme simple par la vraie dès qu'elle est chargée (si ça rate, l'arme simple reste)
+function equiper(s, nom) {
+  chargerArme(nom).then(arme => { if (!arme || !s.armeProc) return; s.armeProc.visible = false; s.arme3d = arme.clone(); s.bras.add(s.arme3d); });
+}
 
 export const PERSOS = [
   { id: 'ronin', nom: 'Ronin', role: 'Corps à corps équilibré', couleur: '#d9413a',
@@ -69,7 +94,8 @@ export function construire(persoId, skinId) {
 
   if (P.id === 'ronin') {
     ajout(G.kasa, mat('#d8b46a'), 0, 2.2, 0);
-    ajout(G.manche, noir, 0, 0, 0.25, bras); ajout(G.lame, mLame, 0, 0, 1.2, bras);
+    var armeProc = new THREE.Group(); bras.add(armeProc);
+    ajout(G.manche, noir, 0, 0, 0.25, armeProc); ajout(G.lame, mLame, 0, 0, 1.2, armeProc);
   } else if (P.id === 'kunoichi') {
     ajout(new THREE.CylinderGeometry(0.37, 0.37, 0.2, 14, 1, true), noir, 0, 1.76, 0); // le masque sur le bas du visage
     const foulard = ajout(new THREE.BoxGeometry(0.16, 0.06, 0.9), accent, 0, 1.9, -0.55); foulard.rotation.x = -0.5;
@@ -88,7 +114,9 @@ export function construire(persoId, skinId) {
     for (let i = 0; i < 3; i++) { const t = ajout(new THREE.BoxGeometry(0.22, 0.34, 0.02), mat('#fff8e6'), 0, 0.1 + i * 0.05, 0.3 + i * 0.12, bras); t.rotation.z = (i - 1) * 0.35; }
   }
   racine.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  return { g: racine, c: g, haut, bras, jambes, corps, pas: 0, coup: 0, t: Math.random() * 10, geste: 0, persoId: P.id, skinId: S.id, base: g.scale.x };
+  const s = { g: racine, c: g, haut, bras, jambes, corps, pas: 0, coup: 0, t: Math.random() * 10, geste: 0, persoId: P.id, skinId: S.id, base: g.scale.x, armeProc };
+  if (P.id === 'ronin') equiper(s, 'katana');
+  return s;
 }
 
 // ---------- LE BOSS : l'Oni géant (modèle provisoire, remplacé plus tard par ton modèle Meshy) ----------
@@ -107,12 +135,15 @@ export function construireOni() {
   for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.4, 5), noir); const a = -1.3 + i * 0.33; m.position.set(Math.sin(a) * 0.36, 0.22, -0.18 + Math.cos(a) * -0.1); m.rotation.set(-0.6, 0, -a * 0.6); haut.add(m); } // la crinière
   const crocs = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.07, 0.05), corne); crocs.position.set(0, -0.16, 0.37); haut.add(crocs);
   const bras = new THREE.Group(); bras.position.set(0.62, 1.3, 0.1); g.add(bras); // la massue (kanabō)
-  const manche = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 6), mat('#5a3a22')); manche.rotation.x = Math.PI / 2; manche.position.z = 0.2; bras.add(manche);
-  const masse = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.11, 1.3, 8), fer); masse.rotation.x = Math.PI / 2; masse.position.z = 1.05; bras.add(masse);
-  for (let i = 0; i < 10; i++) { const p = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.12, 4), mat('#8a8a92')); const a = i * 2.4; p.position.set(Math.cos(a) * 0.16, Math.sin(a) * 0.16, 0.6 + (i % 5) * 0.2); p.rotation.set(Math.PI / 2, 0, a - Math.PI / 2); p.lookAt(p.position.x * 4, p.position.y * 4, p.position.z); bras.add(p); }
+  const armeProc = new THREE.Group(); bras.add(armeProc);
+  const manche = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 6), mat('#5a3a22')); manche.rotation.x = Math.PI / 2; manche.position.z = 0.2; armeProc.add(manche);
+  const masse = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.11, 1.3, 8), fer); masse.rotation.x = Math.PI / 2; masse.position.z = 1.05; armeProc.add(masse);
+  for (let i = 0; i < 10; i++) { const p = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.12, 4), mat('#8a8a92')); const a = i * 2.4; p.position.set(Math.cos(a) * 0.16, Math.sin(a) * 0.16, 0.6 + (i % 5) * 0.2); p.rotation.set(Math.PI / 2, 0, a - Math.PI / 2); p.lookAt(p.position.x * 4, p.position.y * 4, p.position.z); armeProc.add(p); }
   g.scale.setScalar(TAILLE_ONI);
   racine.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  return { g: racine, c: g, haut, bras, jambes, corps, pas: 0, coup: 0, t: Math.random() * 10, geste: 0, persoId: 'oni', skinId: 'base', base: TAILLE_ONI, oni: true };
+  const s = { g: racine, c: g, haut, bras, jambes, corps, pas: 0, coup: 0, t: Math.random() * 10, geste: 0, persoId: 'oni', skinId: 'base', base: TAILLE_ONI, oni: true, armeProc };
+  equiper(s, 'kanabo');
+  return s;
 }
 
 // ---------- les animations (provisoires, avant tes vraies animations) ----------

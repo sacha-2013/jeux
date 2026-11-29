@@ -7,7 +7,7 @@
 <title>Samouraïs</title>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <style>
 @font-face {
   font-family: 'Lilita One';
@@ -315,6 +315,7 @@ h3{color:var(--or);text-shadow:0 2px 0 #000}
 .bouton-rond{border:4px solid var(--encre);background:radial-gradient(circle at 50% 35%,#5a3d55,#2c1c2a);box-shadow:inset 0 3px 0 #ffffff30,0 4px 0 var(--encre);font-family:var(--titre);font-weight:400;font-size:18px;text-shadow:0 2px 0 #000}
 #b-super{background:url(img/super.webp) center/58% no-repeat,radial-gradient(circle at 50% 35%,#5a3d55,#2c1c2a);color:#fff;font-size:15px;padding-top:34px}
 #b-super.pret{border-color:var(--encre);background:url(img/super.webp) center/66% no-repeat,radial-gradient(circle at 50% 35%,#ffe38f,#e0a024);box-shadow:0 0 0 3px #f2c45a,0 0 18px #f2c45a,0 4px 0 var(--encre)}
+#message{border:3px solid var(--encre);background:linear-gradient(180deg,#2b1d2bf2,#1c131df2);box-shadow:inset 0 0 0 2px #c99a2e88,0 10px 30px #000a;font-family:var(--titre);font-size:18px}
 #fin h2{font-size:52px;text-shadow:0 4px 0 var(--encre),3px 0 0 var(--encre),-3px 0 0 var(--encre)}
 @media (max-width:640px){
  .rond,.gauche .rond{min-height:74px;font-size:12px;border-radius:16px;padding:4px 2px 6px}
