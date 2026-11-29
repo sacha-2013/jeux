@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { creerHorreur } from './horreur.js';
 import * as Multi from '../commun/multijoueur.js';
 import { PERSOS as TOUS_PERSOS, ACTIFS, SKINS, PRIX_PERSO, parId, skinParId, construire, construireOni, animer, geste, emote } from './persos.js';
-const VERSION = '2026-11-29-style-touches'; // (change à chaque mise à jour : les nouveautés s'ouvrent toutes seules)
+const VERSION = '2026-11-29-combat'; // (change à chaque mise à jour : les nouveautés s'ouvrent toutes seules)
 const PERSOS = TOUS_PERSOS.filter(p => ACTIFS.includes(p.id)); // (pour l'instant : le samouraï de base seulement)
 import { profil, sauver, debloquer } from './profil.js';
 import { RANGS, rangDe, rangSuivant, honneurDe, CADEAUX, OMAMORI_JOURS, connexionDuJour, reclamerConnexion, quetesDuJour, reclamerQuete, finDePartie, nbQuetesAReclamer, ARBRE, PRIX_NIVEAU, niveauArbre, ameliorer, bonusArbre,
@@ -22,7 +22,9 @@ const ACTIONS = [
   ['avancer', 'Avancer', 'KeyW'], ['reculer', 'Reculer', 'KeyS'], ['gauche', 'Aller à gauche', 'KeyA'], ['droite', 'Aller à droite', 'KeyD'],
   ['camGauche', 'Caméra : tourner à gauche', 'ArrowLeft'], ['camDroite', 'Caméra : tourner à droite', 'ArrowRight'],
   ['camHaut', 'Caméra : regarder plus haut', 'ArrowUp'], ['camBas', 'Caméra : regarder plus bas', 'ArrowDown'],
-  ['attaque', 'Attaquer', 'Space'], ['super', 'Super (et charge de l’Oni)', 'KeyR'], ['rugir', 'Rugir (l’Oni)', 'KeyF'],
+  ['attaque', 'Attaquer (maintiens pour enchaîner) · massue de l’Oni', 'Space'], ['esquive', 'Esquive (ruée) · bond de l’Oni', 'ShiftLeft'],
+  ['super', 'Super · charge de l’Oni', 'KeyR'], ['rugir', 'Oni : rugir', 'KeyF'], ['onde', 'Oni : onde de choc', 'KeyG'],
+  ['pluie', 'Oni (phase 2) : pluie de rochers', 'KeyC'], ['rayon', 'Oni (phase 2) : rayon démoniaque', 'KeyV'],
   ['emotes', 'Emotes', 'KeyE'], ['messages', 'Messages rapides', 'KeyT'],
 ];
 const TOUCHES_BASE = Object.fromEntries(ACTIONS.map(a => [a[0], a[2]]));
@@ -432,9 +434,10 @@ addEventListener('keydown', e => {
 $('r-touches-defaut').onclick = () => { T = { ...TOUCHES_BASE }; enAttenteTouche = null; sauverT(); dessinerTouches(); majAides(); };
 function majAides() {
   const n = nomTouche;
-  $('aide-pc').textContent = `${n(T.avancer)}${n(T.gauche)}${n(T.reculer)}${n(T.droite)} : bouger · ${n(T.camGauche)} ${n(T.camDroite)} ${n(T.camHaut)} ${n(T.camBas)} ou souris : caméra · clic ou ${n(T.attaque)} : frapper (essaie le mannequin !) · ${n(T.emotes)} : emotes · ${n(T.messages)} : messages · molette : zoom · Échap : libérer la souris · touches réglables dans ⚙️`;
+  $('aide-pc').textContent = `${n(T.avancer)}${n(T.gauche)}${n(T.reculer)}${n(T.droite)} : bouger · ${n(T.camGauche)} ${n(T.camDroite)} ${n(T.camHaut)} ${n(T.camBas)} : caméra · ${n(T.attaque)} ou le bouton ⚔ : frapper (maintiens pour enchaîner, essaie le mannequin !) · ${n(T.esquive)} : esquive · ${n(T.emotes)} : emotes · ${n(T.messages)} : messages · molette : zoom · touches réglables dans ⚙️`;
   for (const k of document.querySelectorAll('.kbd-super')) k.textContent = n(T.super);
-  if (typeof C !== 'undefined') $('combat-aide').textContent = C.role === 'boss' ? `Clic ou ${n(T.attaque)} : massue · Clic droit ou ${n(T.super)} : charge · ${n(T.rugir)} : rugir` : `Clic ou ${n(T.attaque)} : attaque · Clic droit ou ${n(T.super)} : super (jauge pleine)`;
+  if (typeof C !== 'undefined') $('combat-aide').textContent = C.role === 'boss' ? `Clique sur tes attaques (en bas à droite) ou : ${n(T.attaque)} massue ×3 · ${n(T.esquive)} bond · ${n(T.super)} charge · ${n(T.rugir)} rugir · ${n(T.onde)} onde · phase 2 : ${n(T.pluie)} rochers, ${n(T.rayon)} rayon` : `${n(T.attaque)} : frapper (3 coups d’affilée = estoc) · ${n(T.esquive)} : esquive (invincible un instant) · ${n(T.super)} : super (jauge pleine)`;
+  if (typeof construireBarre === 'function' && $('capacites').children.length) for (const b of $('capacites').children) { const k = b.querySelector('.capa-touche'); if (k) k.textContent = n(T[b.dataset.id]); }
 }
 const ouvrirReglages = () => { if (document.pointerLockElement) document.exitPointerLock(); dessinerReglages(); enAttenteTouche = null; dessinerTouches(); ouvrir('f-reglages'); };
 $('b-reglages').onclick = ouvrirReglages; $('b-reglages2').onclick = ouvrirReglages;
@@ -442,6 +445,7 @@ $('b-reglages').onclick = ouvrirReglages; $('b-reglages2').onclick = ouvrirRegla
 // ----- les nouveautés -----
 const NOUVEAUTES = [
   { titre: 'Nouveau style et touches réglables', date: '29 novembre', points: ['Une interface toute neuve : boutons en relief, fenêtres en laque et or, icônes peintes', 'Les vraies armes 3D : le katana du Ronin et le kanabō clouté de l’Oni', 'Tourne la caméra avec les flèches du clavier (plus besoin de la souris)', 'Change toutes tes touches dans ⚙️ Réglages → Les touches', 'La musique est retirée, en attendant de vraies musiques', 'Un filtre « jeu d’horreur » : grain de film, bords sombres, couleurs ternies, l’image qui tremble quand on est touché (se coupe dans ⚙️)'] },
+  { titre: 'Le vrai combat', date: '29 novembre', points: ['Les boutons d’attaque à l’écran : la souris sert à cliquer dessus (plus à tourner la caméra)', 'Le Ronin enchaîne 3 coups : coup, revers, puis un estoc qui avance et fait mal', 'L’esquive 💨 : une ruée rapide, invincible un instant', 'L’Oni a 7 attaques : massue ×3, charge, rugissement, bond sur le plus proche, onde de choc, et en phase 2 : pluie de rochers et rayon de feu', 'Une zone rouge se remplit au sol avant chaque coup de l’Oni : c’est le moment d’esquiver', 'PHASE 2 : à la moitié de sa vie, l’Oni entre en rage (plus grand, plus rapide, plus fort)', 'Relève tes amis à terre : reste près d’eux 4 s (cercle vert), mais attention, pendant ce temps tu prends 2× plus de dégâts'] },
   { titre: 'Un accueil vivant', date: '29 novembre', points: ['Ton profil complet (touche ton nom) avec tes stats et tes succès 🏅', 'Les 🧧 Omamori : des récompenses qu’on ouvre dès qu’on les gagne (on ne les achète jamais)', 'Les quêtes de la semaine et le défi du week-end', 'Le ciel de l’accueil suit l’heure réelle', 'Ton samouraï fête tes victoires', 'Gagner donne de l’honneur ; les yens et les Omamori viennent des quêtes, de la connexion, des rangs et des succès'] },
   { titre: 'Le vrai combat contre l’Oni', date: '29 novembre', points: ['Un joueur devient l’Oni géant (👹 « Je veux être l’Oni » dans le lobby), les autres l’affrontent pendant 3 minutes', 'Le samouraï de base, son attaque, son super et son arbre de stats', 'Les rangs (Ashigaru → Shōgun), la série de victoires 🔥, la récompense de connexion et les quêtes du jour', 'Les yens (¥) : à dépenser dans l’arbre de stats', 'L’histoire de la Lune Rouge', 'Les samouraïs ne peuvent pas se blesser entre eux'] },
   { titre: 'Sous pression', date: '29 novembre', points: ['Dans l’arène : bords sombres qui battent, cendres rouges qui montent, brume au sol', 'Des éclairs dans les nuages, et le tonnerre qui fait trembler la caméra', 'Quand tu as peu de vie : ton cœur bat et les couleurs s’éteignent', 'Quand on te touche : l’écran rougit et tremble'] },
@@ -744,7 +748,7 @@ function majJoueurs(js) {
     if (j.estMoi) continue; ids.add(j.id);
     if (!autres.has(j.id)) { autres.set(j.id, { sam: null, div: etiquette(j.nom), px: null, pz: null, pe: null, sk: null }); if (partie) montrer(j.nom + ' est arrivé !', 1800); }
   }
-  for (const [id, o] of autres) if (!ids.has(id)) { if (o.sam) scene.remove(o.sam.g); o.div.remove(); autres.delete(id); }
+  for (const [id, o] of autres) if (!ids.has(id)) { if (o.sam) scene.remove(o.sam.g); if (o.anneauKO) scene.remove(o.anneauKO); o.div.remove(); autres.delete(id); }
 }
 
 // =====================================================================
@@ -753,6 +757,11 @@ function majJoueurs(js) {
 // =====================================================================
 const DUREE_PARTIE = 180;                       // 3 minutes
 const ONI = { vieBase: 1500, vieParJoueur: 2600, vitesse: 5.6, rayon: 2.1 };
+// LA RÉANIMATION : un ami reste près de toi (2,6 m) pendant 4 s et te relève avec la moitié de ta vie.
+// Pendant qu'il te relève, il prend 2 fois plus de dégâts (c'est risqué !)
+const RELEVE = { rayon: 2.6, duree: 4, vie: 0.5, degatsAide: 2 };
+// ÉQUILIBRAGE : retour automatique long (8 s, puis +4 s à chaque fois) pour que se relever entre amis compte ;
+// seul contre l'Oni, ses coups font 15 % de dégâts en moins
 const vieMax = pe => 60 + parId(pe).stats.vie * 20;   // 100, 120 ou 140 selon le samouraï
 // les attaques de chaque samouraï (aussi forts, mais différents) : dégâts, recharge, et ce qu'il faut infliger pour remplir le super
 const KITS = {
@@ -763,14 +772,31 @@ const KITS = {
   onmyoji:  { att: { sorte: 'talisman', vitesse: 18, portee: 17, degats: 26, recharge: 0.6 }, sup: { sorte: 'soin', rayon: 5, duree: 4, soin: 22 }, jauge: 220 },
 };
 // les attaques de l'Oni
+// prepa / delai = le temps pendant lequel la zone rouge se remplit au sol : c'est l'INDICATION pour esquiver
 const ONI_ATT = {
-  massue: { portee: 5.2, angle: 1.0, degats: 30, recharge: 1.15, delai: 0.35 },
-  charge: { longueur: 11, duree: 0.7, degats: 35, recharge: 6 },
-  rugir:  { rayon: 8, degats: 12, recul: 6, recharge: 10 },
+  massue: { portee: 5.2, angle: 1.0, degats: 28, delai: 0.45, recharge: 0.55, fin: 1.1, cercle: 3.6, degats3: 40 }, // un enchaînement de 3 coups
+  charge: { longueur: 11, duree: 0.7, degats: 35, recharge: 6, prepa: 0.5 },
+  rugir:  { rayon: 8, degats: 12, recul: 6, recharge: 10, prepa: 0.35 },
+  bond:   { portee: 18, rayon: 3.8, degats: 35, recul: 4, recharge: 7, duree: 0.95, hauteur: 6 },    // il saute sur le samouraï le plus proche
+  onde:   { degats: 20, recul: 2.5, recharge: 9, nb: 3 },                                            // 3 anneaux qui s'élargissent
+  pluie:  { nb: 8, rayon: 2.2, degats: 25, recharge: 10, duree: 1.3 },                               // phase 2 : des rochers tombent du ciel
+  rayon:  { longueur: 24, largeur: 3, degats: 14, recharge: 12, prepa: 1.0, duree: 1.2 },             // phase 2 : un rayon de feu devant lui
 };
+// les boutons d'attaque (à l'écran, on clique dessus à la souris ou au doigt ; chacun a aussi sa touche)
+const CAPA = {
+  combattant: [
+    { id: 'attaque', nom: 'Frapper', img: 'katana', grand: true }, { id: 'esquive', nom: 'Esquive', txt: '💨' }, { id: 'super', nom: 'Super', img: 'super' },
+  ],
+  boss: [
+    { id: 'attaque', nom: 'Massue', img: 'oni', grand: true }, { id: 'esquive', nom: 'Bond', txt: '⤴️' }, { id: 'super', nom: 'Charge', txt: '🐗' },
+    { id: 'rugir', nom: 'Rugir', txt: '👹' }, { id: 'onde', nom: 'Onde', txt: '🌊' }, { id: 'pluie', nom: 'Rochers', txt: '☄️', p2: true }, { id: 'rayon', nom: 'Rayon', txt: '🔥', p2: true },
+  ],
+};
+const CLE_ONI = { attaque: 'att', esquive: 'bond', super: 'charge', rugir: 'rugir', onde: 'onde', pluie: 'pluie', rayon: 'rayon' };
 const C = { // l'état du combat chez moi
   enCours: false, role: 'combattant', boss: null, finA: 0, kos: 0, revientA: 0, sup: 0, pvMax: PV_MAX,
-  recharge: { att: 0, sup: 0, charge: 0, rugir: 0 }, chargeT: 0, chargeDir: 0, invisA: 0, bouclierA: 0,
+  recharge: { att: 0, sup: 0, charge: 0, rugir: 0, bond: 0, onde: 0, pluie: 0, rayon: 0, esq: 0 }, duree: {}, chargeT: 0, chargeDir: 0, invisA: 0, bouclierA: 0,
+  combo: 0, dernierCoup: -9, esquiveA: 0, dash: null, bond: null, occupeA: 0, p2: false,
   degats: 0, touches: 0, fini: false, veutBoss: false,
 };
 const PROJ = [];   // les projectiles en vol (shurikens, flèches, talismans)
@@ -832,6 +858,61 @@ function zoneAuSol(x, z, rayon, couleur, duree, intervalle, tick) {
   ZONES.push({ m, t: duree, tic: intervalle ? 0 : undefined, intervalle, tick });
 }
 
+// ---------- les ALERTES : la zone rouge qui se remplit au sol avant le coup (pour avoir le temps d'esquiver) ----------
+const ALERTES = [], TACHES = [];
+function planifier(delai, f) { TACHES.push({ a: horloge + delai, f }); }
+const mAlerte = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, fog: false });
+const geoRocher = new THREE.DodecahedronGeometry(0.9, 0), mRocher = new THREE.MeshLambertMaterial({ color: '#4a3a36', emissive: '#3a0a04' });
+function geoForme(f) {
+  if (f.forme === 'cercle') return new THREE.CircleGeometry(f.r, 40);
+  if (f.forme === 'anneau') return new THREE.RingGeometry(f.r1, f.r2, 48);
+  if (f.forme === 'arc') return new THREE.CircleGeometry(f.r, 24, Math.PI / 2 - f.angle, f.angle * 2);
+  const g = new THREE.PlaneGeometry(f.w, f.l); g.translate(0, f.l / 2, 0); return g; // la ligne part du point vers l'avant
+}
+// f = { forme: 'cercle'|'anneau'|'arc'|'ligne', x, z, a, r, r1, r2, angle, w, l } ; impact() est appelé quand la zone est pleine
+function alerte(f, duree, impact, opts) {
+  const g = new THREE.Group(); g.position.set(f.x, 0.13 + ALERTES.length * 0.002, f.z); g.rotation.y = f.a || 0;
+  const bord = new THREE.Mesh(geoForme(f), mAlerte('#ff2a1a', 0.22)), rempli = new THREE.Mesh(bord.geometry, mAlerte('#ff5a2a', 0.5));
+  bord.rotation.x = rempli.rotation.x = Math.PI / 2; g.add(bord, rempli); scene.add(g);
+  let rocher = null; if (opts && opts.rocher) { rocher = new THREE.Mesh(geoRocher, mRocher); rocher.position.set(f.x, 16, f.z); scene.add(rocher); }
+  ALERTES.push({ g, rempli, f, t: 0, duree, impact, rocher });
+}
+function dansForme(f, px, pz, marge) {
+  marge = marge == null ? 0.45 : marge;
+  const dx = px - f.x, dz = pz - f.z, d = Math.hypot(dx, dz), a = f.a || 0;
+  if (f.forme === 'cercle') return d < f.r + marge;
+  if (f.forme === 'anneau') return d > f.r1 - marge && d < f.r2 + marge;
+  if (f.forme === 'arc') { if (d > f.r + marge) return false; let e = Math.atan2(dx, dz) - a; e = Math.atan2(Math.sin(e), Math.cos(e)); return Math.abs(e) < f.angle || d < 1.6; }
+  const av = dx * Math.sin(a) + dz * Math.cos(a), cote = dx * Math.cos(a) - dz * Math.sin(a);
+  return av > -marge && av < f.l + marge && Math.abs(cote) < f.w / 2 + marge;
+}
+function majAlertes(dt) {
+  for (let i = ALERTES.length - 1; i >= 0; i--) {
+    const A = ALERTES[i]; A.t += dt; const k = Math.min(1, A.t / A.duree);
+    if (A.f.forme === 'ligne') A.rempli.scale.set(1, k, 1); else A.rempli.scale.set(k, k, 1);
+    A.rempli.material.opacity = 0.35 + 0.3 * k;
+    if (A.rocher) { A.rocher.position.y = 16 * (1 - k * k); A.rocher.rotation.x += dt * 3; }
+    if (k >= 1) { scene.remove(A.g); A.g.children[0].geometry.dispose(); if (A.rocher) scene.remove(A.rocher); ALERTES.splice(i, 1); try { A.impact && A.impact(); } catch (e) { console.warn(e); } }
+  }
+  for (let i = TACHES.length - 1; i >= 0; i--) if (horloge >= TACHES[i].a) { const T0 = TACHES[i]; TACHES.splice(i, 1); try { T0.f(); } catch (e) { console.warn(e); } }
+}
+// suis-je dans une zone rouge ? (pour l'indication « Sors de la zone ! »)
+const enDanger = () => C.role === 'combattant' && !moi.ko && ALERTES.some(A => A.t / A.duree > 0.15 && dansForme(A.f, moi.x, moi.z, 0.2));
+function viderAlertes() { for (const A of ALERTES) { scene.remove(A.g); if (A.rocher) scene.remove(A.rocher); } ALERTES.length = 0; TACHES.length = 0; }
+function recharger(cle, duree) { C.recharge[cle] = horloge + duree; C.duree[cle] = duree; }
+// les samouraïs encore debout dans l'arène (vus de chez moi)
+function ciblesCombattants() {
+  const l = [];
+  if (C.role === 'combattant' && !moi.ko) l.push({ x: moi.x, z: moi.z });
+  if (!partie) return l;
+  for (const [id, o] of autres) { if (id === C.boss || o.px == null) continue; const e = partie.etatLisse(id); if (e && e.l === 'arene' && !e.b && !e.ko) l.push({ x: o.px, z: o.pz }); }
+  return l;
+}
+function viserOni(portee) { // l'Oni vise le samouraï le plus proche (pas besoin de souris), sinon tout droit
+  let m = null, md = portee; for (const c of ciblesCombattants()) { const d = Math.hypot(c.x - moi.x, c.z - moi.z); if (d < md) { md = d; m = c; } }
+  return m ? Math.atan2(m.x - moi.x, m.z - moi.z) : moi.a;
+}
+
 // ---------- qui est où ----------
 function positionBoss() {
   if (!C.boss) return null;
@@ -846,7 +927,7 @@ function combattantsProches(x, z, r) { // les combattants (moi compris) à moins
 function directionVisee() { // vers où je vise : là où regarde la caméra, ou vers l'Oni s'il est tout près
   const b = positionBoss();
   if (C.role === 'combattant' && b && Math.hypot(b.x - moi.x, b.z - moi.z) < 9) return Math.atan2(b.x - moi.x, b.z - moi.z);
-  return cam.yaw + Math.PI;
+  return moi.a; // sinon : droit devant lui (là où il marche)
 }
 
 // ---------- mes attaques ----------
@@ -856,9 +937,24 @@ function attaquer() {
   if (moi.ko || C.fini) return;
   if (C.role === 'boss') { attaqueOni('massue'); return; }
   const K = KITS[moi.pe] || KITS.ronin, A = K.att;
-  if (horloge < C.recharge.att) return; C.recharge.att = horloge + A.recharge * (C.bonus ? C.bonus.recharge : 1);
-  moi.a = directionVisee(); monSam.coup = 1;
-  const d = { k: 'att', pe: moi.pe, x: +moi.x.toFixed(2), z: +moi.z.toFixed(2), a: +moi.a.toFixed(3), m: C.bonus ? +C.bonus.degats.toFixed(2) : 1 };
+  if (horloge < C.recharge.att) return;
+  // l'ENCHAÎNEMENT : 3 coups si on refrappe vite (coup, revers, estoc qui avance)
+  const n = A.sorte === 'arc' && horloge - C.dernierCoup < 0.9 && C.combo < 3 ? C.combo + 1 : 1; C.combo = n; C.dernierCoup = horloge;
+  recharger('att', (A.sorte === 'arc' ? (n === 3 ? 0.75 : 0.32) : A.recharge) * (C.bonus ? C.bonus.recharge : 1));
+  moi.a = directionVisee(); monSam.coup = 1; monSam.coupN = n;
+  const d = { k: 'att', n, pe: moi.pe, x: +moi.x.toFixed(2), z: +moi.z.toFixed(2), a: +moi.a.toFixed(3), m: C.bonus ? +C.bonus.degats.toFixed(2) : 1 };
+  partie.envoyer('att', d); jouerAttaque(d, partie.id, true);
+}
+// l'ESQUIVE : une ruée rapide (on ne peut pas être touché pendant 0,3 s)
+let dirMarche = { x: 0, z: 0 };
+function esquiver() {
+  if (!partie || !monSam || moi.ko || C.fini || C.dash) return;
+  if (horloge < C.recharge.esq) return;
+  recharger('esq', 2 * (C.bonus && C.enCours ? C.bonus.recharge : 1));
+  let dx = dirMarche.x, dz = dirMarche.z; if (Math.hypot(dx, dz) < 0.1) { dx = Math.sin(moi.a); dz = Math.cos(moi.a); }
+  const l = Math.hypot(dx, dz); C.dash = { dx: dx / l, dz: dz / l, t: 0.18 }; C.esquiveA = horloge + 0.32;
+  moi.a = Math.atan2(dx, dz);
+  const d = { k: 'esq', pe: moi.pe, x: +moi.x.toFixed(2), z: +moi.z.toFixed(2), a: +moi.a.toFixed(3) };
   partie.envoyer('att', d); jouerAttaque(d, partie.id, true);
 }
 function superAttaque() {
@@ -875,6 +971,7 @@ function jouerAttaque(d, de, estAMoi) {
   const x = +d.x, z = +d.z, a = +d.a; if (![x, z, a].every(isFinite)) return;
   const o = estAMoi ? monSam : autres.get(de)?.sam;
   if (d.k === 'lobby') { if (o) o.coup = 1; if (!estAMoi && moi.lieu === 'lobby') fxArc(x, z, a, 2.4, 0.9, '#ffffff'); return; }
+  if (d.k === 'esq') { fxAnneau(x, z, 1.6, '#cfe6ff', 0.3, 0.5); if (o) o.esq = 1; return; } // la ruée : un petit souffle au sol
   if (!C.enCours) return;
   const bossPos = positionBoss();
   const force = clamp(+d.m || 1, 1, 1.3); // le bonus d'attaque de son arbre de stats (au plus +30 %)
@@ -888,7 +985,15 @@ function jouerAttaque(d, de, estAMoi) {
   if (d.k === 'att') {
     if (o) o.coup = 1;
     const A = K.att;
-    if (A.sorte === 'arc') { fxArc(x, z, a, A.portee, A.angle, '#ffffff'); if (bossPos && dansArc(bossPos.x, bossPos.z, A.portee + ONI.rayon * 0.6, A.angle)) contre(A.degats); }
+    if (A.sorte === 'arc') {
+      const n = [1, 2, 3].includes(+d.n) ? +d.n : 1; if (o) o.coupN = n;
+      if (n < 3) { fxArc(x, z, a + (n === 2 ? 0.15 : -0.15), A.portee, A.angle, n === 2 ? '#cfe6ff' : '#ffffff'); if (bossPos && dansArc(bossPos.x, bossPos.z, A.portee + ONI.rayon * 0.6, A.angle)) contre(A.degats); }
+      else { // le 3e coup : un estoc qui avance et fait plus mal
+        const L = 4.6, ligne = new THREE.Mesh(new THREE.PlaneGeometry(1.2, L), mFx('#ffe9a8')); ligne.geometry.translate(0, L / 2, 0); ligne.rotation.x = -Math.PI / 2; ligne.rotation.z = Math.PI - a; ligne.rotation.order = 'YXZ'; ligne.rotation.set(-Math.PI / 2, 0, Math.PI + a); ligne.position.set(x, 1, z); scene.add(ligne); FX.push({ m: ligne, vie: 0.3, t: 0.3 });
+        if (estAMoi) { moi.x += Math.sin(a) * 1.4; moi.z += Math.cos(a) * 1.4; bouger(0, 0, 0); fxChiffre(moi.x, 3.1, moi.z, '⚔ ×3', '#ffe9a8'); }
+        if (bossPos && dansForme({ forme: 'ligne', x, z, a, w: 1.6, l: L }, bossPos.x, bossPos.z, ONI.rayon * 0.7)) contre(Math.round(A.degats * 1.75));
+      }
+    }
     else if (A.sorte === 'cercle') { fxAnneau(x, z, A.rayon, '#f0e6d0', 0.3, 0.6); if (bossPos && Math.hypot(bossPos.x - x, bossPos.z - z) < A.rayon + ONI.rayon * 0.6) contre(A.degats); }
     else if (A.sorte === 'shurikens') { for (let i = 0; i < A.nb; i++) lancerProjectile('shurikens', x, z, a + (i - (A.nb - 1) / 2) * A.ecart, A.vitesse, A.portee, Math.round(A.degats * force), de, estAMoi); }
     else lancerProjectile(A.sorte, x, z, a, A.vitesse, A.portee, Math.round(A.degats * force), de, estAMoi);
@@ -928,43 +1033,101 @@ function toucheBoss(degats, pos) {
 }
 
 // ---------- les attaques de l'Oni ----------
+const NOMS_ONI = { massue: 'La massue', charge: 'La charge', rugir: 'Le rugissement', bond: 'Le bond', onde: 'L’onde de choc', pluie: 'La pluie de rochers', rayon: 'Le rayon' };
 function attaqueOni(sorte) {
-  if (sorte === 'massue') { if (horloge < C.recharge.att) return; C.recharge.att = horloge + ONI_ATT.massue.recharge; }
-  if (sorte === 'charge') { if (horloge < C.recharge.charge) { montrer('La charge revient dans ' + Math.ceil(C.recharge.charge - horloge) + ' s', 900); return; } C.recharge.charge = horloge + ONI_ATT.charge.recharge; }
-  if (sorte === 'rugir') { if (horloge < C.recharge.rugir) { montrer('Le rugissement revient dans ' + Math.ceil(C.recharge.rugir - horloge) + ' s', 900); return; } C.recharge.rugir = horloge + ONI_ATT.rugir.recharge; }
-  moi.a = cam.yaw + Math.PI;
-  const d = { k: sorte, pe: 'oni', x: +moi.x.toFixed(2), z: +moi.z.toFixed(2), a: +moi.a.toFixed(3) };
+  if (!partie || !C.enCours || C.fini || moi.ko || C.role !== 'boss') return;
+  const A = ONI_ATT[sorte]; if (!A) return;
+  if (C.bond || C.chargeT > 0 || horloge < C.occupeA) return; // déjà en train de faire une grosse attaque
+  if ((sorte === 'pluie' || sorte === 'rayon') && !C.p2) { montrer('🔒 ' + NOMS_ONI[sorte] + ' se débloque en PHASE 2<br><small>(quand tu as perdu la moitié de ta vie)</small>', 1500); return; }
+  const cle = sorte === 'massue' ? 'att' : sorte;
+  if (horloge < C.recharge[cle]) { if (sorte !== 'massue') montrer(NOMS_ONI[sorte] + ' revient dans ' + Math.ceil(C.recharge[cle] - horloge) + ' s', 900); return; }
+  const f = C.p2 ? 0.75 : 1; // en phase 2, tout revient plus vite
+  const d = { k: sorte, x: +moi.x.toFixed(2), z: +moi.z.toFixed(2), a: 0, p2: C.p2 ? 1 : 0 };
+  if (sorte === 'massue') {
+    const n = horloge - C.dernierCoup < 1.3 && C.combo < 3 ? C.combo + 1 : 1; C.combo = n; C.dernierCoup = horloge; d.n = n;
+    recharger('att', (n === 3 ? A.fin : A.recharge) * f); d.a = viserOni(9);
+  } else {
+    recharger(cle, A.recharge * f); d.a = viserOni(sorte === 'rayon' ? 22 : 14);
+    if (sorte === 'charge') C.occupeA = horloge + A.prepa;
+    if (sorte === 'rayon') C.occupeA = horloge + A.prepa + A.duree;
+    if (sorte === 'onde') C.occupeA = horloge + 0.5;
+    if (sorte === 'bond') { // il saute sur le samouraï le plus proche (ou droit devant)
+      let m = null, md = A.portee; for (const c of ciblesCombattants()) { const dd = Math.hypot(c.x - moi.x, c.z - moi.z); if (dd < md && dd > 1) { md = dd; m = c; } }
+      const tx = m ? m.x : moi.x + Math.sin(moi.a) * 9, tz = m ? m.z : moi.z + Math.cos(moi.a) * 9;
+      d.tx = +clamp(tx, -MONDE.l / 2 + 2, MONDE.l / 2 - 2).toFixed(2); d.tz = +clamp(tz, -MONDE.h / 2 + 2, MONDE.h / 2 - 2).toFixed(2); d.a = Math.atan2(d.tx - moi.x, d.tz - moi.z);
+      C.bond = { x0: moi.x, z0: moi.z, tx: d.tx, tz: d.tz, t0: horloge, duree: A.duree };
+    }
+    if (sorte === 'pluie') { // des rochers sur les samouraïs, et d'autres un peu partout autour de l'Oni
+      const pts = []; for (const c of ciblesCombattants()) if (pts.length < A.nb && Math.hypot(c.x - moi.x, c.z - moi.z) < 22) pts.push([c.x + (Math.random() - .5) * 2, c.z + (Math.random() - .5) * 2]);
+      while (pts.length < A.nb) { const an = Math.random() * Math.PI * 2, r0 = 3 + Math.random() * 11; pts.push([moi.x + Math.sin(an) * r0, moi.z + Math.cos(an) * r0]); }
+      d.pts = pts.map(([x, z]) => [+clamp(x, -MONDE.l / 2 + 1, MONDE.l / 2 - 1).toFixed(1), +clamp(z, -MONDE.h / 2 + 1, MONDE.h / 2 - 1).toFixed(1)]);
+    }
+  }
+  d.a = +d.a.toFixed(3); moi.a = d.a;
   partie.envoyer('oni', d); jouerAttaqueOni(d, true);
 }
 function jouerAttaqueOni(d, estAMoi) {
+  if (!d) return;
+  if (d.k === 'p2') { passerPhase2(); return; }
   const x = +d.x, z = +d.z, a = +d.a; if (![x, z, a].every(isFinite)) return;
   const sam = estAMoi ? monSam : autres.get(C.boss)?.sam;
+  const fort = (d.p2 ? 1.2 : 1) * (C.seul ? 0.85 : 1); // en phase 2 il frappe plus fort ; contre un seul samouraï, un peu moins
+  const moiCible = () => C.role === 'combattant' && !moi.ko;
+  const toucher = (f, degats, recul) => { if (moiCible() && dansForme(f, moi.x, moi.z)) recevoirDegats(Math.round(degats * fort), C.boss, f.x, f.z, recul); };
+  const choc = (fx, fz, r, s) => { fxAnneau(fx, fz, r, '#ff5a3a', 0.45); PRESS.secousse = Math.max(PRESS.secousse, estAMoi ? s * 0.6 : s); };
   if (d.k === 'massue') {
-    const M = ONI_ATT.massue; if (sam) sam.coup = 1;
-    setTimeout(() => { // la massue tombe un peu après le geste : on a le temps d'esquiver
-      const fx = x + Math.sin(a) * 3.2, fz = z + Math.cos(a) * 3.2;
-      fxAnneau(fx, fz, 3.4, '#ff5a3a', 0.45); fxArc(x, z, a, M.portee, M.angle, '#ff8a6a'); PRESS.secousse = Math.max(PRESS.secousse, estAMoi ? 0.3 : 0.45);
-      if (C.role === 'combattant' && !moi.ko) { const dx = moi.x - x, dz = moi.z - z, dist = Math.hypot(dx, dz); let e = Math.atan2(dx, dz) - a; e = Math.atan2(Math.sin(e), Math.cos(e)); if (dist < M.portee && (Math.abs(e) < M.angle || dist < 2)) recevoirDegats(M.degats, C.boss, x, z, 2.5); }
-    }, M.delai * 1000);
+    const M = ONI_ATT.massue, n = [1, 2, 3].includes(+d.n) ? +d.n : 1; if (sam) { sam.coup = 1; sam.coupN = n; }
+    if (n < 3) { const f = { forme: 'arc', x, z, a: a + (n === 2 ? 0.2 : -0.2), r: M.portee, angle: M.angle }; alerte(f, M.delai, () => { fxArc(x, z, f.a, M.portee, M.angle, '#ff8a6a'); choc(x + Math.sin(a) * 3, z + Math.cos(a) * 3, 2.5, 0.35); toucher(f, M.degats, 2.5); }); }
+    else { const fx = x + Math.sin(a) * 3.2, fz = z + Math.cos(a) * 3.2, f = { forme: 'cercle', x: fx, z: fz, r: M.cercle }; alerte(f, M.delai + 0.25, () => { choc(fx, fz, M.cercle + 1, 0.6); toucher(f, M.degats3, 3.5); }); }
   } else if (d.k === 'charge') {
-    const H = ONI_ATT.charge; if (sam) sam.charge = true;
-    if (estAMoi) { C.chargeT = H.duree; C.chargeDir = a; }
-    const fx = x + Math.sin(a) * H.longueur, fz = z + Math.cos(a) * H.longueur;
-    const ligne = new THREE.Mesh(new THREE.PlaneGeometry(3.6, H.longueur), mFx('#ff3a2a')); ligne.rotation.x = -Math.PI / 2; ligne.rotation.z = -a; ligne.position.set((x + fx) / 2, 0.11, (z + fz) / 2); scene.add(ligne); FX.push({ m: ligne, vie: H.duree + 0.2, t: H.duree + 0.2 });
-    setTimeout(() => { if (sam) sam.charge = false; }, H.duree * 1000);
-    if (C.role === 'combattant' && !moi.ko) { // touché si je suis sur son chemin
-      const t0 = horloge, verif = () => { if (horloge - t0 > H.duree || moi.ko) return; const b = positionBoss(); if (b && Math.hypot(b.x - moi.x, b.z - moi.z) < ONI.rayon + 0.5) { recevoirDegats(H.degats, C.boss, b.x, b.z, 5); return; } requestAnimationFrame(verif); }; verif();
-    }
+    const H = ONI_ATT.charge, f = { forme: 'ligne', x, z, a, w: 3.6, l: H.longueur };
+    if (sam) geste(sam);
+    alerte(f, H.prepa, () => {
+      if (sam) sam.charge = true; if (estAMoi) { C.chargeT = H.duree; C.chargeDir = a; }
+      planifier(H.duree, () => { if (sam) sam.charge = false; });
+      if (moiCible()) { const t0 = horloge, verif = () => { if (horloge - t0 > H.duree || moi.ko || !C.enCours) return; const b = positionBoss(); if (b && Math.hypot(b.x - moi.x, b.z - moi.z) < ONI.rayon + 0.5) { recevoirDegats(Math.round(H.degats * fort), C.boss, b.x, b.z, 5); return; } requestAnimationFrame(verif); }; verif(); }
+    });
   } else if (d.k === 'rugir') {
-    const G = ONI_ATT.rugir; if (sam) geste(sam);
-    fxAnneau(x, z, G.rayon, '#ff2a2a', 0.7, 0.3); fxAnneau(x, z, G.rayon * 0.7, '#ffb0a0', 0.5, 2.5); PRESS.secousse = Math.max(PRESS.secousse, 0.7);
-    if (C.role === 'combattant' && !moi.ko && Math.hypot(moi.x - x, moi.z - z) < G.rayon) recevoirDegats(G.degats, C.boss, x, z, G.recul);
+    const G = ONI_ATT.rugir, f = { forme: 'cercle', x, z, r: G.rayon }; if (sam) geste(sam);
+    alerte(f, G.prepa, () => { fxAnneau(x, z, G.rayon, '#ff2a2a', 0.7, 0.3); fxAnneau(x, z, G.rayon * 0.7, '#ffb0a0', 0.5, 2.5); PRESS.secousse = Math.max(PRESS.secousse, 0.7); toucher(f, G.degats, G.recul); });
+  } else if (d.k === 'bond') {
+    const B = ONI_ATT.bond, tx = +d.tx, tz = +d.tz; if (!isFinite(tx) || !isFinite(tz)) return;
+    const f = { forme: 'cercle', x: tx, z: tz, r: B.rayon }; if (sam) geste(sam);
+    alerte(f, B.duree, () => { choc(tx, tz, B.rayon + 1.5, 0.9); fxAnneau(tx, tz, B.rayon * 0.6, '#ffb070', 0.5, 0.5); toucher(f, B.degats, B.recul); });
+  } else if (d.k === 'onde') {
+    const O = ONI_ATT.onde; if (sam) { sam.coup = 1; sam.coupN = 3; }
+    for (let i = 0; i < O.nb; i++) { const f = { forme: 'anneau', x, z, r1: 1.5 + i * 3.2, r2: 4.3 + i * 3.2 }; alerte(f, 0.6 + i * 0.45, () => { fxAnneau(x, z, f.r2, '#ff7a4a', 0.4, 0.3); PRESS.secousse = Math.max(PRESS.secousse, 0.35); toucher(f, O.degats, O.recul); }); }
+  } else if (d.k === 'pluie') {
+    const P = ONI_ATT.pluie; if (!Array.isArray(d.pts)) return; if (sam) geste(sam);
+    for (const p of d.pts.slice(0, 12)) { const px = +p[0], pz = +p[1]; if (!isFinite(px) || !isFinite(pz)) continue; const f = { forme: 'cercle', x: px, z: pz, r: P.rayon }; alerte(f, P.duree + Math.random() * 0.3, () => { choc(px, pz, P.rayon + 0.8, 0.3); toucher(f, P.degats, 1.5); }, { rocher: true }); }
+  } else if (d.k === 'rayon') {
+    const Y = ONI_ATT.rayon, f = { forme: 'ligne', x, z, a, w: Y.largeur, l: Y.longueur }; if (sam) geste(sam);
+    alerte(f, Y.prepa, () => {
+      const g = new THREE.Mesh(new THREE.BoxGeometry(Y.largeur * 0.7, 1.4, Y.longueur), mFx('#ff6a2a')); g.geometry.translate(0, 0, Y.longueur / 2);
+      g.position.set(x, 1.4, z); g.rotation.y = a; scene.add(g); FX.push({ m: g, vie: Y.duree, t: Y.duree }); PRESS.secousse = Math.max(PRESS.secousse, 0.6);
+      const nb = Math.round(Y.duree / 0.3); for (let i = 0; i < nb; i++) planifier(i * 0.3, () => toucher(f, Y.degats, 0.8));
+    });
   }
 }
-
+// LA PHASE 2 : à la moitié de sa vie, l'Oni entre en rage (plus grand, rougeoyant, plus rapide, 2 nouvelles attaques)
+function enRage(sam) {
+  if (!sam || sam.rage) return; sam.rage = true;
+  sam.g.traverse(o => { if (o.isMesh && o.material && o.material.emissive) { o.material = o.material.clone(); o.material.emissive.set('#6a0800'); } });
+  sam.c.scale.multiplyScalar(1.15);
+  const aura = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.7, 40), mAlerte('#ff3010', 0.45)); aura.rotation.x = -Math.PI / 2; aura.position.y = 0.08; sam.g.add(aura); sam.aura = aura;
+}
+function passerPhase2() {
+  if (C.p2 || !C.enCours) return; C.p2 = true;
+  PRESS.secousse = 1; PRESS.prochainEclair = horloge + 0.2;
+  if (scene.fog) scene.fog.color.lerp(new THREE.Color('#3a0505'), 0.6);
+  montrer(C.role === 'boss' ? '🔥 PHASE 2 !<br>Tu entres en rage : plus rapide, plus fort.<br><small>Nouvelles attaques : ☄️ Rochers (' + nomTouche(T.pluie) + ') et 🔥 Rayon (' + nomTouche(T.rayon) + ')</small>' : '🔥 PHASE 2 !<br>L’Oni entre en rage !<br><small>Attention aux rochers qui tombent et à son rayon de feu</small>', 3200);
+  construireBarre();
+}
 // ---------- je suis touché (c'est moi qui décide, comme la victime) ----------
 function recevoirDegats(degats, de, dx, dz, recul) {
   if (!C.enCours || moi.ko || C.fini) return;
+  if (C.role === 'combattant' && horloge < C.esquiveA) { fxChiffre(moi.x, 2.6, moi.z, 'Esquivé !', '#cfe6ff'); return; }
+  if (C.role === 'combattant' && C.enReleve) { degats *= RELEVE.degatsAide; fxChiffre(moi.x, 3.2, moi.z, '×2 (tu relèves un ami)', '#ff9a8a'); }
   if (C.role === 'combattant' && horloge < C.bouclierA) degats = Math.round(degats * 0.5); // protégé par le cri du Sōhei
   moi.pv -= degats;
   if (C.role === 'boss') { fxChiffre(moi.x, 6.5, moi.z, '-' + degats, '#ffd36a'); rougir = 0.12; PRESS.secousse = Math.max(PRESS.secousse, 0.12); }
@@ -980,8 +1143,12 @@ function recevoirDegats(degats, de, dx, dz, recul) {
 function tomber() {
   if (C.role === 'boss') { moi.ko = true; envoyer(); return; } // l'Oni est vaincu : l'hôte verra sa vie à 0
   C.kos++; moi.ko = true; monSam.ko = 0.01;
-  const attente = 5 + (C.kos - 1) * 3; C.revientA = horloge + attente;
-  montrer('💀 Tu es à terre ! Tu reviens dans ' + attente + ' s', 1800);
+  const attente = 8 + (C.kos - 1) * 4; C.revientA = horloge + attente; C.releve = 0;
+  montrer('💀 Tu es à terre !<br><small>Un ami peut te relever en restant près de toi, sinon tu reviens dans ' + attente + ' s</small>', 2200);
+}
+function relever() { // un ami m'a relevé : je me remets debout sur place
+  moi.ko = false; monSam.ko = 0; moi.pv = Math.round(C.pvMax * RELEVE.vie); C.releve = 0; C.bouclierA = horloge + 2;
+  fxAnneau(moi.x, moi.z, 3, '#7dffb0', 0.6, 0.3); fxChiffre(moi.x, 2.8, moi.z, '💚 Relevé !', '#7dffb0'); envoyer();
 }
 function revenir() {
   const p = departCombat('combattant'); moi.x = p.x; moi.z = p.z; moi.pv = C.pvMax; moi.ko = false; monSam.ko = 0; camSauter = true;
@@ -1008,8 +1175,9 @@ function commencer(d) {
   if (!d || typeof d.boss !== 'string') return;
   C.enCours = true; C.fini = false; C.boss = d.boss; C.role = d.boss === partie.id ? 'boss' : 'combattant';
   C.finA = horloge + (+d.duree || DUREE_PARTIE); C.kos = 0; C.sup = 0; C.degats = 0; C.touches = 0; C.invisA = 0; C.bouclierA = 0; C.chargeT = 0;
-  for (const k in C.recharge) C.recharge[k] = 0;
+  for (const k in C.recharge) C.recharge[k] = 0; C.duree = {}; C.combo = 0; C.dash = null; C.bond = null; C.occupeA = 0; C.p2 = false; C.esquiveA = 0; moi.h = 0; viderAlertes();
   const n = Math.max(1, (+d.n || 2) - 1); // le nombre de combattants
+  C.seul = n === 1; C.releve = 0; C.releves = 0;
   C.bonus = bonusArbre(moi.pe);
   C.defi = ['brouillard', 'enrage', 'esprit'].includes(d.defi) ? d.defi : '';
   C.pvMax = C.role === 'boss' ? Math.round((ONI.vieBase + ONI.vieParJoueur * n) * (C.defi === 'enrage' ? 0.75 : 1)) : Math.round(vieMax(moi.pe) * C.bonus.vie);
@@ -1020,11 +1188,11 @@ function commencer(d) {
   cam.yaw = C.role === 'boss' ? Math.PI : 0;
   aller('arene', true);
   $('combat').classList.remove('cache'); document.body.classList.toggle('est-boss', C.role === 'boss');
-  majAides();
+  majAides(); construireBarre();
   if (C.defi === 'brouillard') scene.fog = new THREE.Fog(AMBIANCES.arene.fond, 3, 20);
   { const jb = partie.joueurs().find(j => j.id === C.boss); const r = $('revelation'); $('rev-nom').textContent = C.role === 'boss' ? 'TOI !' : (jb ? jb.nom : '…') + ' !'; r.classList.remove('cache'); r.classList.remove('montre'); void r.offsetWidth; r.classList.add('montre'); PRESS.secousse = 0.8; setTimeout(() => r.classList.add('cache'), 2600); }
   const nomDefi = C.defi ? '<br><small>' + ({ brouillard: '🌫 Défi : Nuit de brouillard', enrage: '😡 Défi : Oni enragé', esprit: '✨ Défi : Esprit combatif' })[C.defi] + '</small>' : '';
-  setTimeout(() => montrer((C.role === 'boss' ? '👹 TU ES L’ONI !<br>Écrase-les tous, ou tiens 3 minutes.' : '⚔ L’Oni est là !<br>Unissez-vous pour l’abattre avant 3 minutes.') + nomDefi, 3000), 2400);
+  setTimeout(() => montrer((C.role === 'boss' ? '👹 TU ES L’ONI !<br>Écrase-les tous, ou tiens 3 minutes.<br><small>Tes attaques sont les boutons en bas à droite. À la moitié de ta vie : PHASE 2 !</small>' : '⚔ L’Oni est là !<br>Unissez-vous pour l’abattre avant 3 minutes.<br><small>Zone rouge au sol = son attaque arrive : sors-en ou fais une esquive 💨 (' + nomTouche(T.esquive) + ')</small>') + nomDefi, 3000), 2400);
   envoyer();
 }
 function verifierFin() { // l'hôte, toutes les demi-secondes
@@ -1045,7 +1213,7 @@ function finCombat(d) {
   $('fin-titre').textContent = gagne ? 'VICTOIRE' : 'DÉFAITE';
   $('fin-titre').className = gagne ? 'gagne' : 'perdu';
   $('fin-sous').textContent = d.gagnant === 'oni' ? (C.role === 'boss' ? 'Les samouraïs n’ont rien pu faire.' : 'L’Oni a gagné…') : (C.role === 'boss' ? 'Les samouraïs t’ont abattu.' : 'L’Oni est tombé !');
-  $('fin-stats').textContent = C.role === 'boss' ? `Temps : ${Math.floor(temps / 60)} min ${String(temps % 60).padStart(2, '0')}` : `Dégâts à l’Oni : ${C.degats} · Coups : ${C.touches} · À terre : ${C.kos} fois`;
+  $('fin-stats').textContent = C.role === 'boss' ? `Temps : ${Math.floor(temps / 60)} min ${String(temps % 60).padStart(2, '0')}` : `Dégâts à l’Oni : ${C.degats} · Coups : ${C.touches} · À terre : ${C.kos} fois · Amis relevés : ${C.releves || 0}`;
   $('fin').classList.remove('cache');
   if (document.pointerLockElement) document.exitPointerLock();
   recompenser(gagne);
@@ -1055,9 +1223,11 @@ function retourLobby() { if (!partie || !partie.estHote()) return; phase = 'lobb
 function quitterCombat() {
   C.enCours = false; C.fini = false; C.boss = null; C.role = 'combattant'; moi.ko = false; moi.role = 'combattant';
   $('combat').classList.add('cache'); $('fin').classList.add('cache'); document.body.classList.remove('est-boss');
-  for (const p of PROJ) scene.remove(p.m); PROJ.length = 0; for (const z of ZONES) scene.remove(z.m); ZONES.length = 0;
+  for (const p of PROJ) scene.remove(p.m); PROJ.length = 0; for (const z of ZONES) scene.remove(z.m); ZONES.length = 0; viderAlertes();
+  C.p2 = false; C.bond = null; C.dash = null; moi.h = 0; C.releve = 0;
+  for (const o of autres.values()) if (o.anneauKO) o.anneauKO.visible = false; $('releve-txt').classList.add('cache'); $('releve-txt').dataset.t = ''; $('alerte-txt').classList.add('cache');
   if (monSam && monSam.oni) changerMonModele(); else if (monSam) monSam.ko = 0;
-  cam.dist = 7.2;
+  cam.dist = 7.2; construireBarre();
 }
 $('fin-lobby').onclick = () => { if (partie && partie.estHote()) retourLobby(); else montrer('L’hôte va ramener tout le monde au lobby…', 1500); };
 
@@ -1065,9 +1235,35 @@ $('fin-lobby').onclick = () => { if (partie && partie.estHote()) retourLobby(); 
 function majCombat(dt) {
   if (!C.enCours) return;
   // mon retour après être tombé
-  if (moi.ko && C.role === 'combattant') { monSam.ko = Math.min(1, (monSam.ko || 0) + dt * 3); if (horloge >= C.revientA) revenir(); }
+  if (moi.ko && C.role === 'combattant') {
+    monSam.ko = Math.min(1, (monSam.ko || 0) + dt * 3);
+    // des amis debout près de moi ? (c'est moi qui compte, comme pour les dégâts)
+    let aides = 0; for (const [id, o] of autres) { if (id === C.boss || o.px == null) continue; const e = partie.etatLisse(id); if (e && e.l === 'arene' && !e.b && !e.ko && Math.hypot(o.px - moi.x, o.pz - moi.z) < RELEVE.rayon) aides++; }
+    C.releve = aides ? C.releve + dt / RELEVE.duree * (1 + 0.5 * (aides - 1)) : Math.max(0, C.releve - dt * 0.25);
+    if (C.releve >= 1) relever(); else if (horloge >= C.revientA) revenir();
+  }
+  // je peux relever un ami à terre : l'indication
+  { let txt = ''; C.enReleve = false;
+    if (C.role === 'combattant' && !moi.ko) for (const [id, o] of autres) {
+      if (id === C.boss || o.px == null) continue; const e = partie.etatLisse(id); if (!e || !e.ko || e.l !== 'arene') { if (o.vuKO && e && !e.ko && o.vuPres) { C.releves++; fxChiffre(o.px, 2.8, o.pz, '💚 Tu l’as relevé !', '#7dffb0'); } o.vuKO = false; o.vuPres = false; continue; }
+      const dist = Math.hypot(o.px - moi.x, o.pz - moi.z); o.vuKO = true; o.vuPres = dist < RELEVE.rayon + 0.5; if (dist < RELEVE.rayon) C.enReleve = true;
+      if (dist < 9 && !txt) { const nom = partie.joueurs().find(x => x.id === id)?.nom || 'ton ami', p = Math.round(clamp(+e.rv || 0, 0, 1) * 100); txt = (dist < RELEVE.rayon ? '💚 Tu relèves ' + nom + '… reste près de lui (⚠ tu prends 2× plus de dégâts)' : '💚 ' + nom + ' est à terre : va près de lui pour le relever') + '<i><s style="width:' + p + '%"></s></i>'; }
+      if (!o.anneauKO) { o.anneauKO = new THREE.Mesh(new THREE.RingGeometry(RELEVE.rayon - 0.15, RELEVE.rayon, 40), mAlerte('#7dffb0', 0.5)); o.anneauKO.rotation.x = -Math.PI / 2; scene.add(o.anneauKO); }
+      o.anneauKO.visible = true; o.anneauKO.position.set(o.px, 0.14, o.pz); o.anneauKO.material.opacity = 0.35 + Math.sin(horloge * 5) * 0.15; o.anneauFrame = horloge;
+    }
+    for (const o of autres.values()) if (o.anneauKO && o.anneauFrame !== horloge) o.anneauKO.visible = false;
+    if (moi.ko && C.role === 'combattant' && C.releve > 0.01) txt = '💚 Un ami te relève…<i><s style="width:' + Math.round(C.releve * 100) + '%"></s></i>';
+    const rt = $('releve-txt'); if (rt.dataset.t !== txt) { rt.dataset.t = txt; rt.innerHTML = txt; rt.classList.toggle('cache', !txt); } }
   // la charge de l'Oni : il fonce tout droit
   if (C.role === 'boss' && C.chargeT > 0) { C.chargeT -= dt; bouger(Math.sin(C.chargeDir), Math.cos(C.chargeDir), dt, ONI_ATT.charge.longueur / ONI_ATT.charge.duree); moi.a = C.chargeDir; }
+  // le bond de l'Oni : il vole jusqu'à sa cible
+  if (C.role === 'boss' && C.bond) { const B = C.bond, k = Math.min(1, (horloge - B.t0) / B.duree); moi.x = B.x0 + (B.tx - B.x0) * k; moi.z = B.z0 + (B.tz - B.z0) * k; moi.h = Math.sin(k * Math.PI) * ONI_ATT.bond.hauteur; if (k >= 1) { moi.h = 0; C.bond = null; bouger(0, 0, 0); } }
+  // la phase 2 : c'est l'Oni qui la déclenche (il connaît sa vie) et prévient tout le monde
+  if (C.role === 'boss' && !C.p2 && moi.pv > 0 && moi.pv <= C.pvMax * 0.5) { partie.envoyer('oni', { k: 'p2' }); passerPhase2(); }
+  if (C.role !== 'boss' && !C.p2 && C.boss) { const e = partie.etatLisse(C.boss); if (e && e.p2) passerPhase2(); }
+  if (C.p2) { const sb = C.role === 'boss' ? monSam : autres.get(C.boss)?.sam; if (sb) { enRage(sb); if (sb.aura) { sb.aura.material.opacity = 0.3 + Math.sin(horloge * 6) * 0.15; sb.aura.rotation.z += dt; } } }
+  // l'indication : je suis dans une zone rouge
+  $('alerte-txt').classList.toggle('cache', !enDanger());
   // la Kunoichi invisible
   const invis = horloge < C.invisA; monSam.g.traverse(o => { if (o.material && o.material.opacity !== undefined && !o.material.isMeshBasicMaterial) { o.material.transparent = invis; o.material.opacity = invis ? 0.35 : 1; } });
   // l'affichage
@@ -1077,20 +1273,17 @@ function majCombat(dt) {
   const b = C.role === 'boss' ? { pv: moi.pv, pm: C.pvMax } : (C.boss && partie.etatLisse(C.boss)) || null;
   if (b && b.pm) { $('vie-oni').style.width = clamp(b.pv / b.pm * 100, 0, 100) + '%'; $('vie-oni-txt').textContent = Math.max(0, Math.round(b.pv)) + ' / ' + b.pm; }
   $('ma-vie').style.width = clamp(moi.pv / C.pvMax * 100, 0, 100) + '%'; $('ma-vie-txt').textContent = Math.max(0, Math.round(moi.pv)) + ' / ' + C.pvMax;
-  if (C.role === 'boss') {
-    $('ma-jauge').style.width = (100 - clamp((C.recharge.charge - horloge) / ONI_ATT.charge.recharge * 100, 0, 100)) + '%';
-    $('b-super').textContent = horloge >= C.recharge.charge ? '💨' : Math.ceil(C.recharge.charge - horloge);
-    $('b-cri').textContent = horloge >= C.recharge.rugir ? '👹' : Math.ceil(C.recharge.rugir - horloge);
-  } else { $('ma-jauge').style.width = (C.sup * 100) + '%'; $('b-super').textContent = C.sup >= 1 ? '✨' : Math.floor(C.sup * 100) + '%'; }
-  $('b-super').classList.toggle('pret', C.role === 'boss' ? horloge >= C.recharge.charge : C.sup >= 1);
+  if (C.role === 'boss') $('ma-jauge').style.width = (100 - clamp((C.recharge.charge - horloge) / (C.duree.charge || 1) * 100, 0, 100)) + '%';
+  else $('ma-jauge').style.width = (C.sup * 100) + '%';
   document.body.classList.toggle('danger', C.role === 'combattant' && moi.pv <= C.pvMax * 0.35 && !moi.ko);
-  if (moi.ko && C.role === 'combattant') $('ko-txt').textContent = 'Tu reviens dans ' + Math.ceil(C.revientA - horloge) + ' s'; else $('ko-txt').textContent = '';
+  if (moi.ko && C.role === 'combattant') $('ko-txt').textContent = 'Tu reviens dans ' + Math.ceil(C.revientA - horloge) + ' s (ou un ami te relève)'; else $('ko-txt').textContent = '';
 }
 
 // dans le lobby, le clic fait juste un petit coup « pour rire » (sans dégâts)
 function coupDeLobby() {
   if (horloge < C.recharge.att) return; C.recharge.att = horloge + 0.45;
-  moi.a = cam.yaw + Math.PI; monSam.coup = 1;
+  monSam.coup = 1; monSam.coupN = 1;
+  { const dx = MANNEQUIN.x - moi.x, dz = MANNEQUIN.z - moi.z; if (Math.hypot(dx, dz) < 4) moi.a = Math.atan2(dx, dz); } // il vise le mannequin s'il est tout près
   fxArc(moi.x, moi.z, moi.a, 2.4, 0.9, '#ffffff');
   { const dx = MANNEQUIN.x - moi.x, dz = MANNEQUIN.z - moi.z, d = Math.hypot(dx, dz); let e = Math.atan2(dx, dz) - moi.a; e = Math.atan2(Math.sin(e), Math.cos(e));
     if (d < 3.2 && Math.abs(e) < 1.1) { const K = KITS[moi.pe] || KITS.ronin, b = bonusArbre(moi.pe); const deg = Math.round(K.att.degats * b.degats); MANNEQUIN.t = 1; fxChiffre(MANNEQUIN.x, 2.6, MANNEQUIN.z, '-' + deg, '#ffd36a'); partie.envoyer('mannequin', deg); } }
@@ -1127,29 +1320,71 @@ addEventListener('keydown', e => {
   touches.add(e.code); const a = actionDe(e.code);
   if (a || e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
   if (e.repeat) return;
-  if (a === 'attaque') attaquer(); else if (a === 'emotes') $('b-geste').click(); else if (a === 'messages') $('b-msg').click();
-  else if (a === 'super') superAttaque(); else if (a === 'rugir' && C.role === 'boss' && C.enCours) attaqueOni('rugir');
+  if (a === 'emotes') $('b-geste').click(); else if (a === 'messages') $('b-msg').click(); else if (a && CLE_ONI[a]) utiliser(a);
 });
-addEventListener('blur', () => touches.clear());
 addEventListener('keyup', e => touches.delete(e.code));
-addEventListener('blur', () => touches.clear());
+addEventListener('blur', () => { touches.clear(); tenus.clear(); });
 const toile = $('scene');
 toile.addEventListener('contextmenu', e => e.preventDefault());
-toile.addEventListener('mousedown', e => {
-  if (!partie || TACTILE) return;
-  if (!souris.verrou && !souris.essai) { souris.essai = true; try { const r = toile.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (err) {} }
-  if (e.button === 2) { superAttaque(); return; }
-  if (e.button === 0) { if (souris.verrou) { attaquer(); return; } souris.glisse = true; souris.bouge = 0; }
-});
-addEventListener('mouseup', e => { if (e.button === 0 && souris.glisse) { souris.glisse = false; if (souris.bouge < 6 && partie) attaquer(); } }); // un clic sans glisser = un coup
-addEventListener('mousemove', e => {
-  if (!partie || TACTILE) return;
-  if (souris.verrou) { tourner(e.movementX, e.movementY, 0.0026); return; }
-  if (souris.glisse) { souris.bouge += Math.abs(e.movementX) + Math.abs(e.movementY); tourner(e.movementX, e.movementY, 0.006); }
-});
-document.addEventListener('pointerlockchange', () => { souris.verrou = document.pointerLockElement === toile; souris.essai = false; document.body.classList.toggle('verrou', souris.verrou); });
-document.addEventListener('pointerlockerror', () => { souris.essai = false; });
+// (29/11) la souris ne sert plus à bouger ni à tourner la caméra : seulement à cliquer sur les boutons d'attaque. La molette zoome.
 addEventListener('wheel', e => { if (partie) cam.dist = clamp(cam.dist + Math.sign(e.deltaY) * 0.8, 3.5, C.role === 'boss' ? 22 : 16); }, { passive: true });
+
+// ---------- les BOUTONS D'ATTAQUE (en bas à droite, sur ordinateur et téléphone) ----------
+const tenus = new Set(); // les boutons qu'on garde appuyés (l'attaque : on maintient pour enchaîner)
+function utiliser(id) {
+  if (!partie) return;
+  if (!C.enCours) { if (id === 'attaque') attaquer(); else if (id === 'esquive') esquiver(); return; } // dans le lobby
+  if (C.role === 'boss') { attaqueOni(id === 'attaque' ? 'massue' : id === 'esquive' ? 'bond' : id === 'super' ? 'charge' : id); return; }
+  if (id === 'attaque') attaquer(); else if (id === 'esquive') esquiver(); else if (id === 'super') superAttaque();
+}
+let roleBarre = '';
+function construireBarre() {
+  const box = $('capacites'); box.textContent = '';
+  const role = C.enCours && C.role === 'boss' ? 'boss' : 'combattant'; roleBarre = role;
+  const liste = CAPA[role].filter(c => C.enCours || c.id !== 'super');
+  // la disposition : le gros bouton dans le coin, les autres en arc de cercle autour (comme sur téléphone)
+  const petits = liste.filter(c => !c.grand), places = [];
+  const anneau1 = petits.length <= 2 ? [12, 78] : [4, 46, 88], anneau2 = [18, 54, 90];
+  petits.forEach((c, i) => { const [r0, phi] = i < anneau1.length ? [108, anneau1[i]] : [180, anneau2[i - anneau1.length]]; places.push([r0, phi]); });
+  let ip = 0;
+  for (const c of liste) {
+    const b = el('button', 'capa' + (c.grand ? ' grand' : '')); b.dataset.id = c.id; b.setAttribute('aria-label', c.nom);
+    if (c.img) { const im = document.createElement('img'); im.src = 'img/' + c.img + '.webp'; im.alt = ''; b.appendChild(im); } else b.appendChild(el('span', 'capa-ico', c.txt));
+    b.appendChild(el('b', 'capa-cd')); b.appendChild(el('kbd', 'capa-touche', nomTouche(T[c.id]))); b.appendChild(el('small', 'capa-nom', c.nom));
+    const taille = c.grand ? 96 : 64, centre = [70, 78];
+    let rx = centre[0] - taille / 2, ry = centre[1] - taille / 2;
+    if (!c.grand) { const [r0, phi] = places[ip++], p = phi * Math.PI / 180; rx = centre[0] + r0 * Math.sin(p) - taille / 2; ry = centre[1] + r0 * Math.cos(p) - taille / 2; }
+    b.style.right = rx + 'px'; b.style.bottom = ry + 'px';
+    const appui = e => { e.preventDefault(); e.stopPropagation(); tenus.add(c.id); b.classList.add('appuye'); utiliser(c.id); };
+    const lache = () => { tenus.delete(c.id); b.classList.remove('appuye'); };
+    b.addEventListener('pointerdown', appui); b.addEventListener('pointerup', lache); b.addEventListener('pointerleave', lache); b.addEventListener('pointercancel', lache);
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    box.appendChild(b);
+  }
+  majBarre(true);
+}
+const cacheBarre = new Map();
+function etatCapa(id) { // { reste (s), frac (0..1 : la part qui reste à attendre), verrou, pret }
+  if (C.role === 'boss' && C.enCours) {
+    const c = CAPA.boss.find(x => x.id === id); if (c && c.p2 && !C.p2) return { verrou: true };
+    const cle = CLE_ONI[id], reste = Math.max(0, C.recharge[cle] - horloge); return { reste, frac: reste / (C.duree[cle] || 1), pret: reste <= 0 };
+  }
+  if (id === 'super') return { frac: 1 - C.sup, pct: Math.floor(C.sup * 100), pret: C.sup >= 1 };
+  const cle = id === 'attaque' ? 'att' : 'esq', reste = Math.max(0, C.recharge[cle] - horloge); return { reste, frac: reste / (C.duree[cle] || 1), pret: reste <= 0 };
+}
+function majBarre(force) {
+  const role = C.enCours && C.role === 'boss' ? 'boss' : 'combattant'; if (role !== roleBarre) { construireBarre(); return; }
+  for (const b of $('capacites').children) {
+    const id = b.dataset.id, s = etatCapa(id);
+    const txt = s.verrou ? '🔒' : s.pct != null && !s.pret ? s.pct + '%' : s.reste > 0.05 && id !== 'attaque' ? Math.ceil(s.reste) + '' : '';
+    const p = s.verrou ? 100 : Math.round(clamp(s.frac || 0, 0, 1) * 100);
+    const cle = txt + '|' + p + '|' + !!s.pret + '|' + !!s.verrou;
+    if (!force && cacheBarre.get(b) === cle) continue; cacheBarre.set(b, cle);
+    b.querySelector('.capa-cd').textContent = txt; b.style.setProperty('--p', p + '%');
+    b.classList.toggle('pret', !!s.pret && id !== 'attaque'); b.classList.toggle('verrou', !!s.verrou); b.classList.toggle('attend', p > 0 && !s.pret);
+  }
+}
+construireBarre();
 // téléphone : la manette à gauche, glisser à droite pour tourner la caméra, le bouton ⚔
 {
   const manette = $('manette'), bouton = manette.firstElementChild, vue = { id: null, x: 0, y: 0 };
@@ -1167,12 +1402,10 @@ addEventListener('wheel', e => { if (partie) cam.dist = clamp(cam.dist + Math.si
   }, { passive: false });
   const fin = e => { for (const t of e.changedTouches) { if (t.identifier === joy.id) { joy.id = null; joy.x = joy.y = 0; bouton.style.transform = ''; } if (t.identifier === vue.id) vue.id = null; } };
   addEventListener('touchend', fin); addEventListener('touchcancel', fin);
-  const brancher = (id, f) => { $(id).addEventListener('touchstart', e => { f(); e.preventDefault(); }, { passive: false }); $(id).addEventListener('click', f); };
-  brancher('frappe', attaquer); brancher('b-super', superAttaque); brancher('b-cri', () => attaqueOni('rugir'));
 }
 
 function bouger(dx, dz, dt, vitesse) {
-  const L = moi.lieu === 'lobby', V = vitesse || (C.role === 'boss' && C.enCours ? ONI.vitesse * (C.defi === 'enrage' ? 1.3 : 1) : VITESSE * (C.enCours && C.bonus ? C.bonus.vitesse : 1)), taille = C.role === 'boss' && C.enCours ? 1.7 : 0.55;
+  const L = moi.lieu === 'lobby', V = vitesse || (C.role === 'boss' && C.enCours ? ONI.vitesse * (C.defi === 'enrage' ? 1.3 : 1) * (C.p2 ? 1.2 : 1) : VITESSE * (C.enCours && C.bonus ? C.bonus.vitesse : 1)), taille = C.role === 'boss' && C.enCours ? 1.7 : 0.55;
   const cx = L ? LOBBY.x : 0, cz = L ? LOBBY.z : 0, hl = (L ? LOBBY.l : MONDE.l) / 2 - 0.8, hh = (L ? LOBBY.h : MONDE.h) / 2 - 0.8;
   moi.x = clamp(moi.x + dx * V * dt, cx - hl, cx + hl); moi.z = clamp(moi.z + dz * V * dt, cz - hh, cz + hh);
   for (const o of (L ? OBST_L : OBST)) { const ddx = moi.x - o.x, ddz = moi.z - o.z, d = Math.hypot(ddx, ddz), m = o.r + taille; if (d < m && d > 1e-4) { moi.x = o.x + ddx / d * m; moi.z = o.z + ddz / d * m; } }
@@ -1182,7 +1415,7 @@ function envoyer() {
   const hote = partie.estHote();
   partie.monEtat({ x: +moi.x.toFixed(2), z: +moi.z.toFixed(2), a: +moi.a.toFixed(2), pv: Math.max(0, Math.round(moi.pv)), pm: C.enCours ? C.pvMax : PV_MAX, l: moi.lieu, pr: pret ? 1 : 0, pe: moi.pe, sk: moi.sk,
     rg: rangDe(honneurDe(moi.pe)).icone, sr: profil.serie || 0,
-    b: C.enCours && C.role === 'boss' ? 1 : 0, ko: moi.ko ? 1 : 0, vb: C.veutBoss ? 1 : 0, iv: horloge < C.invisA ? 1 : 0,
+    b: C.enCours && C.role === 'boss' ? 1 : 0, p2: C.enCours && C.role === 'boss' && C.p2 ? 1 : 0, h: moi.h ? +moi.h.toFixed(2) : 0, ko: moi.ko ? 1 : 0, rv: moi.ko && C.releve ? +C.releve.toFixed(2) : 0, vb: C.veutBoss ? 1 : 0, iv: horloge < C.invisA ? 1 : 0,
     ph: hote ? phase : undefined, bs: hote && C.enCours ? C.boss : undefined, fa: hote && C.enCours ? Math.max(1, Math.round(C.finA - horloge)) : undefined });
 }
 
@@ -1243,10 +1476,14 @@ function boucle(t) {
     // la direction est donnée par la caméra (comme dans Post Aurum)
     const avX = -Math.sin(cam.yaw), avZ = -Math.cos(cam.yaw), drX = -avZ, drZ = avX;
     const dx = avX * iz + drX * ix, dz = avZ * iz + drZ * ix;
-    const bloque = moi.ko || C.fini || C.chargeT > 0, Vmax = C.role === 'boss' && C.enCours ? ONI.vitesse : VITESSE;
+    const bloque = moi.ko || C.fini || C.chargeT > 0 || !!C.bond || !!C.dash || (C.role === 'boss' && C.enCours && horloge < C.occupeA), Vmax = C.role === 'boss' && C.enCours ? ONI.vitesse : VITESSE;
     const vit = l > 0.12 && !bloque ? Vmax * l : 0;
+    dirMarche = l > 0.12 ? { x: dx, z: dz } : { x: 0, z: 0 };
+    if (C.dash) { C.dash.t -= dt; bouger(C.dash.dx, C.dash.dz, dt, 28); if (C.dash.t <= 0) C.dash = null; } // la ruée de l'esquive
+    if (tenus.has('attaque') || touches.has(T.attaque)) utiliser('attaque'); // maintenir = enchaîner les coups
+    majBarre(); majAlertes(dt);
     if (vit) { bouger(dx, dz, dt); const a = Math.atan2(dx, dz); let d = a - moi.a; d = Math.atan2(Math.sin(d), Math.cos(d)); moi.a += d * Math.min(1, dt * 14); }
-    monSam.g.position.set(moi.x, moi.lieu === 'lobby' ? 0.15 : 0, moi.z); monSam.g.rotation.y = moi.a; animer(monSam, vit, dt);
+    monSam.g.position.set(moi.x, (moi.lieu === 'lobby' ? 0.15 : 0) + (moi.h || 0), moi.z); monSam.g.rotation.y = moi.a; animer(monSam, vit, dt);
     if (rougir > 0) { rougir -= dt; monSam.corps.material.emissive.set(rougir > 0 ? '#ff2020' : '#000000'); }
     if (t - envoiT > 45) { envoiT = t; envoyer(); }
     majCombat(dt);
@@ -1260,7 +1497,7 @@ function boucle(t) {
       const invisible = !!e.iv; o.sam.g.traverse(m => { if (m.material && !m.material.isMeshBasicMaterial) { m.material.transparent = invisible; m.material.opacity = invisible ? (C.role === 'boss' ? 0.08 : 0.4) : 1; } });
       const x = clamp(e.x, -MONDE.l, MONDE.l), z = clamp(e.z, -MONDE.h, LOBBY.z + LOBBY.h);
       const v = o.px == null ? 0 : Math.hypot(x - o.px, z - o.pz) / Math.max(dt, 0.001);
-      o.px = x; o.pz = z; o.sam.g.visible = true; o.sam.g.position.set(x, e.l === 'lobby' ? 0.15 : 0, z); o.sam.g.rotation.y = +e.a || 0;
+      o.px = x; o.pz = z; o.sam.g.visible = true; o.sam.g.position.set(x, (e.l === 'lobby' ? 0.15 : 0) + clamp(+e.h || 0, 0, 10), z); o.sam.g.rotation.y = +e.a || 0;
       animer(o.sam, Math.min(v, VITESSE), dt);
       if (e.iv && C.role === 'boss') o.div.style.display = 'none'; else placerEtiquette(o.div, x, z, (+e.pv || 0) / (+e.pm || PV_MAX) * 100, e.b ? 7.6 : 2.9);
     }

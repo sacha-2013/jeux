@@ -195,7 +195,13 @@ export function animer(s, vitesse, dt) {
     if (s.geste === 0) { s.haut.rotation.x = 0; }
     return;
   }
-  if (s.coup > 0 && s.oni) { s.coup = Math.max(0, s.coup - dt * 2.2); const k = 1 - s.coup; s.bras.rotation.set(k < 0.4 ? -1.8 * (k / 0.4) : -1.8 + (k - 0.4) / 0.6 * 2.6, 0.15, 0); c.rotation.x = k > 0.4 ? 0.25 * Math.sin((k - 0.4) / 0.6 * Math.PI) : 0; return; }
-  if (s.coup > 0) { s.coup = Math.max(0, s.coup - dt * 3.4); const k = 1 - s.coup; s.bras.rotation.y = 1.3 - k * 2.8; s.bras.rotation.x = -0.15; }
+  if (s.coup > 0 && s.oni) { s.coup = Math.max(0, s.coup - dt * (s.coupN === 3 ? 1.6 : 2.2)); if (s.coupN === 2) s.bras.rotation.y = -0.6; const k = 1 - s.coup; s.bras.rotation.set(k < 0.4 ? -1.8 * (k / 0.4) : -1.8 + (k - 0.4) / 0.6 * 2.6, 0.15, 0); c.rotation.x = k > 0.4 ? 0.25 * Math.sin((k - 0.4) / 0.6 * Math.PI) : 0; return; }
+  if (s.esq > 0) { s.esq = Math.max(0, s.esq - dt * 4); c.rotation.x = 0.45 * Math.sin((1 - s.esq) * Math.PI); } // la ruée : penché en avant
+  if (s.coup > 0) { // les 3 coups de l'enchaînement : coup, revers, estoc
+    s.coup = Math.max(0, s.coup - dt * 3.4); const k = 1 - s.coup;
+    if (s.coupN === 2) { s.bras.rotation.y = -1.5 + k * 2.8; s.bras.rotation.x = -0.15; c.rotation.y = -0.25 * Math.sin(k * Math.PI); }
+    else if (s.coupN === 3) { s.bras.rotation.y = 0.05; s.bras.rotation.x = -0.1 - 0.5 * Math.sin(k * Math.PI); c.position.z = 0.45 * Math.sin(k * Math.PI); c.rotation.x = 0.2 * Math.sin(k * Math.PI); }
+    else { s.bras.rotation.y = 1.3 - k * 2.8; s.bras.rotation.x = -0.15; c.rotation.y = 0.2 * Math.sin(k * Math.PI); }
+  }
   else { s.bras.rotation.y += (0.45 - s.bras.rotation.y) * Math.min(1, dt * 10); s.bras.rotation.x = 0.35 + souffle * 2; s.bras.rotation.z = 0; }
 }
