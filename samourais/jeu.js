@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import * as Multi from '../commun/multijoueur.js';
 import { PERSOS, SKINS, PRIX_PERSO, parId, skinParId, construire, animer } from './persos.js';
-import { profil, sauver, skinDe, acheter, debloquer } from './profil.js';
+import { profil, sauver, debloquer } from './profil.js';
+const skinDe = () => 'base'; // (29/11) pas de skins pour l'instant
 
 const $ = id => document.getElementById(id);
 let TACTILE = matchMedia('(pointer:coarse)').matches;
@@ -146,7 +147,7 @@ function majVitrine() {
   vitrine = construire(profil.perso, skinDe(profil.perso));
   vitrine.g.position.set(VITRINE.x, 0.35, VITRINE.z); vitrine.g.scale.multiplyScalar(1.25); scene.add(vitrine.g);
   const P = parId(profil.perso);
-  $('accueil-perso').textContent = P.nom.toUpperCase(); $('accueil-role').textContent = P.role + ' · skin ' + skinParId(skinDe(P.id)).nom;
+  $('accueil-perso').textContent = P.nom.toUpperCase(); $('accueil-role').textContent = P.role;
 }
 function majProfil() {
   $('pieces').textContent = profil.pieces; $('gemmes').textContent = profil.gemmes;
@@ -188,15 +189,7 @@ function dessinerPersos() {
     choisir.disabled = P.id === profil.perso;
     choisir.onclick = () => { profil.perso = P.id; sauver(); majVitrine(); majProfil(); dessinerPersos(); };
     d.appendChild(choisir);
-    d.appendChild(el('p', null, 'Ses skins :'));
-    const sk = el('div', 'skins');
-    for (const S of SKINS) {
-      const b = el('button', 'skin'); const u = el('u'); u.style.background = S.tenue || P.couleur; b.append(u, document.createTextNode(S.nom + (profil.possedes[S.id] ? '' : ' 🔒')));
-      b.disabled = !profil.possedes[S.id]; b.setAttribute('aria-pressed', skinDe(P.id) === S.id);
-      b.onclick = () => { profil.skins[P.id] = S.id; sauver(); if (P.id === profil.perso) majVitrine(); dessinerPersos(); };
-      sk.appendChild(b);
-    }
-    d.appendChild(sk);
+    // (29/11) pas de skins pour l'instant : ils reviendront plus tard (le code est gardé dans persos.js)
   } else {
     const deb = el('button', 'btn grand', `🔒 Débloquer pour ${PRIX_PERSO[P.id]} 🪙`);
     deb.onclick = () => { const r = debloquer(P.id, PRIX_PERSO[P.id]); if (r === 'pas_assez') montrer('Pas assez de pièces 🪙', 1500); majProfil(); dessinerPersos(); };
@@ -215,14 +208,7 @@ function dessinerBoutique() {
     b.onclick = () => { const r = debloquer(P.id, PRIX_PERSO[P.id]); if (r === 'pas_assez') montrer('Pas assez de pièces 🪙', 1500); majProfil(); dessinerBoutique(); };
     o.append(a, el('b', null, 'Personnage : ' + P.nom), el('small', null, P.role), b); zone.appendChild(o);
   }
-  for (const S of SKINS) {
-    if (!S.prix) continue;
-    const o = el('div', 'offre'); const a = el('div', 'apercu', '👘'); a.style.background = S.tenue; a.style.border = '3px solid ' + S.accent;
-    const b = el('button', 'btn' + (profil.possedes[S.id] ? ' possede' : ''), profil.possedes[S.id] ? '✔ Acheté' : `${S.prix} 🪙`);
-    b.disabled = !!profil.possedes[S.id];
-    b.onclick = () => { const r = acheter(S); if (r === 'pas_assez') montrer('Pas assez de pièces 🪙', 1500); else if (r === 'ok') montrer('Skin « ' + S.nom + ' » acheté ! Mets-le dans Personnages.', 2200); majProfil(); dessinerBoutique(); };
-    o.append(a, el('b', null, 'Skin ' + S.nom), el('small', null, 'Pour tous tes personnages'), b); zone.appendChild(o);
-  }
+  if (!zone.children.length) zone.appendChild(el('p', null, 'Tu as déjà débloqué tous les personnages !'));
 }
 
 // ----- jouer : créer ou rejoindre -----
@@ -486,7 +472,7 @@ function boucle(t) {
     for (const [id, o] of autres) {
       const e = partie.etatLisse(id);
       if (!e || typeof e.x !== 'number' || typeof e.z !== 'number' || e.l !== moi.lieu) { if (o.sam) o.sam.g.visible = false; o.div.style.display = 'none'; o.px = null; continue; }
-      const pe = PERSOS.some(p => p.id === e.pe) ? e.pe : 'ronin', sk = SKINS.some(s => s.id === e.sk) ? e.sk : 'base';
+      const pe = PERSOS.some(p => p.id === e.pe) ? e.pe : 'ronin', sk = 'base'; // (pas de skins pour l'instant)
       if (!o.sam || o.pe !== pe || o.sk !== sk) { if (o.sam) scene.remove(o.sam.g); o.sam = construire(pe, sk); o.pe = pe; o.sk = sk; scene.add(o.sam.g); } // il a changé de personnage
       const x = clamp(e.x, -MONDE.l, MONDE.l), z = clamp(e.z, -MONDE.h, LOBBY.z + LOBBY.h);
       const v = o.px == null ? 0 : Math.hypot(x - o.px, z - o.pz) / Math.max(dt, 0.001);
