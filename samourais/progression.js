@@ -4,8 +4,8 @@
 // - la RÉCOMPENSE DE CONNEXION (7 jours d'affilée)
 // - les 3 QUÊTES DU JOUR
 // Tout rapporte des yens (¥) : ils servent à débloquer les samouraïs.
-import { profil, sauver } from './profil.js';
-import { PERSOS, parId } from './persos.js';
+import { profil, sauver } from './profil.js?v=20261129c';
+import { PERSOS, parId } from './persos.js?v=20261129c';
 
 export const RANGS = [
   { nom: 'Ashigaru', min: 0, icone: '🪖', prime: 0 },

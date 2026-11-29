@@ -1,14 +1,14 @@
 // SAMOURAÏS — l'accueil (façon Brawl Stars), le lobby et l'arène
 // La caméra : la même que dans Post Aurum et The Last Torch (3e personne, derrière le héros).
 import * as THREE from 'three';
-import { creerHorreur } from './horreur.js';
-import * as Multi from '../commun/multijoueur.js';
-import { PERSOS as TOUS_PERSOS, ACTIFS, SKINS, PRIX_PERSO, parId, skinParId, construire, construireOni, animer, geste, emote } from './persos.js';
+import { creerHorreur } from './horreur.js?v=20261129c';
+import * as Multi from '../commun/multijoueur.js?v=20261129c';
+import { PERSOS as TOUS_PERSOS, ACTIFS, SKINS, PRIX_PERSO, parId, skinParId, construire, construireOni, animer, geste, emote } from './persos.js?v=20261129c';
 const VERSION = '2026-11-29-combat'; // (change à chaque mise à jour : les nouveautés s'ouvrent toutes seules)
 const PERSOS = TOUS_PERSOS.filter(p => ACTIFS.includes(p.id)); // (pour l'instant : le samouraï de base seulement)
-import { profil, sauver, debloquer } from './profil.js';
+import { profil, sauver, debloquer } from './profil.js?v=20261129c';
 import { RANGS, rangDe, rangSuivant, honneurDe, CADEAUX, OMAMORI_JOURS, connexionDuJour, reclamerConnexion, quetesDuJour, reclamerQuete, finDePartie, nbQuetesAReclamer, ARBRE, PRIX_NIVEAU, niveauArbre, ameliorer, bonusArbre,
-  quetesDeLaSemaine, reclamerSemaine, defiDuWeekEnd, SUCCES, stats, RARETES, CONTENU, texteGain, nbOmamori, secouer, ouvrirOmamori, utiliserParchemin, emotesPossedees } from './progression.js';
+  quetesDeLaSemaine, reclamerSemaine, defiDuWeekEnd, SUCCES, stats, RARETES, CONTENU, texteGain, nbOmamori, secouer, ouvrirOmamori, utiliserParchemin, emotesPossedees } from './progression.js?v=20261129c';
 if (!ACTIFS.includes(profil.perso)) { profil.perso = 'ronin'; sauver(); }
 const skinDe = () => 'base'; // (29/11) pas de skins pour l'instant
 
