@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14101a">
+<title>Nos petits jeux</title>
+<style>
+/* L'accueil de tous nos petits jeux : une étagère de cartouches.
+   Chaque jeu = une carte avec sa couleur, son titre, ce qu'on y fait, et « Jouer ».
+   Pour ajouter un jeu : une ligne de plus dans JEUX (en bas). */
+:root{--fond:#14101a;--carte:#211a29;--bord:#3b3046;--txt:#f5eee4;--gris:#b8aec4;--or:#f2c45a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fond);color:var(--txt);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:clamp(36px,7vw,80px) max(5vw,18px) 18px;max-width:1100px;margin:0 auto}
+h1{margin:0;font-size:clamp(36px,7vw,58px);line-height:1.05;font-weight:900;letter-spacing:.01em}
+header p{margin:10px 0 0;color:var(--gris);max-width:56ch}
+main{max-width:1100px;margin:0 auto;padding:12px max(5vw,18px) 64px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}
+.jeu{background:var(--carte);border:1px solid var(--bord);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.affiche{height:170px;position:relative;overflow:hidden}
+.affiche b{position:absolute;left:18px;bottom:12px;font-size:34px;font-weight:900;letter-spacing:.04em;text-shadow:0 2px 10px #0008}
+.affiche i{position:absolute;right:-30px;top:-30px;width:170px;height:170px;border-radius:50%;opacity:.9}
+.corps{padding:14px 18px 18px;display:flex;flex-direction:column;gap:10px;flex:1}
+.corps p{margin:0;color:var(--gris)}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tags span{font-size:13px;border:1px solid var(--bord);border-radius:999px;padding:2px 10px;color:var(--gris)}
+.jouer{margin-top:auto;align-self:flex-start;background:var(--or);color:#1a1208;font-weight:800;text-decoration:none;border-radius:14px;padding:12px 20px;min-height:48px;display:inline-flex;align-items:center}
+.jouer:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.bientot{border-style:dashed;opacity:.65}
+footer{text-align:center;color:var(--gris);font-size:13px;padding:0 18px 30px}
+</style>
+</head>
+<body>
+<header>
+ <h1>Nos petits jeux</h1>
+ <p>Des petits jeux à jouer à plusieurs, directement dans le navigateur, sur ordinateur ou sur téléphone. Pas de compte, rien à installer : clique, crée une partie et envoie le code à tes amis.</p>
+</header>
+<main id="jeux"></main>
+<footer>Fait par Emmanuel et ses amis, avec Claude.</footer>
+<script>
+{
+ const JEUX = [
+  { dossier: 'samourais/', titre: 'SAMOURAÏS', texte: 'Un combat de samouraïs en 3D. En ce moment : le test du mode multijoueur, avec un petit lobby.', tags: ['3D', 'Jusqu’à 10 joueurs', 'En test'], fond: 'linear-gradient(160deg,#3a1f2a,#14101a)', soleil: '#d9413a' },
+ ];
+ const zone = document.getElementById('jeux');
+ for (const j of JEUX) {
+  const c = document.createElement('article'); c.className = 'jeu';
+  const a = document.createElement('div'); a.className = 'affiche'; a.style.background = j.fond;
+  const s = document.createElement('i'); s.style.background = j.soleil; const t = document.createElement('b'); t.textContent = j.titre; a.append(s, t);
+  const corps = document.createElement('div'); corps.className = 'corps';
+  const p = document.createElement('p'); p.textContent = j.texte;
+  const tags = document.createElement('div'); tags.className = 'tags'; for (const x of j.tags) { const e = document.createElement('span'); e.textContent = x; tags.appendChild(e); }
+  const l = document.createElement('a'); l.className = 'jouer'; l.href = j.dossier; l.textContent = '▶ Jouer';
+  corps.append(p, tags, l); c.append(a, corps); zone.appendChild(c);
+ }
+ const b = document.createElement('article'); b.className = 'jeu bientot';
+ b.innerHTML = '<div class="affiche" style="background:#1b1622"><b style="color:#6f6380">BIENTÔT…</b></div><div class="corps"><p>Le prochain petit jeu.</p></div>';
+ zone.appendChild(b);
+}
+</script>
+</body>
+</html>
