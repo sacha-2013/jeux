@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import * as Multi from '../commun/multijoueur.js';
 import { PERSOS as TOUS_PERSOS, ACTIFS, SKINS, PRIX_PERSO, parId, skinParId, construire, construireOni, animer, geste, emote } from './persos.js';
 import * as Musique from './musique.js';
-const VERSION = '2026-11-29-accueil'; // (change à chaque mise à jour : les nouveautés s'ouvrent toutes seules)
+const VERSION = '2026-11-29-style-touches'; // (change à chaque mise à jour : les nouveautés s'ouvrent toutes seules)
 const PERSOS = TOUS_PERSOS.filter(p => ACTIFS.includes(p.id)); // (pour l'instant : le samouraï de base seulement)
 import { profil, sauver, debloquer } from './profil.js';
 import { RANGS, rangDe, rangSuivant, honneurDe, CADEAUX, OMAMORI_JOURS, connexionDuJour, reclamerConnexion, quetesDuJour, reclamerQuete, finDePartie, nbQuetesAReclamer, ARBRE, PRIX_NIVEAU, niveauArbre, ameliorer, bonusArbre,
@@ -17,6 +17,23 @@ const $ = id => document.getElementById(id);
 const REGLAGES_BASE = { qualite: null, sensi: 1, inverser: false, vibrations: true, fps: false, noms: true, musique: 0.5 };
 let R = { ...REGLAGES_BASE }; try { R = Object.assign(R, JSON.parse(localStorage.getItem('samourais_reglages') || '{}')); } catch (e) {}
 const sauverR = () => { try { localStorage.setItem('samourais_reglages', JSON.stringify(R)); } catch (e) {} };
+// LES TOUCHES (réglables dans ⚙️) : on garde la touche PHYSIQUE (e.code), pareil en AZERTY et en QWERTY
+const ACTIONS = [
+  ['avancer', 'Avancer', 'KeyW'], ['reculer', 'Reculer', 'KeyS'], ['gauche', 'Aller à gauche', 'KeyA'], ['droite', 'Aller à droite', 'KeyD'],
+  ['camGauche', 'Caméra : tourner à gauche', 'ArrowLeft'], ['camDroite', 'Caméra : tourner à droite', 'ArrowRight'],
+  ['camHaut', 'Caméra : regarder plus haut', 'ArrowUp'], ['camBas', 'Caméra : regarder plus bas', 'ArrowDown'],
+  ['attaque', 'Attaquer', 'Space'], ['super', 'Super (et charge de l’Oni)', 'KeyR'], ['rugir', 'Rugir (l’Oni)', 'KeyF'],
+  ['emotes', 'Emotes', 'KeyE'], ['messages', 'Messages rapides', 'KeyT'],
+];
+const TOUCHES_BASE = Object.fromEntries(ACTIONS.map(a => [a[0], a[2]]));
+let T = { ...TOUCHES_BASE }; try { T = Object.assign(T, JSON.parse(localStorage.getItem('samourais_touches') || '{}')); } catch (e) {}
+const sauverT = () => { try { localStorage.setItem('samourais_touches', JSON.stringify(T)); } catch (e) {} };
+const actionDe = code => { for (const k in T) if (T[k] === code) return k; return null; };
+// le nom affiché d'une touche (on demande au navigateur la vraie lettre de ton clavier ; sinon, clavier français)
+const NOMS_TOUCHES = { Space: 'Espace', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', ShiftLeft: 'Maj', ShiftRight: 'Maj droite', ControlLeft: 'Ctrl', ControlRight: 'Ctrl droite', AltLeft: 'Alt', Enter: 'Entrée', Tab: 'Tab', Backspace: '⌫', KeyW: 'Z', KeyA: 'Q', KeyQ: 'A', KeyZ: 'W', Semicolon: 'M', KeyM: ',' };
+let carteClavier = null;
+try { navigator.keyboard?.getLayoutMap?.().then(m => { carteClavier = m; if (typeof dessinerTouches === 'function') { dessinerTouches(); majAides(); } }).catch(() => {}); } catch (e) {}
+const nomTouche = code => { const l = carteClavier && carteClavier.get(code); if (l && l.trim()) return l.toUpperCase(); return NOMS_TOUCHES[code] || code.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Pavé '); };
 let TACTILE = matchMedia('(pointer:coarse)').matches;
 function passerTactile() { if (TACTILE) return; TACTILE = true; document.body.classList.add('tactile'); }
 if (TACTILE) document.body.classList.add('tactile');
@@ -390,11 +407,42 @@ $('r-sensi').oninput = () => { R.sensi = +$('r-sensi').value; sauverR(); dessine
 $('r-musique').oninput = () => { R.musique = +$('r-musique').value; sauverR(); Musique.demarrer(); Musique.reglerVolume(R.musique); dessinerReglages(); };
 for (const [id, k] of [['r-inverser', 'inverser'], ['r-vibrations', 'vibrations'], ['r-fps', 'fps'], ['r-noms', 'noms']]) $(id).onchange = () => { R[k] = $(id).checked; sauverR(); dessinerReglages(); };
 $('r-defaut').onclick = () => { R = { ...REGLAGES_BASE, qualite: TACTILE ? 'moyenne' : 'haute' }; sauverR(); appliquerQualite(); dessinerReglages(); };
-const ouvrirReglages = () => { if (document.pointerLockElement) document.exitPointerLock(); dessinerReglages(); ouvrir('f-reglages'); };
+// les touches : on clique sur une touche, puis on appuie sur la nouvelle
+let enAttenteTouche = null;
+function dessinerTouches() {
+  const box = $('r-touches'); if (!box) return; box.innerHTML = '';
+  for (const [id, nom] of ACTIONS) {
+    const l = document.createElement('div'); l.className = 'touche-ligne';
+    const s = document.createElement('span'); s.textContent = nom;
+    const b = document.createElement('button'); b.className = 'touche' + (enAttenteTouche === id ? ' attend' : '');
+    b.textContent = enAttenteTouche === id ? 'Appuie sur une touche…' : nomTouche(T[id]);
+    b.onclick = () => { enAttenteTouche = enAttenteTouche === id ? null : id; dessinerTouches(); };
+    l.append(s, b); box.appendChild(l);
+  }
+}
+addEventListener('keydown', e => {
+  if (!enAttenteTouche) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (e.code !== 'Escape') { // Échap : on annule
+    const ancien = T[enAttenteTouche], autre = actionDe(e.code);
+    if (autre && autre !== enAttenteTouche) T[autre] = ancien; // si la touche servait déjà : on échange les deux
+    T[enAttenteTouche] = e.code; sauverT(); majAides();
+  }
+  enAttenteTouche = null; dessinerTouches();
+}, true);
+$('r-touches-defaut').onclick = () => { T = { ...TOUCHES_BASE }; enAttenteTouche = null; sauverT(); dessinerTouches(); majAides(); };
+function majAides() {
+  const n = nomTouche;
+  $('aide-pc').textContent = `${n(T.avancer)}${n(T.gauche)}${n(T.reculer)}${n(T.droite)} : bouger · ${n(T.camGauche)} ${n(T.camDroite)} ${n(T.camHaut)} ${n(T.camBas)} ou souris : caméra · clic ou ${n(T.attaque)} : frapper (essaie le mannequin !) · ${n(T.emotes)} : emotes · ${n(T.messages)} : messages · molette : zoom · Échap : libérer la souris · touches réglables dans ⚙️`;
+  for (const k of document.querySelectorAll('.kbd-super')) k.textContent = n(T.super);
+  if (typeof C !== 'undefined') $('combat-aide').textContent = C.role === 'boss' ? `Clic ou ${n(T.attaque)} : massue · Clic droit ou ${n(T.super)} : charge · ${n(T.rugir)} : rugir` : `Clic ou ${n(T.attaque)} : attaque · Clic droit ou ${n(T.super)} : super (jauge pleine)`;
+}
+const ouvrirReglages = () => { if (document.pointerLockElement) document.exitPointerLock(); dessinerReglages(); enAttenteTouche = null; dessinerTouches(); ouvrir('f-reglages'); };
 $('b-reglages').onclick = ouvrirReglages; $('b-reglages2').onclick = ouvrirReglages;
 
 // ----- les nouveautés -----
 const NOUVEAUTES = [
+  { titre: 'Nouveau style et touches réglables', date: '29 novembre', points: ['Une interface toute neuve : boutons en relief, fenêtres en laque et or, icônes peintes', 'Les vraies armes 3D : le katana du Ronin et le kanabō clouté de l’Oni', 'Tourne la caméra avec les flèches du clavier (plus besoin de la souris)', 'Change toutes tes touches dans ⚙️ Réglages → Les touches'] },
   { titre: 'Un accueil vivant', date: '29 novembre', points: ['Ton profil complet (touche ton nom) avec tes stats et tes succès 🏅', 'Les 🧧 Omamori : des récompenses qu’on ouvre dès qu’on les gagne (on ne les achète jamais)', 'Les quêtes de la semaine et le défi du week-end', 'Le ciel de l’accueil suit l’heure réelle', 'Ton samouraï fête tes victoires', 'Une musique japonaise (réglable dans ⚙️)', 'Gagner donne de l’honneur ; les yens et les Omamori viennent des quêtes, de la connexion, des rangs et des succès'] },
   { titre: 'Le vrai combat contre l’Oni', date: '29 novembre', points: ['Un joueur devient l’Oni géant (👹 « Je veux être l’Oni » dans le lobby), les autres l’affrontent pendant 3 minutes', 'Le samouraï de base, son attaque, son super et son arbre de stats', 'Les rangs (Ashigaru → Shōgun), la série de victoires 🔥, la récompense de connexion et les quêtes du jour', 'Les yens (¥) : à dépenser dans l’arbre de stats', 'L’histoire de la Lune Rouge', 'Les samouraïs ne peuvent pas se blesser entre eux'] },
   { titre: 'Sous pression', date: '29 novembre', points: ['Dans l’arène : bords sombres qui battent, cendres rouges qui montent, brume au sol', 'Des éclairs dans les nuages, et le tonnerre qui fait trembler la caméra', 'Quand tu as peu de vie : ton cœur bat et les couleurs s’éteignent', 'Quand on te touche : l’écran rougit et tremble'] },
@@ -973,7 +1021,7 @@ function commencer(d) {
   cam.yaw = C.role === 'boss' ? Math.PI : 0;
   aller('arene', true);
   $('combat').classList.remove('cache'); document.body.classList.toggle('est-boss', C.role === 'boss');
-  $('combat-aide').textContent = C.role === 'boss' ? 'Clic : massue · Clic droit ou R : charge · F : rugir' : 'Clic : attaque · Clic droit ou R : super (jauge pleine)';
+  majAides();
   if (C.defi === 'brouillard') scene.fog = new THREE.Fog(AMBIANCES.arene.fond, 3, 20);
   { const jb = partie.joueurs().find(j => j.id === C.boss); const r = $('revelation'); $('rev-nom').textContent = C.role === 'boss' ? 'TOI !' : (jb ? jb.nom : '…') + ' !'; r.classList.remove('cache'); r.classList.remove('montre'); void r.offsetWidth; r.classList.add('montre'); PRESS.secousse = 0.8; setTimeout(() => r.classList.add('cache'), 2600); }
   const nomDefi = C.defi ? '<br><small>' + ({ brouillard: '🌫 Défi : Nuit de brouillard', enrage: '😡 Défi : Oni enragé', esprit: '✨ Défi : Esprit combatif' })[C.defi] + '</small>' : '';
@@ -1075,7 +1123,15 @@ const joy = { x: 0, y: 0, id: null };
 let horloge = 0;
 function tourner(dx, dy, k) { k *= R.sensi; cam.dernierTour = horloge; cam.yaw -= dx * k; cam.pitch = clamp(cam.pitch + (R.inverser ? -dy : dy) * k, -0.15, 1.2); }
 
-addEventListener('keydown', e => { if (!partie || e.target.tagName === 'INPUT') return; touches.add(e.code); if (e.code === 'Space') { attaquer(); e.preventDefault(); } if (e.code === 'KeyE') { $('b-geste').click(); } if (e.code === 'KeyT') { $('b-msg').click(); } if (e.code === 'KeyR') superAttaque(); if (e.code === 'KeyF' && C.role === 'boss' && C.enCours) attaqueOni('rugir'); if (e.code.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keydown', e => {
+  if (!partie || e.target.tagName === 'INPUT' || enAttenteTouche) return;
+  touches.add(e.code); const a = actionDe(e.code);
+  if (a || e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+  if (e.repeat) return;
+  if (a === 'attaque') attaquer(); else if (a === 'emotes') $('b-geste').click(); else if (a === 'messages') $('b-msg').click();
+  else if (a === 'super') superAttaque(); else if (a === 'rugir' && C.role === 'boss' && C.enCours) attaqueOni('rugir');
+});
+addEventListener('blur', () => touches.clear());
 addEventListener('keyup', e => touches.delete(e.code));
 addEventListener('blur', () => touches.clear());
 const toile = $('scene');
@@ -1176,10 +1232,13 @@ function boucle(t) {
   nbImages++; if (t - tFps > 1000) { if (R.fps) $('fps').textContent = nbImages + ' FPS'; nbImages = 0; tFps = t; }
   if (partie && moi && monSam) {
     let ix = 0, iz = 0;
-    if (touches.has('KeyW') || touches.has('KeyZ') || touches.has('ArrowUp')) iz += 1;
-    if (touches.has('KeyS') || touches.has('ArrowDown')) iz -= 1;
-    if (touches.has('KeyA') || touches.has('KeyQ') || touches.has('ArrowLeft')) ix -= 1;
-    if (touches.has('KeyD') || touches.has('ArrowRight')) ix += 1;
+    if (touches.has(T.avancer)) iz += 1;
+    if (touches.has(T.reculer)) iz -= 1;
+    if (touches.has(T.gauche)) ix -= 1;
+    if (touches.has(T.droite)) ix += 1;
+    // tourner la caméra avec le clavier (par défaut : les flèches)
+    const tx = (touches.has(T.camDroite) ? 1 : 0) - (touches.has(T.camGauche) ? 1 : 0), ty = (touches.has(T.camBas) ? 1 : 0) - (touches.has(T.camHaut) ? 1 : 0);
+    if (tx || ty) tourner(tx * 2.6 * dt, ty * 1.3 * dt, 1);
     if (joy.x || joy.y) { ix = joy.x; iz = -joy.y; }
     let l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; l = 1; }
     // la direction est donnée par la caméra (comme dans Post Aurum)
@@ -1238,4 +1297,6 @@ addEventListener('keydown', () => { Musique.demarrer(); Musique.reglerVolume(R.m
 ambiance(heureAmbiance()); appliquerQualite();
 setInterval(() => { if (!partie && ambianceActuelle !== heureAmbiance()) ambiance(heureAmbiance()); }, 60000); dessinerReglages(); majVitrine(); majProfil(); requestAnimationFrame(boucle);
 // (pour tester et régler le jeu depuis la console du navigateur)
-window.samourais = { C, KITS, ONI, ONI_ATT, get moi() { return moi; } };
+window.samourais = { C, KITS, ONI, ONI_ATT, T, get cam() { return cam; }, get moi() { return moi; } };
+
+majAides();

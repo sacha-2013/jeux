@@ -316,6 +316,10 @@ h3{color:var(--or);text-shadow:0 2px 0 #000}
 #b-super{background:url(img/super.webp) center/58% no-repeat,radial-gradient(circle at 50% 35%,#5a3d55,#2c1c2a);color:#fff;font-size:15px;padding-top:34px}
 #b-super.pret{border-color:var(--encre);background:url(img/super.webp) center/66% no-repeat,radial-gradient(circle at 50% 35%,#ffe38f,#e0a024);box-shadow:0 0 0 3px #f2c45a,0 0 18px #f2c45a,0 4px 0 var(--encre)}
 #message{border:3px solid var(--encre);background:linear-gradient(180deg,#2b1d2bf2,#1c131df2);box-shadow:inset 0 0 0 2px #c99a2e88,0 10px 30px #000a;font-family:var(--titre);font-size:18px}
+.touche-ligne{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #ffffff12}
+.touche-ligne span{font-size:15px}
+.touche{min-width:96px;min-height:40px;font-family:var(--titre);font-size:17px;color:#fff;border:3px solid var(--encre);border-radius:10px;background:linear-gradient(180deg,#5a4458,#34233a);box-shadow:inset 0 2px 0 #ffffff26,0 3px 0 var(--encre);text-shadow:0 2px 0 #000}
+.touche.attend{background:linear-gradient(180deg,#ffe38f,#e0a024);color:#3a2204;text-shadow:none;font-size:14px;animation:souffle 1s infinite}
 #fin h2{font-size:52px;text-shadow:0 4px 0 var(--encre),3px 0 0 var(--encre),-3px 0 0 var(--encre)}
 @media (max-width:640px){
  .rond,.gauche .rond{min-height:74px;font-size:12px;border-radius:16px;padding:4px 2px 6px}
@@ -445,6 +449,12 @@ h3{color:var(--or);text-shadow:0 2px 0 #000}
   <label class="case"><input type="checkbox" id="r-fps"> Afficher les images par seconde (FPS)</label>
   <label class="case"><input type="checkbox" id="r-noms"> Afficher les noms au-dessus des joueurs</label>
   <button class="btn second grand" id="r-defaut">Remettre les réglages de base</button>
+  <div class="pc-seul">
+   <h3 style="margin:20px 0 4px">⌨️ Les touches</h3>
+   <p class="note" style="margin:0 0 8px">Clique sur une touche, puis appuie sur celle que tu veux à la place (Échap pour annuler).</p>
+   <div id="r-touches"></div>
+   <button class="btn second grand" id="r-touches-defaut">Remettre les touches de base</button>
+  </div>
  </div>
 </div>
 
@@ -493,7 +503,7 @@ h3{color:var(--or);text-shadow:0 2px 0 #000}
  </div>
  <div class="combat-bas">
   <div class="ma-barre"><span><img class="ico-barre" src="img/vie.webp" alt=""></span><i><s id="ma-vie"></s></i><small id="ma-vie-txt"></small></div>
-  <div class="ma-barre jauge"><span class="pc-seul"><img class="ico-barre" src="img/super.webp" alt=""><kbd>R</kbd></span><span class="tel-seul"><img class="ico-barre" src="img/super.webp" alt=""></span><i><s id="ma-jauge"></s></i></div>
+  <div class="ma-barre jauge"><span class="pc-seul"><img class="ico-barre" src="img/super.webp" alt=""><kbd class="kbd-super">R</kbd></span><span class="tel-seul"><img class="ico-barre" src="img/super.webp" alt=""></span><i><s id="ma-jauge"></s></i></div>
   <p class="combat-aide pc-seul" id="combat-aide"></p>
  </div>
  <div id="ko-txt"></div>
@@ -511,7 +521,7 @@ h3{color:var(--or);text-shadow:0 2px 0 #000}
 <button id="frappe" aria-label="Attaquer">⚔</button>
 <button id="b-super" class="bouton-rond" aria-label="Super">0%</button>
 <button id="b-cri" class="bouton-rond" aria-label="Rugir">👹</button>
-<div class="aide cache" id="aide"><span class="aide-pc">ZQSD : bouger · souris : tourner la caméra · clic : frapper (essaie le mannequin !) · E : emotes · T : messages · molette : zoom · Échap : libérer la souris</span><span class="aide-tel">Manette à gauche : bouger · glisse à droite : caméra · ⚔ : frapper</span></div>
+<div class="aide cache" id="aide"><span class="aide-pc" id="aide-pc"></span><span class="aide-tel">Manette à gauche : bouger · glisse à droite : caméra · ⚔ : frapper</span></div>
 <div id="message" class="cache"></div>
 <div id="compte" class="cache" aria-live="polite"></div>
 <div id="revelation" class="cache" aria-live="polite"><small>Ce soir, l’Oni a pris…</small><b id="rev-nom"></b></div>

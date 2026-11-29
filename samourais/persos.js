@@ -10,8 +10,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // katana : celui de Poly Haven ; kanabō de l'Oni : la massue cloutée de Meshy (« aztec war club »).
 // longueur = longueur finale ; prise = où est la main, le long du modèle (de -1 à 1) ; sens = de quel côté part la lame.
 const ARMES3D = {
-  katana: { url: 'modeles/katana.gltf', longueur: 2.0, prise: 0.62, sens: -1, eclat: '#4a5560' }, // eclat : la lame brille un peu dans la nuit
-  kanabo: { url: 'modeles/kanabo.gltf', longueur: 1.95, prise: -0.8, sens: 1 },
+  katana: { url: 'modeles/katana.glb', longueur: 2.0, prise: 0.62, sens: -1, eclat: '#4a5560' }, // eclat : la lame brille un peu dans la nuit
+  kanabo: { url: 'modeles/kanabo.glb', longueur: 1.95, prise: -0.8, sens: 1 },
 };
 const chargees = {};
 function chargerArme(nom) {
