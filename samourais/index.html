@@ -98,6 +98,16 @@ label.case{display:flex;align-items:center;gap:10px;color:var(--txt);font-size:1
 label.case input{width:22px;height:22px;min-height:0;accent-color:var(--or)}
 .nouv{border-left:3px solid var(--or);padding:2px 0 2px 12px;margin:0 0 14px}
 .nouv b{display:block}.nouv small{color:var(--gris)}.nouv ul{margin:4px 0 0;padding-left:18px;color:var(--gris);font-size:14px}
+/* ---- la pression (dans l'arène) : bords sombres et rouges qui battent, éclairs, cœur qui bat quand on a peu de vie ---- */
+#pression{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity 1.2s;background:radial-gradient(ellipse at center,transparent 45%,rgba(40,0,0,.55) 85%,rgba(20,0,0,.85) 100%)}
+body.arene #pression{opacity:1;animation:souffle 4s ease-in-out infinite}
+body.arene.danger #pression{animation:coeur .9s ease-in-out infinite;background:radial-gradient(ellipse at center,transparent 30%,rgba(120,0,0,.55) 75%,rgba(60,0,0,.92) 100%)}
+body.arene.danger #scene{filter:saturate(.45) contrast(1.1)}
+@keyframes souffle{0%,100%{opacity:.75}50%{opacity:1}}
+@keyframes coeur{0%,100%{opacity:.7}12%{opacity:1}24%{opacity:.75}36%{opacity:.95}}
+#eclair{position:fixed;inset:0;z-index:3;pointer-events:none;background:#dfe6ff;opacity:0}
+#touche{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at center,transparent 40%,rgba(255,0,0,.45));opacity:0}
+@media (prefers-reduced-motion:reduce){body.arene #pression,body.arene.danger #pression{animation:none}}
 /* ---- dans la partie ---- */
 .hud{position:fixed;z-index:5;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start;pointer-events:none}
 .hud>*{pointer-events:auto}
@@ -137,6 +147,9 @@ body.tactile #salon .btn,body.tactile #choix-perso button{min-height:40px;paddin
 <canvas id="scene"></canvas>
 <div id="noms"></div>
 <div id="viseur"></div>
+<div id="pression" aria-hidden="true"></div>
+<div id="eclair" aria-hidden="true"></div>
+<div id="touche" aria-hidden="true"></div>
 
 <!-- ===== L'ACCUEIL ===== -->
 <div id="accueil">

@@ -207,6 +207,40 @@ function majAmbiance(dt, t) {
   for (const l of FLAMMES) l.intensity = l.userData.force * (0.85 + Math.sin(t * 9 + l.userData.p) * 0.08 + Math.sin(t * 23 + l.userData.p) * 0.05);
 }
 
+// ----- LA PRESSION dans l'arène : cendres qui montent, brume au sol, éclairs dans les nuages, la caméra qui tremble -----
+const PRESS = { secousse: 0, prochainEclair: 6, eclair: 0 };
+const cendres = (() => {
+  const n = TACTILE ? 90 : 180, geo = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), d = [];
+  for (let i = 0; i < n; i++) d.push({ x: (Math.random() - .5) * 30, y: Math.random() * 8, z: (Math.random() - .5) * 30, v: 0.3 + Math.random() * 0.7, p: Math.random() * 10 });
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: '#ff6a2a', size: 0.11, map: rondLumineux, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
+  pts.frustumCulled = false; pts.visible = false; scene.add(pts); return { pts, d };
+})();
+const brume = (() => { // des nappes de brume sombre qui glissent au ras du sol
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(150,150,170,.55)'); g.addColorStop(1, 'rgba(150,150,170,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c), grp = new THREE.Group(), n = TACTILE ? 10 : 18;
+  for (let i = 0; i < n; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.35, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set((Math.random() - .5) * MONDE.l, 0.35 + Math.random() * 0.4, (Math.random() - .5) * MONDE.h); m.userData.v = 0.4 + Math.random() * 0.6; grp.add(m); }
+  grp.visible = false; scene.add(grp); return grp;
+})();
+function majPression(dt, t) {
+  const arene = !!(moi && moi.lieu === 'arene' && partie);
+  cendres.pts.visible = brume.visible = arene;
+  if (!arene) return;
+  const a = cendres.pts.geometry.attributes.position;
+  cendres.d.forEach((d, i) => { d.y += d.v * dt; if (d.y > 9) { d.y = 0; d.x = (Math.random() - .5) * 30; d.z = (Math.random() - .5) * 30; } a.setXYZ(i, moi.x + d.x + Math.sin(t * 0.7 + d.p) * 0.8, d.y, moi.z + d.z + Math.cos(t * 0.5 + d.p) * 0.8); });
+  a.needsUpdate = true;
+  for (const m of brume.children) { m.position.x += m.userData.v * dt; if (m.position.x > MONDE.l / 2 + 7) m.position.x = -MONDE.l / 2 - 7; }
+  // un éclair dans les nuages, puis le tonnerre fait trembler la caméra
+  if (horloge > PRESS.prochainEclair) { PRESS.prochainEclair = horloge + 9 + Math.random() * 14; PRESS.eclair = 1; setTimeout(() => { PRESS.secousse = Math.max(PRESS.secousse, 0.35); }, 700 + Math.random() * 600); }
+  if (PRESS.eclair > 0) {
+    PRESS.eclair = Math.max(0, PRESS.eclair - dt * 2.5);
+    const f = PRESS.eclair > 0.7 || (PRESS.eclair < 0.5 && PRESS.eclair > 0.35) ? 1 : 0; // deux coups de lumière
+    $('eclair').style.opacity = (f * 0.35).toFixed(2); ciel.intensity = AMBIANCES.arene.ciel[2] + f * 2.2;
+    if (PRESS.eclair === 0) { $('eclair').style.opacity = 0; ciel.intensity = AMBIANCES.arene.ciel[2]; }
+  }
+  document.body.classList.toggle('danger', moi.pv <= 40); // peu de vie : le cœur bat, les couleurs s'éteignent
+}
+
 // =====================================================================
 // L'ACCUEIL (façon Brawl Stars)
 // =====================================================================
@@ -253,6 +287,7 @@ $('b-reglages').onclick = ouvrirReglages; $('b-reglages2').onclick = ouvrirRegla
 
 // ----- les nouveautés -----
 const NOUVEAUTES = [
+  { titre: 'Sous pression', date: '29 novembre', points: ['Dans l’arène : bords sombres qui battent, cendres rouges qui montent, brume au sol', 'Des éclairs dans les nuages, et le tonnerre qui fait trembler la caméra', 'Quand tu as peu de vie : ton cœur bat et les couleurs s’éteignent', 'Quand on te touche : l’écran rougit et tremble'] },
   { titre: 'Le lobby se fait beau', date: '29 novembre', points: ['Pétales de cerisier, lucioles et lanternes qui vacillent', 'Chaque samouraï a son geste (touche-le à l’accueil, ou 🙌 Geste dans le lobby)', 'Une arène sombre sous un ciel couvert', 'Les réglages ⚙️ et le bouton 📨 Inviter'] },
   { titre: 'L’accueil et les personnages', date: '29 novembre', points: ['L’écran d’accueil, la boutique et les 5 samouraïs (le Ronin est offert à tous)', 'Le choix du personnage dans le lobby', 'La caméra derrière ton samouraï'] },
   { titre: 'Le premier test multijoueur', date: '29 novembre', points: ['Jusqu’à 10 joueurs, sans compte', 'Le petit lobby du dojo'] },
@@ -386,7 +421,7 @@ function finir(texte) {
   for (const o of autres.values()) { scene.remove(o.sam.g); o.div.remove(); } autres.clear();
   if (monSam) { scene.remove(monSam.g); monSam.div.remove(); monSam = null; }
   $('accueil').classList.remove('cache'); $('hud').classList.add('cache'); $('aide').classList.add('cache'); $('salon').classList.add('cache');
-  document.body.classList.remove('en-jeu'); ambiance('nuit'); if (vitrine) vitrine.g.visible = true;
+  document.body.classList.remove('en-jeu', 'arene', 'danger'); $('eclair').style.opacity = 0; ambiance('nuit'); if (vitrine) vitrine.g.visible = true;
   if (document.pointerLockElement) document.exitPointerLock();
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   if (texte) { ouvrir('f-jouer'); dire(texte); }
@@ -429,6 +464,8 @@ function aller(lieu) {
   if (!moi || moi.lieu === lieu) return;
   const d = placeDepart(lieu); moi.x = d.x; moi.z = d.z; moi.lieu = lieu; moi.pv = PV_MAX; pret = false;
   ambiance(lieu === 'arene' ? 'arene' : 'nuit'); camSauter = true;
+  document.body.classList.toggle('arene', lieu === 'arene'); document.body.classList.remove('danger');
+  if (lieu === 'arene') { PRESS.prochainEclair = horloge + 3; PRESS.secousse = 0.5; }
   montrer(lieu === 'arene' ? '⚔ La partie commence !' : '🏯 Retour au lobby', 1600);
   envoyer(); majSalon();
 }
@@ -469,7 +506,8 @@ function recevoirCoup(d, j) {
   let ecart = Math.atan2(dx, dz) - a; ecart = Math.atan2(Math.sin(ecart), Math.cos(ecart));
   if (Math.abs(ecart) > 1.1 && dist > 0.8) return;
   moi.pv -= 12; const ang = Math.atan2(dx, dz); moi.x += Math.sin(ang) * 1.6; moi.z += Math.cos(ang) * 1.6; bouger(0, 0, 0);
-  rougir = 0.25; if (R.vibrations && navigator.vibrate) try { navigator.vibrate(50); } catch (e) {}
+  rougir = 0.25; PRESS.secousse = Math.max(PRESS.secousse, 0.5); $('touche').style.transition = 'none'; $('touche').style.opacity = 1; requestAnimationFrame(() => { $('touche').style.transition = 'opacity .5s'; $('touche').style.opacity = 0; });
+  if (R.vibrations && navigator.vibrate) try { navigator.vibrate(50); } catch (e) {}
   if (moi.pv <= 0) { const p = placeDepart(moi.lieu); moi.x = p.x; moi.z = p.z; moi.pv = PV_MAX; camSauter = true; montrer('Tu es tombé ! Tu reviens au départ.', 1800); }
 }
 
@@ -552,6 +590,7 @@ function majCamera(dt) {
   let coince = false; if (h) { voulu.copy(cible).addScaledVector(dirCam, Math.max(0.7, h.distance - 0.35)); coince = true; }
   if (camSauter || coince && camPos.distanceTo(cible) > voulu.distanceTo(cible)) { camPos.copy(voulu); camSauter = false; } else camPos.lerp(voulu, Math.min(1, dt * 10));
   camera.position.copy(camPos); camera.lookAt(cible);
+  if (PRESS.secousse > 0) { const k = PRESS.secousse * PRESS.secousse * 0.35; camera.position.x += (Math.random() - .5) * k; camera.position.y += (Math.random() - .5) * k; camera.rotation.z += (Math.random() - .5) * k * 0.15; PRESS.secousse = Math.max(0, PRESS.secousse - dt * 1.6); }
 }
 
 // =====================================================================
@@ -617,7 +656,7 @@ function boucle(t) {
     camera.position.set(VITRINE.x + (large ? 0 : -1.2) + resp, (large ? 2.6 : 2.4) + resp * 0.5, VITRINE.z + (large ? 9.5 : 6.5)); camera.lookAt(VITRINE.x + (large ? 0 : -1.2), large ? 1.7 : 1.5, VITRINE.z);
     soleil.position.set(VITRINE.x - 10, 20, VITRINE.z + 10); soleil.target.position.set(VITRINE.x, 0, VITRINE.z);
   }
-  majAmbiance(dt, horloge);
+  majAmbiance(dt, horloge); majPression(dt, horloge);
   ciel3d.position.copy(camera.position); ciel3d.rotation.y = horloge * 0.004; // les nuages avancent doucement
   renderer.render(scene, camera);
 }
