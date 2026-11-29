@@ -2,11 +2,15 @@
 // La caméra : la même que dans Post Aurum et The Last Torch (3e personne, derrière le héros).
 import * as THREE from 'three';
 import * as Multi from '../commun/multijoueur.js';
-import { PERSOS, SKINS, PRIX_PERSO, parId, skinParId, construire, animer } from './persos.js';
+import { PERSOS, SKINS, PRIX_PERSO, parId, skinParId, construire, animer, geste } from './persos.js';
 import { profil, sauver, debloquer } from './profil.js';
 const skinDe = () => 'base'; // (29/11) pas de skins pour l'instant
 
 const $ = id => document.getElementById(id);
+// les réglages (gardés dans le navigateur)
+const REGLAGES_BASE = { qualite: null, sensi: 1, inverser: false, vibrations: true, fps: false, noms: true };
+let R = { ...REGLAGES_BASE }; try { R = Object.assign(R, JSON.parse(localStorage.getItem('samourais_reglages') || '{}')); } catch (e) {}
+const sauverR = () => { try { localStorage.setItem('samourais_reglages', JSON.stringify(R)); } catch (e) {} };
 let TACTILE = matchMedia('(pointer:coarse)').matches;
 function passerTactile() { if (TACTILE) return; TACTILE = true; document.body.classList.add('tactile'); }
 if (TACTILE) document.body.classList.add('tactile');
@@ -18,8 +22,16 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // =====================================================================
 // LA SCÈNE 3D
 // =====================================================================
+if (!R.qualite) R.qualite = TACTILE ? 'moyenne' : 'haute';
 const renderer = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: !TACTILE, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, TACTILE ? 1.5 : 2));
+function appliquerQualite() {
+  const q = R.qualite;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q === 'basse' ? 1 : q === 'moyenne' ? 1.5 : 2));
+  renderer.shadowMap.enabled = q !== 'basse';
+  scene.traverse(o => { if (o.material) o.material.needsUpdate = true; });
+  for (const P of PETALES) P.m.count = Math.floor(P.d.length * (q === 'basse' ? 0.3 : q === 'moyenne' ? 0.65 : 1));
+  if (typeof redim === 'function') redim();
+}
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
@@ -32,16 +44,33 @@ scene.add(soleil, soleil.target);
 // l'ambiance change selon l'endroit : l'accueil et le lobby la nuit, l'arène comme avant
 const AMBIANCES = {
   nuit: { fond: '#17111f', brume: [16, 60], ciel: ['#8f7cc0', '#1a1420', 0.55], soleil: ['#9fb0ff', 0.7] },
-  arene: { fond: '#f3c9a0', brume: [38, 90], ciel: ['#fff1e0', '#5a6b3a', 1.1], soleil: ['#fff0d8', 2.2] },
+  arene: { fond: '#2b2a33', brume: [14, 58], ciel: ['#7a7690', '#1b1d18', 0.75], soleil: ['#9aa0b8', 0.45] }, // (29/11) sombre, ciel couvert, pas de soleil : une ambiance pesante
 };
 function ambiance(nom) {
   const A = AMBIANCES[nom];
-  scene.background = new THREE.Color(A.fond); scene.fog = new THREE.Fog(A.fond, A.brume[0], A.brume[1]);
+  scene.background = new THREE.Color(A.fond); scene.fog = new THREE.Fog(A.fond, A.brume[0], A.brume[1]); // (le ciel nuageux est devant le fond)
   ciel.color.set(A.ciel[0]); ciel.groundColor.set(A.ciel[1]); ciel.intensity = A.ciel[2];
   soleil.color.set(A.soleil[0]); soleil.intensity = A.soleil[1];
+  for (const l of LUNE) l.visible = nom !== 'arene';
 }
 
 const mat = c => new THREE.MeshLambertMaterial({ color: c });
+// ----- le ciel : couvert de gros nuages sombres qui avancent lentement -----
+const ciel3d = (() => {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#0d0c12'); g.addColorStop(0.45, '#1f1d27'); g.addColorStop(0.62, '#34303c'); g.addColorStop(1, '#1a1820');
+  x.fillStyle = g; x.fillRect(0, 0, 1024, 512);
+  for (let i = 0; i < 260; i++) { // les nuages : des taches floues grises
+    const cx = Math.random() * 1024, cy = 60 + Math.random() * 250, r = 30 + Math.random() * 90, gr = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+    const v = 40 + Math.floor(Math.random() * 30); gr.addColorStop(0, `rgba(${v},${v - 4},${v + 8},0.55)`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = gr; x.fillRect(cx - r, cy - r, r * 2, r * 2); if (cx < r) { x.save(); x.translate(1024, 0); x.fillRect(cx - r, cy - r, r * 2, r * 2); x.restore(); }
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping;
+  const m = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 16), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false }));
+  m.renderOrder = -1; scene.add(m); return m;
+})();
+const FLAMMES = []; // les lumières des lanternes (elles vacillent)
+function flamme(couleur, force, portee, x, y, z) { const l = new THREE.PointLight(couleur, force, portee, 1.6); l.position.set(x, y, z); l.userData.force = force; l.userData.p = Math.random() * 10; scene.add(l); FLAMMES.push(l); return l; }
 const OBST = [];        // les cercles qui bloquent dans l'arène : { x, z, r }
 const SOLIDES = [];     // ce que la caméra ne traverse pas (elle passe devant, comme dans Post Aurum)
 function poser(objet, x, z, r, solide) { objet.position.set(x, 0, z); scene.add(objet); if (r) OBST.push({ x, z, r }); if (solide) SOLIDES.push(objet); return objet; }
@@ -49,9 +78,9 @@ function ombre(o) { o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.rec
 const plat = (l, h, c, x, z, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(l, h), mat(c)); m.rotation.x = -Math.PI / 2; m.position.set(x || 0, y || 0, z || 0); m.receiveShadow = true; scene.add(m); return m; };
 
 // ----- l'arène (formes simples : elles seront remplacées par tes assets) -----
-plat(MONDE.l + 40, MONDE.h + 40, '#7da352'); plat(MONDE.l, MONDE.h, '#8db65c', 0, 0, 0.01);
-plat(6, MONDE.h, '#d8c39a', 0, 0, 0.02); plat(MONDE.l, 4, '#d8c39a', 0, 4, 0.02);
-const etang = new THREE.Mesh(new THREE.CircleGeometry(5, 24), mat('#4f9fc4')); etang.rotation.x = -Math.PI / 2; etang.position.set(19, 0.03, -10); scene.add(etang); OBST.push({ x: 19, z: -10, r: 4.6 });
+plat(MONDE.l + 40, MONDE.h + 40, '#2f3a27'); plat(MONDE.l, MONDE.h, '#3a4830', 0, 0, 0.01);
+plat(6, MONDE.h, '#5e5546', 0, 0, 0.02); plat(MONDE.l, 4, '#5e5546', 0, 4, 0.02);
+const etang = new THREE.Mesh(new THREE.CircleGeometry(5, 24), new THREE.MeshLambertMaterial({ color: '#1e3540', emissive: '#0a1a22' })); etang.rotation.x = -Math.PI / 2; etang.position.set(19, 0.03, -10); scene.add(etang); OBST.push({ x: 19, z: -10, r: 4.6 });
 const geoTronc = new THREE.CylinderGeometry(0.25, 0.4, 2.4, 6), geoFeuilles = new THREE.IcosahedronGeometry(1.7, 0);
 const mTronc = mat('#6b4630'), mRose = mat('#f4a6c4'), mRose2 = mat('#ffc2d8'), mRouge = mat('#c8332b'), mNoir = mat('#2a2026');
 function cerisier(x, z, liste = OBST) {
@@ -118,7 +147,7 @@ const OBST_L = [];
   OBST_L.push({ x: LOBBY.x, z: LOBBY.z - LOBBY.h / 2 + 0.6, r: 1.3 });
   for (const [x, z] of [[-7.5, -4], [7.5, -4], [-7.5, 4.5], [7.5, 4.5]]) {
     lanterne(LOBBY.x + x, LOBBY.z + z, OBST_L);
-    const lum = new THREE.PointLight('#ffb050', 18, 9, 1.6); lum.position.set(LOBBY.x + x, 1.8, LOBBY.z + z); scene.add(lum);
+    flamme('#ffb050', 18, 9, LOBBY.x + x, 1.8, LOBBY.z + z);
   }
   cerisier(LOBBY.x - 5.5, LOBBY.z + 1, OBST_L);
   torii(LOBBY.x, LOBBY.z + LOBBY.h / 2 + 3, []);
@@ -127,15 +156,55 @@ const OBST_L = [];
 
 // ----- la vitrine de l'accueil : ton personnage sur une estrade, devant un sanctuaire, la nuit -----
 const VITRINE = { x: 0, z: -140 };
+const LUNE = []; // la lune et son halo : seulement à l'accueil et dans le lobby (pas dans l'arène : ciel couvert, pas de lumière)
 {
   plat(80, 80, '#1d2219', VITRINE.x, VITRINE.z, 0);
   const estrade = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.4, 0.35, 32), mat('#4a3a33')); estrade.position.set(VITRINE.x, 0.17, VITRINE.z); estrade.receiveShadow = true; scene.add(estrade);
   const bord = new THREE.Mesh(new THREE.TorusGeometry(2.25, 0.06, 6, 48), new THREE.MeshLambertMaterial({ color: '#c99a2e', emissive: '#5a3c0a', emissiveIntensity: .6 })); bord.rotation.x = Math.PI / 2; bord.position.set(VITRINE.x, 0.36, VITRINE.z); scene.add(bord);
   const t = torii(VITRINE.x, VITRINE.z - 7, []); t.scale.setScalar(1.3);
-  for (const [x, z] of [[-4, -3], [4, -3]]) { lanterne(VITRINE.x + x, VITRINE.z + z, []); const l = new THREE.PointLight('#ffb050', 22, 10, 1.5); l.position.set(VITRINE.x + x, 1.8, VITRINE.z + z); scene.add(l); }
+  for (const [x, z] of [[-4, -3], [4, -3]]) { lanterne(VITRINE.x + x, VITRINE.z + z, []); flamme('#ffb050', 22, 10, VITRINE.x + x, 1.8, VITRINE.z + z); }
+  // un halo autour de la lune
+  const halo = new THREE.Mesh(new THREE.CircleGeometry(7, 32), new THREE.MeshBasicMaterial({ color: '#e04a3a', transparent: true, opacity: 0.18, fog: false, depthWrite: false })); halo.position.set(VITRINE.x + 6, 11, VITRINE.z - 30.1); scene.add(halo); LUNE.push(halo);
   cerisier(VITRINE.x - 7, VITRINE.z - 6, []); cerisier(VITRINE.x + 7.5, VITRINE.z - 5, []);
-  const lune = new THREE.Mesh(new THREE.CircleGeometry(4, 32), new THREE.MeshBasicMaterial({ color: '#e04a3a', fog: false })); lune.position.set(VITRINE.x + 6, 11, VITRINE.z - 30); scene.add(lune);
+  const lune = new THREE.Mesh(new THREE.CircleGeometry(4, 32), new THREE.MeshBasicMaterial({ color: '#e04a3a', fog: false })); lune.position.set(VITRINE.x + 6, 11, VITRINE.z - 30); scene.add(lune); LUNE.push(lune);
   const lumPerso = new THREE.SpotLight('#ffd9a0', 40, 14, 0.6, 0.5, 1.2); lumPerso.position.set(VITRINE.x + 2, 7, VITRINE.z + 4); lumPerso.target.position.set(VITRINE.x, 1, VITRINE.z); scene.add(lumPerso, lumPerso.target);
+}
+
+// ----- l'ambiance : des pétales de cerisier qui tombent et des lucioles (à l'accueil et dans le lobby) -----
+const PETALES = [], LUCIOLES = [];
+const rondLumineux = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#fff'); g.addColorStop(0.4, '#fff8'); g.addColorStop(1, '#fff0'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
+function nuee(cx, cz, nb, nbL) {
+  const geo = new THREE.PlaneGeometry(0.14, 0.09);
+  const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: '#ffb7d0', side: THREE.DoubleSide, transparent: true, opacity: 0.9 }), nb);
+  const d = []; for (let i = 0; i < nb; i++) d.push({ x: cx + (Math.random() - .5) * 22, y: Math.random() * 8, z: cz - 12 + Math.random() * 16, v: 0.5 + Math.random() * 0.6, p: Math.random() * 10, r: Math.random() * 6 });
+  m.frustumCulled = false; scene.add(m); PETALES.push({ m, d, cx, cz });
+  const gl = new THREE.BufferGeometry(), pos = new Float32Array(nbL * 3), dl = [];
+  for (let i = 0; i < nbL; i++) dl.push({ x: cx + (Math.random() - .5) * 18, y: 0.4 + Math.random() * 2.5, z: cz + (Math.random() - .5) * 14, p: Math.random() * 10 });
+  gl.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(gl, new THREE.PointsMaterial({ color: '#fff1a0', size: 0.16, map: rondLumineux, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
+  pts.frustumCulled = false; scene.add(pts); LUCIOLES.push({ pts, d: dl });
+}
+nuee(VITRINE.x, VITRINE.z, TACTILE ? 70 : 140, TACTILE ? 20 : 40);
+nuee(LOBBY.x, LOBBY.z, TACTILE ? 60 : 120, TACTILE ? 16 : 30);
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
+function majAmbiance(dt, t) {
+  for (const P of PETALES) {
+    if (Math.abs(camera.position.z - P.cz) > 40) continue; // on n'anime que ceux qu'on voit
+    P.d.forEach((d, i) => {
+      d.y -= d.v * dt; d.x += Math.sin(t * 0.8 + d.p) * 0.4 * dt + 0.25 * dt; d.r += dt * 1.5;
+      if (d.y < 0) { d.y = 7 + Math.random() * 2; d.x = P.cx + (Math.random() - .5) * 22 - 3; }
+      _e.set(d.r, d.r * 0.7, d.p); _q.setFromEuler(_e); _p.set(d.x, d.y, d.z);
+      const pres = _p.distanceTo(camera.position); _s.setScalar(pres < 3 ? 0 : 1); // trop près de la caméra : on le cache (sinon il paraît énorme)
+      _m.compose(_p, _q, _s); P.m.setMatrixAt(i, _m);
+    });
+    P.m.instanceMatrix.needsUpdate = true;
+  }
+  for (const L of LUCIOLES) {
+    const a = L.pts.geometry.attributes.position;
+    L.d.forEach((d, i) => a.setXYZ(i, d.x + Math.sin(t * 0.5 + d.p) * 0.6, d.y + Math.sin(t * 0.9 + d.p * 2) * 0.3, d.z + Math.cos(t * 0.4 + d.p) * 0.6));
+    a.needsUpdate = true; L.pts.material.opacity = 0.6 + Math.sin(t * 3) * 0.3;
+  }
+  for (const l of FLAMMES) l.intensity = l.userData.force * (0.85 + Math.sin(t * 9 + l.userData.p) * 0.08 + Math.sin(t * 23 + l.userData.p) * 0.05);
 }
 
 // =====================================================================
@@ -146,9 +215,17 @@ function majVitrine() {
   if (vitrine) scene.remove(vitrine.g);
   vitrine = construire(profil.perso, skinDe(profil.perso));
   vitrine.g.position.set(VITRINE.x, 0.35, VITRINE.z); vitrine.g.scale.multiplyScalar(1.25); scene.add(vitrine.g);
+  vitrine.arrivee = 1; prochainGeste = horloge + 4; // il saute sur l'estrade
   const P = parId(profil.perso);
   $('accueil-perso').textContent = P.nom.toUpperCase(); $('accueil-role').textContent = P.role;
 }
+let prochainGeste = 4;
+const rayAccueil = new THREE.Raycaster(), v2 = new THREE.Vector2();
+$('scene').addEventListener('pointerdown', e => { // toucher ton personnage à l'accueil : il fait son geste
+  if (partie || !vitrine) return;
+  v2.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); rayAccueil.setFromCamera(v2, camera);
+  if (rayAccueil.intersectObject(vitrine.g, true).length) { geste(vitrine); prochainGeste = horloge + 8; }
+});
 function majProfil() {
   $('pieces').textContent = profil.pieces; $('gemmes').textContent = profil.gemmes;
   $('profil-nom').textContent = profil.nom || 'Samouraï'; $('avatar').textContent = (profil.nom || 'S')[0].toUpperCase();
@@ -159,6 +236,44 @@ function fermer(id) { $(id).classList.add('cache'); }
 for (const b of document.querySelectorAll('[data-fermer]')) b.onclick = () => b.closest('.fenetre').classList.add('cache');
 for (const f of document.querySelectorAll('.fenetre')) f.addEventListener('pointerdown', e => { if (e.target === f) f.classList.add('cache'); });
 addEventListener('keydown', e => { if (e.key === 'Escape') for (const f of document.querySelectorAll('.fenetre:not(.cache)')) f.classList.add('cache'); });
+
+// ----- les réglages -----
+function dessinerReglages() {
+  for (const b of $('r-qualite').children) b.setAttribute('aria-pressed', b.dataset.v === R.qualite);
+  $('r-sensi').value = R.sensi; $('r-sensi-v').textContent = '×' + (+R.sensi).toFixed(1);
+  $('r-inverser').checked = R.inverser; $('r-vibrations').checked = R.vibrations; $('r-fps').checked = R.fps; $('r-noms').checked = R.noms;
+  $('fps').classList.toggle('cache', !R.fps);
+}
+for (const b of $('r-qualite').children) b.onclick = () => { R.qualite = b.dataset.v; sauverR(); appliquerQualite(); dessinerReglages(); };
+$('r-sensi').oninput = () => { R.sensi = +$('r-sensi').value; sauverR(); dessinerReglages(); };
+for (const [id, k] of [['r-inverser', 'inverser'], ['r-vibrations', 'vibrations'], ['r-fps', 'fps'], ['r-noms', 'noms']]) $(id).onchange = () => { R[k] = $(id).checked; sauverR(); dessinerReglages(); };
+$('r-defaut').onclick = () => { R = { ...REGLAGES_BASE, qualite: TACTILE ? 'moyenne' : 'haute' }; sauverR(); appliquerQualite(); dessinerReglages(); };
+const ouvrirReglages = () => { if (document.pointerLockElement) document.exitPointerLock(); dessinerReglages(); ouvrir('f-reglages'); };
+$('b-reglages').onclick = ouvrirReglages; $('b-reglages2').onclick = ouvrirReglages;
+
+// ----- les nouveautés -----
+const NOUVEAUTES = [
+  { titre: 'Le lobby se fait beau', date: '29 novembre', points: ['Pétales de cerisier, lucioles et lanternes qui vacillent', 'Chaque samouraï a son geste (touche-le à l’accueil, ou 🙌 Geste dans le lobby)', 'Une arène sombre sous un ciel couvert', 'Les réglages ⚙️ et le bouton 📨 Inviter'] },
+  { titre: 'L’accueil et les personnages', date: '29 novembre', points: ['L’écran d’accueil, la boutique et les 5 samouraïs (le Ronin est offert à tous)', 'Le choix du personnage dans le lobby', 'La caméra derrière ton samouraï'] },
+  { titre: 'Le premier test multijoueur', date: '29 novembre', points: ['Jusqu’à 10 joueurs, sans compte', 'Le petit lobby du dojo'] },
+];
+$('b-nouveautes').onclick = () => {
+  const z = $('liste-nouveautes'); z.textContent = '';
+  for (const n of NOUVEAUTES) { const d = el('div', 'nouv'); d.append(el('b', null, n.titre), el('small', null, n.date)); const ul = el('ul'); for (const p of n.points) ul.appendChild(el('li', null, p)); d.appendChild(ul); z.appendChild(d); }
+  ouvrir('f-nouveautes');
+};
+
+// ----- inviter des amis (WhatsApp…) : le lien ouvre directement la partie -----
+async function inviter() {
+  const code = partie ? partie.code : '';
+  const url = location.origin + location.pathname + (code ? '#rejoindre-' + code : '');
+  const texte = code ? `Viens jouer à Samouraïs avec moi ! Code de la partie : ${code.toUpperCase()}` : 'Viens jouer à Samouraïs avec moi !';
+  try { if (navigator.share) { await navigator.share({ title: 'Samouraïs', text: texte, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(texte + ' ' + url); montrer('Lien copié ! Colle-le dans WhatsApp 📨', 2200); } catch (e) { montrer('Le lien : ' + url, 5000); }
+}
+$('b-inviter').onclick = inviter; $('b-inviter2').onclick = inviter;
+// arriver avec un lien d'invitation : la fenêtre Jouer s'ouvre avec le code déjà écrit
+{ const m = location.hash.match(/^#rejoindre-([a-z0-9]{2,8})$/i); if (m) { $('code').value = m[1].toUpperCase(); setTimeout(() => { ouvrir('f-jouer'); dire('Ton ami t’invite ! Écris ton nom, puis « Rejoindre ».'); }, 300); history.replaceState(null, '', location.pathname); } }
 
 $('b-profil').onclick = () => { ouvrir('f-jouer'); setTimeout(() => $('nom').focus(), 60); };
 $('jouer').onclick = () => ouvrir('f-jouer');
@@ -258,6 +373,7 @@ function lancer(p) {
   $('code-affiche').textContent = p.code.toUpperCase();
   p.quandJoueurs(majJoueurs);
   p.quand('coup', recevoirCoup);
+  p.quand('geste', (d, j) => { if (j.estMoi) return; const o = autres.get(j.id); if (o && o.sam) geste(o.sam); });
   p.quand('phase', (d, j) => { if (j.estHote && (d === 'lobby' || d === 'arene')) aller(d); });
   p.quandFin(raison => finir(raison === 'hote_parti' ? 'Celui qui a créé la partie est parti : la partie est finie.' : raison === 'partie_pleine' ? 'La partie est pleine (10 joueurs).' : 'La connexion a été coupée.'));
   boutons(true); dire('');
@@ -304,6 +420,9 @@ function majSalon() {
   $('salon-txt').textContent = enLobby ? `🏯 Lobby · ${nPrets}/${js.length} prêt(s)` + (hote ? '' : ' · l’hôte lance') : '⚔ Dans l’arène';
 }
 $('pret').onclick = () => { pret = !pret; majSalon(); envoyer(); };
+let dernierGeste = 0;
+function faireGeste() { if (!partie || !monSam || horloge - dernierGeste < 1.5) return; dernierGeste = horloge; geste(monSam); partie.envoyer('geste', 1); }
+$('b-geste').onclick = faireGeste;
 $('lancer').onclick = () => { if (!partie || !partie.estHote()) return; phase = 'arene'; partie.envoyer('phase', 'arene'); aller('arene'); };
 $('retour').onclick = () => { if (!partie || !partie.estHote()) return; phase = 'lobby'; partie.envoyer('phase', 'lobby'); aller('lobby'); };
 function aller(lieu) {
@@ -350,7 +469,7 @@ function recevoirCoup(d, j) {
   let ecart = Math.atan2(dx, dz) - a; ecart = Math.atan2(Math.sin(ecart), Math.cos(ecart));
   if (Math.abs(ecart) > 1.1 && dist > 0.8) return;
   moi.pv -= 12; const ang = Math.atan2(dx, dz); moi.x += Math.sin(ang) * 1.6; moi.z += Math.cos(ang) * 1.6; bouger(0, 0, 0);
-  rougir = 0.25; if (navigator.vibrate) try { navigator.vibrate(50); } catch (e) {}
+  rougir = 0.25; if (R.vibrations && navigator.vibrate) try { navigator.vibrate(50); } catch (e) {}
   if (moi.pv <= 0) { const p = placeDepart(moi.lieu); moi.x = p.x; moi.z = p.z; moi.pv = PV_MAX; camSauter = true; montrer('Tu es tombé ! Tu reviens au départ.', 1800); }
 }
 
@@ -362,9 +481,9 @@ const cam = { yaw: 0, pitch: 0.3, dist: 7.2, dernierTour: -99 };
 const souris = { verrou: false, essai: false, glisse: false, bouge: 0 };
 const joy = { x: 0, y: 0, id: null };
 let horloge = 0;
-function tourner(dx, dy, k) { cam.dernierTour = horloge; cam.yaw -= dx * k; cam.pitch = clamp(cam.pitch + dy * k, -0.15, 1.2); }
+function tourner(dx, dy, k) { k *= R.sensi; cam.dernierTour = horloge; cam.yaw -= dx * k; cam.pitch = clamp(cam.pitch + (R.inverser ? -dy : dy) * k, -0.15, 1.2); }
 
-addEventListener('keydown', e => { if (!partie || e.target.tagName === 'INPUT') return; touches.add(e.code); if (e.code === 'Space') { frapper(); e.preventDefault(); } if (e.code.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keydown', e => { if (!partie || e.target.tagName === 'INPUT') return; touches.add(e.code); if (e.code === 'Space') { frapper(); e.preventDefault(); } if (e.code === 'KeyE') faireGeste(); if (e.code.startsWith('Arrow')) e.preventDefault(); });
 addEventListener('keyup', e => touches.delete(e.code));
 addEventListener('blur', () => touches.clear());
 const toile = $('scene');
@@ -442,16 +561,18 @@ function redim() { renderer.setSize(innerWidth, innerHeight, false); camera.aspe
 addEventListener('resize', redim); redim();
 const proj = new THREE.Vector3();
 function placerEtiquette(div, x, z, pv, haut) {
+  if (!R.noms) { div.style.display = 'none'; return; }
   proj.set(x, haut || 2.9, z).project(camera);
   if (proj.z > 1 || proj.z < -1) { div.style.display = 'none'; return; }
   div.style.display = ''; div.style.left = ((proj.x + 1) / 2 * innerWidth) + 'px'; div.style.top = ((1 - proj.y) / 2 * innerHeight) + 'px';
   div.lastChild.firstChild.style.width = clamp(pv, 0, PV_MAX) + '%';
 }
 
-let avant = performance.now(), envoiT = 0, tLente = 0, tSuivre = 0;
+let avant = performance.now(), envoiT = 0, tLente = 0, tSuivre = 0, nbImages = 0, tFps = 0;
 function boucle(t) {
   requestAnimationFrame(boucle);
   const dt = Math.min(0.05, (t - avant) / 1000); avant = t; horloge += dt;
+  nbImages++; if (t - tFps > 1000) { if (R.fps) $('fps').textContent = nbImages + ' FPS'; nbImages = 0; tFps = t; }
   if (partie && moi && monSam) {
     let ix = 0, iz = 0;
     if (touches.has('KeyW') || touches.has('KeyZ') || touches.has('ArrowUp')) iz += 1;
@@ -485,11 +606,19 @@ function boucle(t) {
     soleil.position.set(moi.x - 14, 28, moi.z + 10); soleil.target.position.set(moi.x, 0, moi.z);
   } else {
     // l'accueil : la caméra regarde ton personnage sur l'estrade, il tourne doucement
-    if (vitrine) { vitrine.g.rotation.y = Math.sin(horloge * 0.5) * 0.5; animer(vitrine, 0, dt); }
+    if (vitrine) {
+      if (vitrine.arrivee > 0) { vitrine.arrivee = Math.max(0, vitrine.arrivee - dt * 2.2); const k = vitrine.arrivee; vitrine.g.position.y = 0.35 + k * k * 3; const ec = k < 0.15 ? 1 - Math.sin(k / 0.15 * Math.PI) * 0.12 : 1; vitrine.g.scale.set(1.25 / Math.sqrt(ec), 1.25 * ec, 1.25 / Math.sqrt(ec)); }
+      vitrine.g.rotation.y = Math.sin(horloge * 0.4) * 0.35;
+      if (horloge > prochainGeste) { geste(vitrine); prochainGeste = horloge + 7 + Math.random() * 5; } // de temps en temps, il fait son geste tout seul
+      animer(vitrine, 0, dt);
+    }
     const large = camera.aspect < 1;
-    camera.position.set(VITRINE.x + (large ? 0 : -1.2), large ? 2.6 : 2.4, VITRINE.z + (large ? 9.5 : 6.5)); camera.lookAt(VITRINE.x + (large ? 0 : -1.2), large ? 1.7 : 1.5, VITRINE.z);
+    const resp = Math.sin(horloge * 0.6) * 0.08; // la caméra « respire » doucement
+    camera.position.set(VITRINE.x + (large ? 0 : -1.2) + resp, (large ? 2.6 : 2.4) + resp * 0.5, VITRINE.z + (large ? 9.5 : 6.5)); camera.lookAt(VITRINE.x + (large ? 0 : -1.2), large ? 1.7 : 1.5, VITRINE.z);
     soleil.position.set(VITRINE.x - 10, 20, VITRINE.z + 10); soleil.target.position.set(VITRINE.x, 0, VITRINE.z);
   }
+  majAmbiance(dt, horloge);
+  ciel3d.position.copy(camera.position); ciel3d.rotation.y = horloge * 0.004; // les nuages avancent doucement
   renderer.render(scene, camera);
 }
-ambiance('nuit'); majVitrine(); majProfil(); requestAnimationFrame(boucle);
+ambiance('nuit'); appliquerQualite(); dessinerReglages(); majVitrine(); majProfil(); requestAnimationFrame(boucle);

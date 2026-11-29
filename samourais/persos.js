@@ -1,5 +1,7 @@
 // LES 5 PERSONNAGES (proposition à valider) et leurs SKINS
-// Tous aussi forts, mais chacun se joue différemment. Les modèles sont faits de formes simples :
+// Tous aussi forts, mais chacun se joue différemment.
+// (29/11) Tous ont EXACTEMENT le même corps (même squelette, même taille) : une animation marche pour les 5.
+// Ils ne se distinguent que par leurs vêtements, leur chapeau, leurs couleurs et leur arme. Les modèles sont faits de formes simples :
 // ils seront remplacés par tes vrais modèles 3D (Meshy) plus tard.
 import * as THREE from 'three';
 
@@ -13,7 +15,7 @@ export const PERSOS = [
     attaque: '3 shurikens en éventail', superp: 'Bombe de fumée : invisible quelques secondes',
     stats: { vie: 2, degats: 3, vitesse: 4, portee: 3 } },
   { id: 'sohei', nom: 'Sōhei', role: 'Costaud, protège les autres', couleur: '#e7e0d0',
-    texte: 'Un moine guerrier immense avec sa naginata. Lent, mais il encaisse et repousse tout le monde.',
+    texte: 'Un moine guerrier avec sa naginata. Lent, mais il encaisse et repousse tout le monde.',
     attaque: 'Grand coup circulaire de naginata', superp: 'Cri de guerre : repousse et protège les alliés autour',
     stats: { vie: 4, degats: 3, vitesse: 2, portee: 3 } },
   { id: 'archere', nom: 'Archère', role: 'Très longue portée', couleur: '#3fae6a',
@@ -53,25 +55,24 @@ const G = {
 export function construire(persoId, skinId) {
   const P = parId(persoId), S = skinParId(skinId);
   const tenue = mat(S.tenue || P.couleur), accent = mat(S.accent || '#2a2026'), peau = mat('#f0c9a0'), noir = mat('#2a2026');
-  const g = new THREE.Group(), jambes = [];
+  const racine = new THREE.Group(), g = new THREE.Group(), jambes = []; racine.add(g); // g = le corps qui bouge pendant les gestes
   for (const s of [-1, 1]) { const j = new THREE.Mesh(G.jambe, noir); j.position.set(s * 0.2, 0.25, 0); g.add(j); jambes.push(j); }
   const corps = new THREE.Mesh(G.corps, tenue); corps.position.y = 1.0; g.add(corps);
   const ceinture = new THREE.Mesh(G.ceinture, accent); ceinture.position.y = 0.72; g.add(ceinture);
-  const tete = new THREE.Mesh(G.tete, peau); tete.position.y = 1.85; g.add(tete);
+  const haut = new THREE.Group(); haut.position.y = 1.85; g.add(haut); // la tête et le chapeau (elle regarde autour d'elle)
+  const tete = new THREE.Mesh(G.tete, peau); haut.add(tete);
   const bras = new THREE.Group(); bras.position.set(0.45, 1.2, 0.1); g.add(bras);
-  const ajout = (geo, m, x, y, z, parent = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); parent.add(o); return o; };
+  const ajout = (geo, m, x, y, z, parent = g) => { const o = new THREE.Mesh(geo, m); if (parent === g && y > 1.6) { o.position.set(x, y - 1.85, z); haut.add(o); return o; } o.position.set(x, y, z); parent.add(o); return o; };
 
   if (P.id === 'ronin') {
     ajout(G.kasa, mat('#d8b46a'), 0, 2.2, 0);
     ajout(G.manche, noir, 0, 0, 0.25, bras); ajout(G.lame, mLame, 0, 0, 1.2, bras);
   } else if (P.id === 'kunoichi') {
-    g.scale.setScalar(0.88);
-    const masque = ajout(new THREE.CylinderGeometry(0.37, 0.37, 0.28, 14, 1, true), noir, 0, 1.78, 0); masque.material = noir;
+    ajout(new THREE.CylinderGeometry(0.37, 0.37, 0.2, 14, 1, true), noir, 0, 1.76, 0); // le masque sur le bas du visage
     const foulard = ajout(new THREE.BoxGeometry(0.16, 0.06, 0.9), accent, 0, 1.9, -0.55); foulard.rotation.x = -0.5;
     const shuriken = ajout(new THREE.OctahedronGeometry(0.2, 0), mLame, 0, 0, 0.4, bras); shuriken.scale.set(1, 0.2, 1);
   } else if (P.id === 'sohei') {
-    g.scale.setScalar(1.15);
-    ajout(new THREE.SphereGeometry(0.42, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), mat('#efe9dc'), 0, 1.9, 0); // la capuche blanche
+    ajout(new THREE.SphereGeometry(0.44, 14, 10, Math.PI * 0.85, Math.PI * 1.3, 0, Math.PI * 0.7), mat('#efe9dc'), 0, 1.88, -0.02).material.side = THREE.DoubleSide; // la capuche blanche (ouverte devant : on voit son visage)
     ajout(new THREE.CylinderGeometry(0.04, 0.04, 2.4, 6), mat('#6b4630'), 0, 0, 0.9, bras).rotation.x = Math.PI / 2;
     const lame = ajout(new THREE.BoxGeometry(0.06, 0.18, 0.7), mLame, 0, 0.05, 2.35, bras); lame.rotation.x = 0.15;
   } else if (P.id === 'archere') {
@@ -83,16 +84,41 @@ export function construire(persoId, skinId) {
     ajout(new THREE.CylinderGeometry(0.66, 0.8, 0.3, 10), tenue, 0, 0.55, 0); // la grande robe
     for (let i = 0; i < 3; i++) { const t = ajout(new THREE.BoxGeometry(0.22, 0.34, 0.02), mat('#fff8e6'), 0, 0.1 + i * 0.05, 0.3 + i * 0.12, bras); t.rotation.z = (i - 1) * 0.35; }
   }
-  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  return { g, bras, jambes, corps, pas: 0, coup: 0, persoId: P.id, skinId: S.id };
+  racine.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return { g: racine, c: g, haut, bras, jambes, corps, pas: 0, coup: 0, t: Math.random() * 10, geste: 0, persoId: P.id, skinId: S.id, base: g.scale.x };
 }
 
-// l'animation simple : marcher, frapper
+// ---------- les animations (provisoires, avant tes vraies animations) ----------
+// au repos : il respire et regarde autour de lui ; en marchant : les jambes ; un coup : le bras ;
+// un GESTE : la petite animation propre à chaque personnage (à l'accueil, quand on le touche, dans le lobby…)
+export function geste(s) { if (s.geste <= 0) s.geste = 1; }
+const DUREE_GESTE = { ronin: 1.1, kunoichi: 0.9, sohei: 1.3, archere: 1.4, onmyoji: 1.6 };
 export function animer(s, vitesse, dt) {
-  s.pas += vitesse * dt * 2.4;
-  const b = Math.sin(s.pas) * Math.min(1, vitesse / 4);
+  s.t += dt; s.pas += vitesse * dt * 2.4;
+  const marche = Math.min(1, vitesse / 4), b = Math.sin(s.pas) * marche;
   s.jambes[0].position.z = b * 0.25; s.jambes[1].position.z = -b * 0.25;
-  s.corps.position.y = 1.0 + Math.abs(b) * 0.06;
+  const souffle = Math.sin(s.t * 2.2) * 0.025 * (1 - marche); // il respire
+  s.corps.position.y = 1.0 + Math.abs(b) * 0.06; s.corps.scale.set(1 + souffle * 0.5, 1 + souffle, 1 + souffle * 0.5);
+  s.haut.rotation.y = (1 - marche) * Math.sin(s.t * 0.7) * 0.35 * (Math.sin(s.t * 0.23) > 0.3 ? 1 : 0.2); // il regarde autour
+  s.haut.position.y = 1.85 + souffle * 1.2;
+  const c = s.c; c.position.set(0, 0, 0); c.rotation.set(0, 0, 0);
+  if (s.geste > 0) {
+    s.geste = Math.max(0, s.geste - dt / (DUREE_GESTE[s.persoId] || 1.2));
+    const k = 1 - s.geste, bosse = Math.sin(k * Math.PI);
+    if (s.persoId === 'ronin') { // il fait tournoyer son katana sur lui-même
+      c.rotation.y = k * Math.PI * 2; s.bras.rotation.set(-0.2, 1.4 - bosse * 2.6, 0);
+    } else if (s.persoId === 'kunoichi') { // un salto arrière
+      c.position.y = bosse * 1.6; c.rotation.x = -k * Math.PI * 2; s.bras.rotation.set(-1.2 * bosse, 0.4, 0);
+    } else if (s.persoId === 'sohei') { // il fait tourner sa naginata au-dessus de sa tête, puis frappe le sol
+      s.bras.rotation.set(-1.2 * Math.min(1, k * 3), k * Math.PI * 4, 0); if (k > 0.85) c.position.y = -0.08; c.scale.setScalar(s.base);
+    } else if (s.persoId === 'archere') { // elle bande son arc vers le ciel
+      s.bras.rotation.set(-0.9 * bosse, 0, 0); c.rotation.x = 0.12 * bosse; s.haut.rotation.x = -0.4 * bosse;
+    } else if (s.persoId === 'onmyoji') { // il s'élève et ses talismans tournent autour de lui
+      c.position.y = bosse * 0.7; s.bras.rotation.set(-0.3, k * Math.PI * 6, 0); c.rotation.y = Math.sin(k * Math.PI * 2) * 0.3;
+    }
+    if (s.geste === 0) { s.haut.rotation.x = 0; }
+    return;
+  }
   if (s.coup > 0) { s.coup = Math.max(0, s.coup - dt * 3.4); const k = 1 - s.coup; s.bras.rotation.y = 1.3 - k * 2.8; s.bras.rotation.x = -0.15; }
-  else { s.bras.rotation.y += (0.45 - s.bras.rotation.y) * Math.min(1, dt * 10); s.bras.rotation.x = 0.35; }
+  else { s.bras.rotation.y += (0.45 - s.bras.rotation.y) * Math.min(1, dt * 10); s.bras.rotation.x = 0.35 + souffle * 2; s.bras.rotation.z = 0; }
 }

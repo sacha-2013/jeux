@@ -43,6 +43,7 @@ input:focus,button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 #jouer:active{transform:translateY(4px);box-shadow:0 2px 0 #9c6b10}
 @media (max-width:640px){
  .nom-perso{bottom:200px}
+ .gauche .rond{width:68px;min-height:66px;font-size:11px}.gauche .rond i{font-size:24px}
  .nom-perso b{font-size:24px}
  #jouer{left:12px;right:12px;min-width:0}
  .gauche{top:auto;bottom:110px;transform:none;flex-direction:row}
@@ -88,6 +89,15 @@ label{display:block;color:var(--gris);font-size:14px;margin:12px 0 5px}
 .offre .btn{min-height:44px;font-size:15px}
 .offre .btn.possede{background:var(--vert);color:#0d2412}
 
+.roue{cursor:pointer;color:var(--txt)}
+.choix{display:flex;gap:6px}
+.choix button{flex:1;min-height:44px;border-radius:12px;border:2px solid var(--bord);background:var(--carte);font-weight:800}
+.choix button[aria-pressed=true]{border-color:var(--or);background:var(--carte2);color:var(--or)}
+input[type=range]{padding:0;min-height:36px;accent-color:var(--or);background:none;border:0}
+label.case{display:flex;align-items:center;gap:10px;color:var(--txt);font-size:15px;min-height:44px;margin:4px 0}
+label.case input{width:22px;height:22px;min-height:0;accent-color:var(--or)}
+.nouv{border-left:3px solid var(--or);padding:2px 0 2px 12px;margin:0 0 14px}
+.nouv b{display:block}.nouv small{color:var(--gris)}.nouv ul{margin:4px 0 0;padding-left:18px;color:var(--gris);font-size:14px}
 /* ---- dans la partie ---- */
 .hud{position:fixed;z-index:5;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start;pointer-events:none}
 .hud>*{pointer-events:auto}
@@ -135,11 +145,13 @@ body.tactile #salon .btn,body.tactile #choix-perso button{min-height:40px;paddin
    <span class="avatar" id="avatar">?</span>
    <span style="text-align:left"><b id="profil-nom">Samouraï</b><small>Touche pour changer ton nom</small></span>
   </button>
-  <div class="monnaies"><span class="monnaie">🪙 <span id="pieces">0</span></span><span class="monnaie">💎 <span id="gemmes">0</span></span></div>
+  <div class="monnaies"><span class="monnaie">🪙 <span id="pieces">0</span></span><span class="monnaie">💎 <span id="gemmes">0</span></span><button class="monnaie roue" id="b-reglages" aria-label="Réglages">⚙️</button></div>
  </div>
  <div class="gauche">
   <button class="rond" id="b-boutique"><i>🏮</i>Boutique</button>
   <button class="rond" id="b-persos"><i>⚔️</i>Personnages</button>
+  <button class="rond" id="b-nouveautes"><i>📜</i>Nouveautés</button>
+  <button class="rond" id="b-inviter"><i>📨</i>Inviter</button>
  </div>
  <div class="nom-perso"><b id="accueil-perso">RONIN</b><span id="accueil-role"></span></div>
  <button id="jouer">JOUER</button>
@@ -179,23 +191,51 @@ body.tactile #salon .btn,body.tactile #choix-perso button{min-height:40px;paddin
  </div>
 </div>
 
+<!-- ===== LES RÉGLAGES ===== -->
+<div class="fenetre cache" id="f-reglages" role="dialog" aria-modal="true" aria-labelledby="t-reglages">
+ <div class="boite petite">
+  <div class="boite-haut"><h2 id="t-reglages">Réglages ⚙️</h2><button class="fermer" data-fermer aria-label="Fermer">✕</button></div>
+  <label>Qualité des graphismes</label>
+  <div class="choix" id="r-qualite"><button data-v="basse">Basse</button><button data-v="moyenne">Moyenne</button><button data-v="haute">Haute</button></div>
+  <p class="note" style="margin-top:4px">Basse : plus fluide sur les vieux téléphones (moins d'ombres et de pétales).</p>
+  <label for="r-sensi">Vitesse de la caméra : <b id="r-sensi-v"></b></label>
+  <input type="range" id="r-sensi" min="0.4" max="2.5" step="0.1">
+  <label class="case"><input type="checkbox" id="r-inverser"> Inverser haut / bas de la caméra</label>
+  <label class="case"><input type="checkbox" id="r-vibrations"> Vibrations quand on est touché (téléphone)</label>
+  <label class="case"><input type="checkbox" id="r-fps"> Afficher les images par seconde (FPS)</label>
+  <label class="case"><input type="checkbox" id="r-noms"> Afficher les noms au-dessus des joueurs</label>
+  <button class="btn second grand" id="r-defaut">Remettre les réglages de base</button>
+ </div>
+</div>
+
+<!-- ===== LES NOUVEAUTÉS ===== -->
+<div class="fenetre cache" id="f-nouveautes" role="dialog" aria-modal="true" aria-labelledby="t-nouveautes">
+ <div class="boite petite">
+  <div class="boite-haut"><h2 id="t-nouveautes">Nouveautés 📜</h2><button class="fermer" data-fermer aria-label="Fermer">✕</button></div>
+  <div id="liste-nouveautes"></div>
+ </div>
+</div>
+
 <!-- ===== DANS LA PARTIE ===== -->
 <div class="hud cache" id="hud">
  <div class="pastille-hud">Code : <b id="code-affiche"></b></div>
  <div class="pastille-hud">Ping <b id="ping">…</b> · <b id="nb">1</b>/10</div>
  <div class="pastille-hud"><ul id="liste"></ul></div>
  <span class="esp"></span>
+ <span class="pastille-hud cache" id="fps"></span>
+ <button class="petit" id="b-inviter2">📨 Inviter</button>
+ <button class="petit" id="b-reglages2" aria-label="Réglages">⚙️</button>
  <button class="petit" id="plein" aria-label="Plein écran">⛶</button>
  <button class="petit" id="quitter">✕ Quitter</button>
 </div>
 <div id="salon" class="cache">
  <p id="salon-txt">🏯 Le lobby</p>
  <div id="choix-perso" aria-label="Choisis ton personnage"></div>
- <div class="ligne-btn"><button class="btn second" id="pret" aria-pressed="false">✋ Prêt</button><button class="btn cache" id="lancer">▶ Lancer la partie</button><button class="btn second cache" id="retour">🏯 Retour au lobby</button></div>
+ <div class="ligne-btn"><button class="btn second" id="b-geste" title="Ton geste (touche E)">🙌 Geste</button><button class="btn second" id="pret" aria-pressed="false">✋ Prêt</button><button class="btn cache" id="lancer">▶ Lancer la partie</button><button class="btn second cache" id="retour">🏯 Retour au lobby</button></div>
 </div>
 <div id="manette"><span></span></div>
 <button id="frappe" aria-label="Frapper">⚔</button>
-<div class="aide cache" id="aide"><span class="aide-pc">ZQSD : bouger · souris : tourner la caméra · clic : frapper · molette : zoom · Échap : libérer la souris</span><span class="aide-tel">Manette à gauche : bouger · glisse à droite : caméra · ⚔ : frapper</span></div>
+<div class="aide cache" id="aide"><span class="aide-pc">ZQSD : bouger · souris : tourner la caméra · clic : frapper · E : ton geste · molette : zoom · Échap : libérer la souris</span><span class="aide-tel">Manette à gauche : bouger · glisse à droite : caméra · ⚔ : frapper</span></div>
 <div id="message" class="cache"></div>
 
 <script type="module" src="jeu.js"></script>
