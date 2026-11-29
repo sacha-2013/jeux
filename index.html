@@ -71,7 +71,7 @@ footer{text-align:center;color:var(--gris);font-size:13px;padding:0 18px 30px}
 // (29/11) LA PORTE : sans un code, la liste des jeux ne s'affiche pas. Les codes ne sont PAS écrits ici :
 // on vérifie en ouvrant commun/verif/<jeu>.bin (chiffrés). Chaque jeu a SON code et est chiffré (jeu.bin).
 (function () {
- var VERIF = ['nuit-des-gobelins', 'terrain-essai']; // (un fichier commun/verif/<dossier>.bin par jeu chiffré)
+ var VERIF = ['nuit-des-gobelins', 'terrain-essai', 'samourais']; // (un fichier commun/verif/<dossier>.bin par jeu chiffré)
  var main = document.getElementById('jeux'), porte = document.getElementById('porte'), msg = document.getElementById('msg');
  async function essayer(code, auto) {
   try {

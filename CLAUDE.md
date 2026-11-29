@@ -10,7 +10,7 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
 ## Organisation
 - `index.html` : l'accueil « Nos petits jeux ». Pour ajouter un jeu, ajouter une ligne dans la liste `JEUX` du script.
 - `commun/multijoueur.js` : le système multijoueur partagé par tous les jeux (PeerJS pour se trouver avec un code, puis WebRTC ; l'hôte relaie l'état de chacun, 10 joueurs max). Même API dans tous les jeux : `creerPartie`, `rejoindrePartie`, `monEtat`, `etatLisse`, `envoyer` / `quand`, `quandJoueurs`, `quandFin`, `estHote`, `ping`, `quitter`.
-- Un dossier par jeu. `samourais/` : le jeu de combat de samouraïs en 3D (three.js depuis jsdelivr), avec un lobby.
+- Un dossier par jeu. `samourais/` : le jeu de combat de samouraïs en 3D (un Oni géant contre les samouraïs), chiffré.
 - `.nojekyll` : à garder, pour que GitHub Pages serve les fichiers tels quels.
 
 ## Règles
@@ -26,6 +26,12 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
 - LES CODES ne sont écrits NULLE PART dans le dépôt (ni dans un fichier, ni dans un commit). Il les donne lui-même à ses amis.
   Chaque code est gardé sur l'appareil après la 1re fois.
 - Les sources lisibles restent hors du dépôt (chez Claude). Avant de chiffrer, BROUILLER le code (sa demande : oui).
-- `samourais/` est encore lisible : à passer en jeu chiffré (tout regrouper en un seul HTML, puis chiffrer).
+- `samourais/` est chiffré depuis le 29/11 (porte + jeu.bin ; three.js, images, police et modèles 3D sont dans le fichier).
+  Ses SOURCES LISIBLES ne sont PAS dans le dépôt : Emmanuel a le zip « Samourais_sources.zip » (avec un LISEZ-MOI qui explique
+  comment refaire le fichier unique avec esbuild + outils/assembler.py, puis le chiffrer). Pour modifier Samouraïs dans une
+  nouvelle session : lui demander de renvoyer ce zip.
 - Jamais de prénom, d'âge ou d'e-mail sur le site.
 
+
+## Publier
+- Il veut que TOUT soit mis en ligne à chaque fois (29/11).
