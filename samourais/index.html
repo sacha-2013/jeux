@@ -43,7 +43,8 @@ input:focus,button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 #jouer:active{transform:translateY(4px);box-shadow:0 2px 0 #9c6b10}
 @media (max-width:640px){
  .nom-perso{bottom:200px}
- .gauche .rond{width:68px;min-height:66px;font-size:11px}.gauche .rond i{font-size:24px}
+ .gauche{gap:6px;left:8px;right:8px;justify-content:space-between}
+ .gauche .rond{width:auto;flex:1;min-height:64px;font-size:10px;padding:6px 2px}.gauche .rond i{font-size:22px}
  .nom-perso b{font-size:24px}
  #jouer{left:12px;right:12px;min-width:0}
  .gauche{top:auto;bottom:110px;transform:none;flex-direction:row}
@@ -108,6 +109,62 @@ body.arene.danger #scene{filter:saturate(.45) contrast(1.1)}
 #eclair{position:fixed;inset:0;z-index:3;pointer-events:none;background:#dfe6ff;opacity:0}
 #touche{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(ellipse at center,transparent 40%,rgba(255,0,0,.45));opacity:0}
 @media (prefers-reduced-motion:reduce){body.arene #pression,body.arene.danger #pression{animation:none}}
+.rond{position:relative}
+.rond em{position:absolute;top:-6px;right:-6px;background:var(--rouge);color:#fff;font-style:normal;font-weight:900;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font-size:13px;border:2px solid var(--fond)}
+.quete{background:var(--carte);border:1px solid var(--bord);border-radius:14px;padding:10px 12px;margin:0 0 8px;display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center}
+.quete b{font-size:15px}.quete small{color:var(--gris)}
+.quete i{grid-column:1;height:8px;border-radius:4px;background:#0f0b13;overflow:hidden;display:block}
+.quete i s{display:block;height:100%;background:linear-gradient(90deg,var(--orf),var(--or))}
+.quete .btn{grid-row:1/3;grid-column:2;min-height:44px;padding:6px 12px;font-size:14px}
+.quete.finie{border-color:var(--or)}.quete.reclamee{opacity:.55}
+.calendrier{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.calendrier div{background:var(--carte);border:1px solid var(--bord);border-radius:10px;padding:6px 2px;text-align:center;font-size:12px;font-weight:800}
+.calendrier div b{display:block;font-size:11px;color:var(--gris);font-weight:700}
+.calendrier .pris{opacity:.45}.calendrier .aujourdhui{border-color:var(--or);background:var(--carte2);color:var(--or)}
+.rang-ligne{display:flex;align-items:center;gap:8px;margin:8px 0 2px;font-weight:800}
+.lore p{margin:0 0 10px;color:#e6dccd;line-height:1.55}
+.lore-titre{font-size:20px;font-weight:900;color:var(--or)!important;letter-spacing:.02em}
+.arbre{grid-column:1/-1;margin-top:10px}
+.arbre-titre{font-weight:900;color:var(--or)!important;margin:0 0 8px!important}
+.arbre{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.arbre .arbre-titre{grid-column:1/-1}
+@media (max-width:640px){.arbre{grid-template-columns:1fr}}
+.branche{background:var(--carte2);border:1px solid var(--bord);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.branche small{color:var(--gris);font-size:12px}
+.niveaux{display:flex;gap:4px}.niveaux span{flex:1;height:10px;border-radius:5px;background:#0f0b13;border:1px solid var(--bord)}
+.niveaux span.pris{background:linear-gradient(90deg,var(--orf),var(--or));border-color:var(--or)}
+.branche .btn{min-height:42px;font-size:14px;padding:6px 8px}
+#choix-perso.vide{display:none!important}
+/* ---- le combat ---- */
+.combat-haut{position:fixed;z-index:5;left:50%;top:max(54px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;width:min(520px,calc(100vw - 24px));pointer-events:none}
+#chrono{font:900 26px system-ui,sans-serif;letter-spacing:.06em;text-shadow:0 2px 6px #000;background:#14101acc;border:1px solid var(--bord);border-radius:12px;padding:2px 14px}
+#chrono.urgent{color:#ff6a5a;animation:coeur .9s infinite}
+.barre-oni{width:100%;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;font-weight:900;font-size:13px;text-shadow:0 1px 3px #000}
+.barre-oni i{height:16px;border-radius:8px;background:#000a;border:2px solid #6a1a14;overflow:hidden;display:block}
+.barre-oni i s{display:block;height:100%;background:linear-gradient(90deg,#8a0f0a,#e0402a);transition:width .25s}
+.barre-oni small{grid-column:2;text-align:right;font-size:11px;color:var(--gris);margin-top:-4px}
+.combat-bas{position:fixed;z-index:5;left:max(12px,env(safe-area-inset-left));bottom:max(30px,env(safe-area-inset-bottom));width:min(300px,45vw);display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.ma-barre{display:grid;grid-template-columns:34px 1fr;align-items:center;gap:6px;font-weight:800;font-size:13px;text-shadow:0 1px 3px #000}
+.ma-barre i{height:14px;border-radius:7px;background:#000a;border:1px solid #fff4;overflow:hidden;display:block}
+.ma-barre i s{display:block;height:100%;background:linear-gradient(90deg,#3fae6a,#7fd08a);transition:width .2s}
+.ma-barre.jauge i s{background:linear-gradient(90deg,#c99a2e,#ffe27a)}
+.ma-barre small{grid-column:2;font-size:11px;color:var(--gris);margin-top:-4px}
+.ma-barre kbd{font:700 10px system-ui;border:1px solid #fff6;border-radius:4px;padding:0 3px}
+.combat-aide{margin:0;font-size:12px;color:#fffc;text-shadow:0 1px 2px #000}
+body.arene .aide{display:none!important}
+body.tactile .pc-seul,body:not(.tactile) .tel-seul{display:none}
+body.tactile .combat-bas{bottom:auto;top:max(150px,env(safe-area-inset-top));width:46vw}
+#ko-txt{position:fixed;z-index:6;left:50%;top:55%;transform:translateX(-50%);font:900 22px system-ui,sans-serif;text-shadow:0 2px 8px #000;pointer-events:none}
+.bouton-rond{position:fixed;z-index:6;width:70px;height:70px;border-radius:50%;border:3px solid #fff6;background:#14101acc;color:#fff;font:900 16px system-ui,sans-serif;display:none;touch-action:none}
+#b-super{right:max(124px,env(safe-area-inset-right));bottom:max(40px,env(safe-area-inset-bottom))}
+#b-cri{right:max(40px,env(safe-area-inset-right));bottom:max(134px,env(safe-area-inset-bottom))}
+#b-super.pret{border-color:var(--or);background:#f2c45a55;animation:souffle 1s infinite}
+body.tactile.en-jeu.arene #b-super{display:block}
+body.tactile.en-jeu.arene.est-boss #b-cri{display:block}
+.chiffre{position:absolute;transform:translate(-50%,-50%);font:900 20px system-ui,sans-serif;text-shadow:0 2px 4px #000,0 0 2px #000;pointer-events:none}
+#fin h2{font-size:44px;font-weight:900;letter-spacing:.08em;margin:6px 0}
+#fin h2.gagne{color:var(--or)}#fin h2.perdu{color:#ff6a5a}
+#fin-recomp{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.recomp{background:var(--carte);border:1px solid var(--bord);border-radius:12px;padding:6px 12px;font-weight:800}
 /* ---- dans la partie ---- */
 .hud{position:fixed;z-index:5;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start;pointer-events:none}
 .hud>*{pointer-events:auto}
@@ -156,14 +213,15 @@ body.tactile #salon .btn,body.tactile #choix-perso button{min-height:40px;paddin
  <div class="haut">
   <button class="profil" id="b-profil" title="Ton nom">
    <span class="avatar" id="avatar">?</span>
-   <span style="text-align:left"><b id="profil-nom">Samouraï</b><small>Touche pour changer ton nom</small></span>
+   <span style="text-align:left"><b id="profil-nom">Samouraï</b><small id="profil-rang">Touche pour changer ton nom</small></span>
   </button>
-  <div class="monnaies"><span class="monnaie">🪙 <span id="pieces">0</span></span><span class="monnaie">💎 <span id="gemmes">0</span></span><button class="monnaie roue" id="b-reglages" aria-label="Réglages">⚙️</button></div>
+  <div class="monnaies"><span class="monnaie" title="Yens">¥ <span id="pieces">0</span></span><span class="monnaie">💎 <span id="gemmes">0</span></span><button class="monnaie roue" id="b-reglages" aria-label="Réglages">⚙️</button></div>
  </div>
  <div class="gauche">
   <button class="rond" id="b-boutique"><i>🏮</i>Boutique</button>
-  <button class="rond" id="b-persos"><i>⚔️</i>Personnages</button>
-  <button class="rond" id="b-nouveautes"><i>📜</i>Nouveautés</button>
+  <button class="rond" id="b-persos"><i>⚔️</i>Samouraï</button>
+  <button class="rond" id="b-quetes"><i>🎯</i>Quêtes<em id="pastille-quetes" class="cache">!</em></button>
+  <button class="rond" id="b-nouveautes"><i>📜</i>Histoire</button>
   <button class="rond" id="b-inviter"><i>📨</i>Inviter</button>
  </div>
  <div class="nom-perso"><b id="accueil-perso">RONIN</b><span id="accueil-role"></span></div>
@@ -187,10 +245,10 @@ body.tactile #salon .btn,body.tactile #choix-perso button{min-height:40px;paddin
 <!-- ===== LES PERSONNAGES ===== -->
 <div class="fenetre cache" id="f-persos" role="dialog" aria-modal="true" aria-labelledby="t-persos">
  <div class="boite">
-  <div class="boite-haut"><h2 id="t-persos">Personnages</h2><button class="fermer" data-fermer aria-label="Fermer">✕</button></div>
+  <div class="boite-haut"><h2 id="t-persos">Ton samouraï</h2><button class="fermer" data-fermer aria-label="Fermer">✕</button></div>
   <div class="cartes" id="cartes-persos"></div>
   <div class="fiche" id="fiche-perso"></div>
-  <p class="note">Les 5 personnages sont une proposition : leurs noms, leurs attaques et leurs modèles sont provisoires, à valider ensemble.</p>
+  <p class="note">Pour l’instant, un seul samouraï de base, que tu améliores avec l’arbre de stats. D’autres viendront plus tard.</p>
  </div>
 </div>
 
@@ -198,9 +256,22 @@ body.tactile #salon .btn,body.tactile #choix-perso button{min-height:40px;paddin
 <div class="fenetre cache" id="f-boutique" role="dialog" aria-modal="true" aria-labelledby="t-boutique">
  <div class="boite">
   <div class="boite-haut"><h2 id="t-boutique">Boutique 🏮</h2><button class="fermer" data-fermer aria-label="Fermer">✕</button></div>
-  <p style="margin:0 0 12px;color:var(--gris)">Débloque de nouveaux samouraïs.</p>
+  <p style="margin:0 0 12px;color:var(--gris)">Débloque de nouveaux samouraïs avec tes yens (¥).</p>
   <div class="offres" id="offres"></div>
-  <p class="note">Pour tester, tu commences avec 1000 pièces. Plus tard, on les gagnera en jouant.</p>
+  <p class="note">Les yens se gagnent en jouant, avec les quêtes du jour, la récompense de connexion et les nouveaux rangs.</p>
+ </div>
+</div>
+
+<!-- ===== LES QUÊTES ET LA CONNEXION ===== -->
+<div class="fenetre cache" id="f-quetes" role="dialog" aria-modal="true" aria-labelledby="t-quetes">
+ <div class="boite petite">
+  <div class="boite-haut"><h2 id="t-quetes">Quêtes du jour 🎯</h2><button class="fermer" data-fermer aria-label="Fermer">✕</button></div>
+  <div id="liste-quetes"></div>
+  <p class="note">Nouvelles quêtes chaque jour.</p>
+  <h3 style="margin:18px 0 6px">📅 Récompense de connexion</h3>
+  <div class="calendrier" id="calendrier"></div>
+  <button class="btn grand" id="b-connexion">Réclamer</button>
+  <p class="note">Viens chaque jour : le 7e jour, gros cadeau ! Si tu rates un jour, tu repars au jour 1.</p>
  </div>
 </div>
 
@@ -224,7 +295,17 @@ body.tactile #salon .btn,body.tactile #choix-perso button{min-height:40px;paddin
 <!-- ===== LES NOUVEAUTÉS ===== -->
 <div class="fenetre cache" id="f-nouveautes" role="dialog" aria-modal="true" aria-labelledby="t-nouveautes">
  <div class="boite petite">
-  <div class="boite-haut"><h2 id="t-nouveautes">Nouveautés 📜</h2><button class="fermer" data-fermer aria-label="Fermer">✕</button></div>
+  <div class="boite-haut"><h2 id="t-nouveautes">L’histoire 📜</h2><button class="fermer" data-fermer aria-label="Fermer">✕</button></div>
+  <div class="lore">
+   <p class="lore-titre">La Nuit de la Lune Rouge</p>
+   <p>Au pied du mont Kurogane, le sanctuaire de la Lune Rouge garde un sceau. Sous ses pierres dort un <b>Oni</b>, un démon géant que les moines ont enchaîné il y a mille ans.</p>
+   <p>Une nuit d’orage, la lune est devenue rouge. Les chaînes ont cédé. L’Oni s’est réveillé, plus affamé que jamais, et une brume noire a envahi le sanctuaire.</p>
+   <p>Les derniers <b>gardiens du sceau</b>, des samouraïs sans maître, se sont retrouvés dans la cour du dojo. Chacun porte un fragment du sceau.</p>
+   <p>Ensemble, ils ont jusqu’à l’aube pour renvoyer l’Oni dans les profondeurs. Seuls, ils n’ont aucune chance.</p>
+   <p>Mais l’Oni a un secret : à chaque nuit de lune rouge, <b>il prend possession de l’un des gardiens</b>. Ce soir, l’un de vous deviendra le démon…</p>
+   <p class="note">L’histoire est une proposition, à changer ensemble.</p>
+  </div>
+  <h3 style="margin:18px 0 10px">Nouveautés</h3>
   <div id="liste-nouveautes"></div>
  </div>
 </div>
@@ -244,10 +325,34 @@ body.tactile #salon .btn,body.tactile #choix-perso button{min-height:40px;paddin
 <div id="salon" class="cache">
  <p id="salon-txt">🏯 Le lobby</p>
  <div id="choix-perso" aria-label="Choisis ton personnage"></div>
- <div class="ligne-btn"><button class="btn second" id="b-geste" title="Ton geste (touche E)">🙌 Geste</button><button class="btn second" id="pret" aria-pressed="false">✋ Prêt</button><button class="btn cache" id="lancer">▶ Lancer la partie</button><button class="btn second cache" id="retour">🏯 Retour au lobby</button></div>
+ <div class="ligne-btn"><button class="btn second" id="b-veut-boss" aria-pressed="false" title="Tu veux être tiré au sort pour être l'Oni ?">👹 Je veux être l’Oni</button><button class="btn second" id="b-geste" title="Ton geste (touche E)">🙌 Geste</button><button class="btn second" id="pret" aria-pressed="false">✋ Prêt</button><button class="btn cache" id="lancer">▶ Lancer la partie</button><button class="btn second cache" id="retour">🏯 Retour au lobby</button></div>
+</div>
+<!-- ===== LE COMBAT ===== -->
+<div id="combat" class="cache">
+ <div class="combat-haut">
+  <div id="chrono">3:00</div>
+  <div class="barre-oni"><span>👹 L’ONI</span><i><s id="vie-oni"></s></i><small id="vie-oni-txt"></small></div>
+ </div>
+ <div class="combat-bas">
+  <div class="ma-barre"><span>❤</span><i><s id="ma-vie"></s></i><small id="ma-vie-txt"></small></div>
+  <div class="ma-barre jauge"><span class="pc-seul">✨ <kbd>R</kbd></span><span class="tel-seul">✨</span><i><s id="ma-jauge"></s></i></div>
+  <p class="combat-aide pc-seul" id="combat-aide"></p>
+ </div>
+ <div id="ko-txt"></div>
+</div>
+<div id="fin" class="fenetre cache" role="dialog" aria-modal="true" aria-labelledby="fin-titre">
+ <div class="boite petite" style="text-align:center">
+  <h2 id="fin-titre">VICTOIRE</h2>
+  <p id="fin-sous"></p>
+  <p id="fin-stats" class="note" style="font-size:14px"></p>
+  <div id="fin-recomp"></div>
+  <button class="btn grand" id="fin-lobby">🏯 Retour au lobby</button>
+ </div>
 </div>
 <div id="manette"><span></span></div>
-<button id="frappe" aria-label="Frapper">⚔</button>
+<button id="frappe" aria-label="Attaquer">⚔</button>
+<button id="b-super" class="bouton-rond" aria-label="Super">0%</button>
+<button id="b-cri" class="bouton-rond" aria-label="Rugir">👹</button>
 <div class="aide cache" id="aide"><span class="aide-pc">ZQSD : bouger · souris : tourner la caméra · clic : frapper · E : ton geste · molette : zoom · Échap : libérer la souris</span><span class="aide-tel">Manette à gauche : bouger · glisse à droite : caméra · ⚔ : frapper</span></div>
 <div id="message" class="cache"></div>
 

@@ -1,8 +1,8 @@
 // LE PROFIL DU JOUEUR : gardé dans son navigateur (pas de compte)
-// nom, couleur, pièces, gemmes, personnage choisi, skins achetés et portés
+// nom, couleur, yens (dans « pieces »), gemmes, personnage choisi, skins achetés et portés
 const CLE = 'samourais_profil_v1';
 const DEFAUT = { nom: '', pieces: 1000, gemmes: 0, perso: 'ronin', debloques: { ronin: true }, possedes: { base: true }, skins: {}, parties: 0 };
-// (1000 pièces au départ pour tester la boutique ; plus tard on les gagnera en jouant)
+// (1000 yens au départ : de quoi débloquer un 2e samouraï tout de suite ; ensuite on les gagne en jouant)
 
 let P;
 try { P = Object.assign({}, DEFAUT, JSON.parse(localStorage.getItem(CLE) || '{}')); } catch (e) { P = { ...DEFAUT }; }

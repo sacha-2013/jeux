@@ -29,6 +29,9 @@ export const PERSOS = [
 ];
 // le RONIN est le personnage de base : tout le monde l'a dès le début ; les autres se débloquent à la boutique
 export const PRIX_PERSO = { ronin: 0, kunoichi: 800, sohei: 800, archere: 800, onmyoji: 800 };
+// (29/11) pour l'instant : UN SEUL samouraï de base, qu'on améliore avec l'arbre de stats.
+// Les 4 autres sont gardés ici pour plus tard (il suffira de les remettre dans cette liste).
+export const ACTIFS = ['ronin'];
 export const parId = id => PERSOS.find(p => p.id === id) || PERSOS[0];
 
 // les skins (des couleurs de tenue, pour commencer) : achetés à la boutique avec des pièces
@@ -88,11 +91,35 @@ export function construire(persoId, skinId) {
   return { g: racine, c: g, haut, bras, jambes, corps, pas: 0, coup: 0, t: Math.random() * 10, geste: 0, persoId: P.id, skinId: S.id, base: g.scale.x };
 }
 
+// ---------- LE BOSS : l'Oni géant (modèle provisoire, remplacé plus tard par ton modèle Meshy) ----------
+export const TAILLE_ONI = 3.2;
+export function construireOni() {
+  const peau = mat('#a3261f'), peauC = mat('#c4473a'), noir = mat('#1c1416'), corne = mat('#efe2c4'), fer = mat('#3a3a40'), tigre = mat('#d89a2a');
+  const racine = new THREE.Group(), g = new THREE.Group(), jambes = []; racine.add(g);
+  for (const s of [-1, 1]) { const j = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.55, 8), peau); j.position.set(s * 0.24, 0.27, 0); g.add(j); jambes.push(j); }
+  const corps = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.52, 1.15, 10), peau); corps.position.y = 1.0; g.add(corps);
+  const ventre = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), peauC); ventre.position.set(0, 0.92, 0.22); ventre.scale.set(1, 0.9, 0.7); g.add(ventre);
+  const pagne = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.6, 0.28, 10), tigre); pagne.position.y = 0.58; g.add(pagne);
+  for (const s of [-1, 1]) { const ep = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), peau); ep.position.set(s * 0.62, 1.45, 0); g.add(ep); const bracelet = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.05, 6, 12), fer); bracelet.position.set(s * 0.72, 1.0, 0.1); bracelet.rotation.x = Math.PI / 2; g.add(bracelet); }
+  const haut = new THREE.Group(); haut.position.y = 1.85; g.add(haut);
+  const tete = new THREE.Mesh(new THREE.SphereGeometry(0.4, 14, 12), peau); haut.add(tete);
+  for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.45, 8), corne); c.position.set(s * 0.2, 0.4, 0.05); c.rotation.z = -s * 0.35; haut.add(c); const o = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffd23a' })); o.position.set(s * 0.14, 0.06, 0.34); haut.add(o); }
+  for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.4, 5), noir); const a = -1.3 + i * 0.33; m.position.set(Math.sin(a) * 0.36, 0.22, -0.18 + Math.cos(a) * -0.1); m.rotation.set(-0.6, 0, -a * 0.6); haut.add(m); } // la crinière
+  const crocs = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.07, 0.05), corne); crocs.position.set(0, -0.16, 0.37); haut.add(crocs);
+  const bras = new THREE.Group(); bras.position.set(0.62, 1.3, 0.1); g.add(bras); // la massue (kanabō)
+  const manche = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 6), mat('#5a3a22')); manche.rotation.x = Math.PI / 2; manche.position.z = 0.2; bras.add(manche);
+  const masse = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.11, 1.3, 8), fer); masse.rotation.x = Math.PI / 2; masse.position.z = 1.05; bras.add(masse);
+  for (let i = 0; i < 10; i++) { const p = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.12, 4), mat('#8a8a92')); const a = i * 2.4; p.position.set(Math.cos(a) * 0.16, Math.sin(a) * 0.16, 0.6 + (i % 5) * 0.2); p.rotation.set(Math.PI / 2, 0, a - Math.PI / 2); p.lookAt(p.position.x * 4, p.position.y * 4, p.position.z); bras.add(p); }
+  g.scale.setScalar(TAILLE_ONI);
+  racine.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return { g: racine, c: g, haut, bras, jambes, corps, pas: 0, coup: 0, t: Math.random() * 10, geste: 0, persoId: 'oni', skinId: 'base', base: TAILLE_ONI, oni: true };
+}
+
 // ---------- les animations (provisoires, avant tes vraies animations) ----------
 // au repos : il respire et regarde autour de lui ; en marchant : les jambes ; un coup : le bras ;
 // un GESTE : la petite animation propre à chaque personnage (à l'accueil, quand on le touche, dans le lobby…)
 export function geste(s) { if (s.geste <= 0) s.geste = 1; }
-const DUREE_GESTE = { ronin: 1.1, kunoichi: 0.9, sohei: 1.3, archere: 1.4, onmyoji: 1.6 };
+const DUREE_GESTE = { ronin: 1.1, kunoichi: 0.9, sohei: 1.3, archere: 1.4, onmyoji: 1.6, oni: 1.2 };
 export function animer(s, vitesse, dt) {
   s.t += dt; s.pas += vitesse * dt * 2.4;
   const marche = Math.min(1, vitesse / 4), b = Math.sin(s.pas) * marche;
@@ -102,6 +129,8 @@ export function animer(s, vitesse, dt) {
   s.haut.rotation.y = (1 - marche) * Math.sin(s.t * 0.7) * 0.35 * (Math.sin(s.t * 0.23) > 0.3 ? 1 : 0.2); // il regarde autour
   s.haut.position.y = 1.85 + souffle * 1.2;
   const c = s.c; c.position.set(0, 0, 0); c.rotation.set(0, 0, 0);
+  if (s.ko) { c.rotation.x = -Math.PI / 2 * Math.min(1, s.ko); c.position.y = 0.3; return; } // à terre
+  if (s.charge) { c.rotation.x = 0.35; s.pas += dt * 6; s.jambes[0].position.z = Math.sin(s.pas) * 0.3; s.jambes[1].position.z = -Math.sin(s.pas) * 0.3; s.bras.rotation.set(0.6, 0.3, 0); return; } // l'Oni fonce
   if (s.geste > 0) {
     s.geste = Math.max(0, s.geste - dt / (DUREE_GESTE[s.persoId] || 1.2));
     const k = 1 - s.geste, bosse = Math.sin(k * Math.PI);
@@ -113,12 +142,15 @@ export function animer(s, vitesse, dt) {
       s.bras.rotation.set(-1.2 * Math.min(1, k * 3), k * Math.PI * 4, 0); if (k > 0.85) c.position.y = -0.08; c.scale.setScalar(s.base);
     } else if (s.persoId === 'archere') { // elle bande son arc vers le ciel
       s.bras.rotation.set(-0.9 * bosse, 0, 0); c.rotation.x = 0.12 * bosse; s.haut.rotation.x = -0.4 * bosse;
+    } else if (s.persoId === 'oni') { // l'Oni rugit, la massue levée
+      s.bras.rotation.set(-1.6 * bosse, 0.2, 0); s.haut.rotation.x = -0.5 * bosse; c.position.y = -0.03 * bosse;
     } else if (s.persoId === 'onmyoji') { // il s'élève et ses talismans tournent autour de lui
       c.position.y = bosse * 0.7; s.bras.rotation.set(-0.3, k * Math.PI * 6, 0); c.rotation.y = Math.sin(k * Math.PI * 2) * 0.3;
     }
     if (s.geste === 0) { s.haut.rotation.x = 0; }
     return;
   }
+  if (s.coup > 0 && s.oni) { s.coup = Math.max(0, s.coup - dt * 2.2); const k = 1 - s.coup; s.bras.rotation.set(k < 0.4 ? -1.8 * (k / 0.4) : -1.8 + (k - 0.4) / 0.6 * 2.6, 0.15, 0); c.rotation.x = k > 0.4 ? 0.25 * Math.sin((k - 0.4) / 0.6 * Math.PI) : 0; return; }
   if (s.coup > 0) { s.coup = Math.max(0, s.coup - dt * 3.4); const k = 1 - s.coup; s.bras.rotation.y = 1.3 - k * 2.8; s.bras.rotation.x = -0.15; }
   else { s.bras.rotation.y += (0.45 - s.bras.rotation.y) * Math.min(1, dt * 10); s.bras.rotation.x = 0.35 + souffle * 2; s.bras.rotation.z = 0; }
 }
