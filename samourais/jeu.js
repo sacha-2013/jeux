@@ -3,7 +3,6 @@
 import * as THREE from 'three';
 import * as Multi from '../commun/multijoueur.js';
 import { PERSOS as TOUS_PERSOS, ACTIFS, SKINS, PRIX_PERSO, parId, skinParId, construire, construireOni, animer, geste, emote } from './persos.js';
-import * as Musique from './musique.js';
 const VERSION = '2026-11-29-style-touches'; // (change à chaque mise à jour : les nouveautés s'ouvrent toutes seules)
 const PERSOS = TOUS_PERSOS.filter(p => ACTIFS.includes(p.id)); // (pour l'instant : le samouraï de base seulement)
 import { profil, sauver, debloquer } from './profil.js';
@@ -398,13 +397,11 @@ new MutationObserver(() => { if (connexionApres && $('f-nouveautes').classList.c
 function dessinerReglages() {
   for (const b of $('r-qualite').children) b.setAttribute('aria-pressed', b.dataset.v === R.qualite);
   $('r-sensi').value = R.sensi; $('r-sensi-v').textContent = '×' + (+R.sensi).toFixed(1);
-  $('r-musique').value = R.musique; $('r-musique-v').textContent = Math.round(R.musique * 100) + ' %';
   $('r-inverser').checked = R.inverser; $('r-vibrations').checked = R.vibrations; $('r-fps').checked = R.fps; $('r-noms').checked = R.noms;
   $('fps').classList.toggle('cache', !R.fps);
 }
 for (const b of $('r-qualite').children) b.onclick = () => { R.qualite = b.dataset.v; sauverR(); appliquerQualite(); dessinerReglages(); };
 $('r-sensi').oninput = () => { R.sensi = +$('r-sensi').value; sauverR(); dessinerReglages(); };
-$('r-musique').oninput = () => { R.musique = +$('r-musique').value; sauverR(); Musique.demarrer(); Musique.reglerVolume(R.musique); dessinerReglages(); };
 for (const [id, k] of [['r-inverser', 'inverser'], ['r-vibrations', 'vibrations'], ['r-fps', 'fps'], ['r-noms', 'noms']]) $(id).onchange = () => { R[k] = $(id).checked; sauverR(); dessinerReglages(); };
 $('r-defaut').onclick = () => { R = { ...REGLAGES_BASE, qualite: TACTILE ? 'moyenne' : 'haute' }; sauverR(); appliquerQualite(); dessinerReglages(); };
 // les touches : on clique sur une touche, puis on appuie sur la nouvelle
@@ -442,8 +439,8 @@ $('b-reglages').onclick = ouvrirReglages; $('b-reglages2').onclick = ouvrirRegla
 
 // ----- les nouveautés -----
 const NOUVEAUTES = [
-  { titre: 'Nouveau style et touches réglables', date: '29 novembre', points: ['Une interface toute neuve : boutons en relief, fenêtres en laque et or, icônes peintes', 'Les vraies armes 3D : le katana du Ronin et le kanabō clouté de l’Oni', 'Tourne la caméra avec les flèches du clavier (plus besoin de la souris)', 'Change toutes tes touches dans ⚙️ Réglages → Les touches'] },
-  { titre: 'Un accueil vivant', date: '29 novembre', points: ['Ton profil complet (touche ton nom) avec tes stats et tes succès 🏅', 'Les 🧧 Omamori : des récompenses qu’on ouvre dès qu’on les gagne (on ne les achète jamais)', 'Les quêtes de la semaine et le défi du week-end', 'Le ciel de l’accueil suit l’heure réelle', 'Ton samouraï fête tes victoires', 'Une musique japonaise (réglable dans ⚙️)', 'Gagner donne de l’honneur ; les yens et les Omamori viennent des quêtes, de la connexion, des rangs et des succès'] },
+  { titre: 'Nouveau style et touches réglables', date: '29 novembre', points: ['Une interface toute neuve : boutons en relief, fenêtres en laque et or, icônes peintes', 'Les vraies armes 3D : le katana du Ronin et le kanabō clouté de l’Oni', 'Tourne la caméra avec les flèches du clavier (plus besoin de la souris)', 'Change toutes tes touches dans ⚙️ Réglages → Les touches', 'La musique est retirée, en attendant de vraies musiques'] },
+  { titre: 'Un accueil vivant', date: '29 novembre', points: ['Ton profil complet (touche ton nom) avec tes stats et tes succès 🏅', 'Les 🧧 Omamori : des récompenses qu’on ouvre dès qu’on les gagne (on ne les achète jamais)', 'Les quêtes de la semaine et le défi du week-end', 'Le ciel de l’accueil suit l’heure réelle', 'Ton samouraï fête tes victoires', 'Gagner donne de l’honneur ; les yens et les Omamori viennent des quêtes, de la connexion, des rangs et des succès'] },
   { titre: 'Le vrai combat contre l’Oni', date: '29 novembre', points: ['Un joueur devient l’Oni géant (👹 « Je veux être l’Oni » dans le lobby), les autres l’affrontent pendant 3 minutes', 'Le samouraï de base, son attaque, son super et son arbre de stats', 'Les rangs (Ashigaru → Shōgun), la série de victoires 🔥, la récompense de connexion et les quêtes du jour', 'Les yens (¥) : à dépenser dans l’arbre de stats', 'L’histoire de la Lune Rouge', 'Les samouraïs ne peuvent pas se blesser entre eux'] },
   { titre: 'Sous pression', date: '29 novembre', points: ['Dans l’arène : bords sombres qui battent, cendres rouges qui montent, brume au sol', 'Des éclairs dans les nuages, et le tonnerre qui fait trembler la caméra', 'Quand tu as peu de vie : ton cœur bat et les couleurs s’éteignent', 'Quand on te touche : l’écran rougit et tremble'] },
   { titre: 'Le lobby se fait beau', date: '29 novembre', points: ['Pétales de cerisier, lucioles et lanternes qui vacillent', 'Chaque samouraï a son geste (touche-le à l’accueil, ou 🙌 Geste dans le lobby)', 'Une arène sombre sous un ciel couvert', 'Les réglages ⚙️ et le bouton 📨 Inviter'] },
@@ -1270,7 +1267,7 @@ function boucle(t) {
       if (e && e.ph === 'arene' && !C.enCours && typeof e.bs === 'string') commencer({ boss: e.bs, duree: +e.fa || DUREE_PARTIE, n: partie.joueurs().length });
       else if (e && e.ph === 'lobby' && moi.lieu !== 'lobby') { quitterCombat(); aller('lobby'); }
     }
-    if (t - tLente > 500) { tLente = t; verifierFin(); Musique.changerMode(C.enCours && !C.fini ? 'combat' : 'calme'); majJoueurs(partie.joueurs()); $('ping').textContent = partie.estHote() ? 'hôte' : (partie.ping == null ? '…' : partie.ping + ' ms'); }
+    if (t - tLente > 500) { tLente = t; verifierFin(); majJoueurs(partie.joueurs()); $('ping').textContent = partie.estHote() ? 'hôte' : (partie.ping == null ? '…' : partie.ping + ' ms'); }
     majCamera(dt);
     soleil.position.set(moi.x - 14, 28, moi.z + 10); soleil.target.position.set(moi.x, 0, moi.z);
   } else {
@@ -1292,8 +1289,7 @@ function boucle(t) {
   ciel3d.position.copy(camera.position); ciel3d.rotation.y = horloge * 0.004; // les nuages avancent doucement
   renderer.render(scene, camera);
 }
-addEventListener('pointerdown', () => { Musique.demarrer(); Musique.reglerVolume(R.musique); }, { once: true });
-addEventListener('keydown', () => { Musique.demarrer(); Musique.reglerVolume(R.musique); }, { once: true });
+// (29/11) la musique faite par le code est retirée : Emmanuel cherchera de vraies musiques
 ambiance(heureAmbiance()); appliquerQualite();
 setInterval(() => { if (!partie && ambianceActuelle !== heureAmbiance()) ambiance(heureAmbiance()); }, 60000); dessinerReglages(); majVitrine(); majProfil(); requestAnimationFrame(boucle);
 // (pour tester et régler le jeu depuis la console du navigateur)
