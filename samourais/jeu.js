@@ -1533,7 +1533,7 @@ function boucle(t) {
   horreur.touche = R.horreur ? Math.max(0, Math.min(1, rougir / 0.25)) : 0;
   horreur.rendre(scene, camera, horloge);
 }
-// (29/11) la musique faite par le code est retirée : Emmanuel cherchera de vraies musiques
+// (29/11) la musique faite par le code est retirée : on cherchera de vraies musiques
 ambiance(heureAmbiance()); appliquerQualite();
 setInterval(() => { if (!partie && ambianceActuelle !== heureAmbiance()) ambiance(heureAmbiance()); }, 60000); dessinerReglages(); majVitrine(); majProfil(); requestAnimationFrame(boucle);
 // (pour tester et régler le jeu depuis la console du navigateur)
