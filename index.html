@@ -35,7 +35,14 @@ footer{text-align:center;color:var(--gris);font-size:13px;padding:0 18px 30px}
  <h1>Nos petits jeux</h1>
  <p>Des petits jeux à jouer à plusieurs, directement dans le navigateur, sur ordinateur ou sur téléphone. Pas de compte, rien à installer : clique, crée une partie et envoie le code à tes amis.</p>
 </header>
-<main id="jeux"></main>
+<main id="jeux" hidden></main>
+<form id="porte" style="max-width:360px;margin:10px auto 60px;padding:24px;background:var(--carte);border:1px solid var(--bord);border-radius:20px;text-align:center">
+ <b style="font-size:22px">🔒 Entre le code</b>
+ <p style="color:var(--gris);margin:6px 0 14px">Ces jeux sont seulement pour nous et nos amis.</p>
+ <input id="code" type="password" autocomplete="current-password" placeholder="Le code" style="width:100%;font-size:18px;padding:12px;border-radius:12px;border:2px solid var(--bord);background:var(--fond);color:#fff;text-align:center">
+ <button class="jouer" style="width:100%;justify-content:center;margin-top:12px;border:0;cursor:pointer;font-size:17px">Entrer</button>
+ <div id="msg" style="min-height:22px;margin-top:10px;color:#ff7a66"></div>
+</form>
 <footer>Fait par nous, avec Claude.</footer>
 <script>
 {
@@ -59,6 +66,26 @@ footer{text-align:center;color:var(--gris);font-size:13px;padding:0 18px 30px}
  b.innerHTML = '<div class="affiche" style="background:#1b1622"><b style="color:#6f6380">BIENTÔT…</b></div><div class="corps"><p>Le prochain petit jeu.</p></div>';
  zone.appendChild(b);
 }
+</script>
+<script>
+// (29/11) LA PORTE : sans le code, la liste des jeux ne s'affiche pas. Le code n'est PAS écrit ici :
+// on vérifie en ouvrant commun/verif.bin (chiffré avec le code). Les jeux eux-mêmes sont chiffrés (jeu.bin).
+(function () {
+ var main = document.getElementById('jeux'), porte = document.getElementById('porte'), msg = document.getElementById('msg');
+ async function essayer(code, auto) {
+  try {
+   var o = new Uint8Array(await (await fetch('commun/verif.bin', { cache: 'no-cache' })).arrayBuffer());
+   var base = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
+   var cle = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: o.slice(0, 16), iterations: 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+   await crypto.subtle.decrypt({ name: 'AES-GCM', iv: o.slice(16, 28) }, cle, o.slice(28));
+   try { localStorage.setItem('code_jeux', code); } catch (e) {}
+   porte.hidden = true; main.hidden = false;
+  } catch (e) { if (!auto) msg.textContent = 'Mauvais code'; }
+ }
+ porte.onsubmit = function (e) { e.preventDefault(); essayer(document.getElementById('code').value.trim(), false); };
+ var garde = null; try { garde = localStorage.getItem('code_jeux'); } catch (e) {}
+ if (garde) essayer(garde, true);
+})();
 </script>
 </body>
 </html>
