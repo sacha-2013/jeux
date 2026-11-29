@@ -4,93 +4,199 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14101a">
-<title>Samouraïs — test multijoueur</title>
+<title>Samouraïs</title>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
 <style>
-:root{--fond:#14101a;--carte:#221a2b;--bord:#43354f;--or:#f2c45a;--rouge:#d9413a;--txt:#f5eee4;--gris:#b8aec4}
-*{box-sizing:border-box}
+/* L'accueil façon Brawl Stars : ton personnage en grand au milieu, la monnaie en haut,
+   Boutique et Personnages à gauche, le gros bouton JOUER en bas à droite. Ambiance : un sanctuaire la nuit. */
+:root{--fond:#14101a;--carte:#221a2b;--carte2:#2c2236;--bord:#43354f;--or:#f2c45a;--orf:#c99a2e;--rouge:#d9413a;--txt:#f5eee4;--gris:#b8aec4;--vert:#5fcf7a}
+*{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--fond);color:var(--txt);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
 #scene{position:fixed;inset:0;width:100%;height:100%;display:block}
-.ecran{position:fixed;inset:0;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));z-index:10;background:radial-gradient(ellipse at 50% 30%,#3a1f2a 0,#14101acc 60%,#14101a 100%)}
-.ecran[hidden]{display:none}
-.menu{width:min(420px,100%);background:#1b1422ee;border:1px solid var(--bord);border-radius:20px;padding:22px 20px;box-shadow:0 20px 60px #0008}
-h1{margin:0 0 2px;font-size:40px;line-height:1;letter-spacing:.04em;color:var(--or);text-align:center;font-weight:900}
-h1 span{display:block;font-size:13px;letter-spacing:.02em;color:var(--gris);font-weight:600;margin-top:8px}
-.soleil{width:74px;height:74px;border-radius:50%;background:var(--rouge);margin:0 auto 14px;box-shadow:0 0 40px #d9413a88}
-label{display:block;color:var(--gris);font-size:14px;margin:14px 0 5px}
-input{width:100%;font:600 17px system-ui,sans-serif;color:var(--txt);background:#0f0b13;border:1px solid var(--bord);border-radius:12px;padding:11px 12px;min-height:48px;-webkit-user-select:text;user-select:text}
-input:focus{outline:2px solid var(--or);outline-offset:1px}
-.couleurs{display:flex;gap:8px;flex-wrap:wrap}
-.couleurs button{width:36px;height:36px;border-radius:50%;border:3px solid #0006;cursor:pointer}
-.couleurs button[aria-pressed=true]{outline:3px solid var(--or);outline-offset:2px}
-.btn{font:800 17px system-ui,sans-serif;border-radius:14px;border:0;padding:12px 16px;min-height:50px;cursor:pointer;color:#1a1208;background:var(--or)}
+button{font:inherit;color:inherit;cursor:pointer}
+.cache{display:none!important}
+.btn{font:800 17px system-ui,sans-serif;border-radius:14px;border:0;padding:12px 16px;min-height:50px;color:#1a1208;background:var(--or)}
 .btn.second{background:var(--carte);color:var(--txt);border:1px solid var(--bord)}
 .btn:disabled{opacity:.5;cursor:default}
+input{width:100%;font:600 17px system-ui,sans-serif;color:var(--txt);background:#0f0b13;border:1px solid var(--bord);border-radius:12px;padding:11px 12px;min-height:48px;-webkit-user-select:text;user-select:text}
+input:focus,button:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+
+/* ---- l'accueil ---- */
+#accueil{position:fixed;inset:0;z-index:10;pointer-events:none;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#accueil>*{pointer-events:auto}
+.haut{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:8px;align-items:center;justify-content:space-between;pointer-events:none}
+.haut>*{pointer-events:auto}
+.profil{display:flex;align-items:center;gap:10px;background:#14101ad9;border:1px solid var(--bord);border-radius:16px;padding:6px 12px 6px 6px}
+.profil .avatar{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:20px;color:#1a1208}
+.profil b{display:block;font-size:15px}.profil small{color:var(--gris);font-size:12px}
+.monnaies{display:flex;gap:8px}
+.monnaie{background:#14101ad9;border:1px solid var(--bord);border-radius:999px;padding:6px 14px;font-weight:800;font-size:15px;white-space:nowrap}
+.gauche{position:absolute;left:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px}
+.rond{width:84px;min-height:84px;border-radius:20px;background:#14101ad9;border:1px solid var(--bord);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:800;font-size:13px;padding:8px 4px}
+.rond i{font-style:normal;font-size:30px;line-height:1}
+.rond:hover{border-color:var(--or)}
+.nom-perso{position:absolute;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center;pointer-events:none}
+.nom-perso b{display:block;font-size:30px;font-weight:900;letter-spacing:.04em;text-shadow:0 2px 12px #000}
+.nom-perso span{color:var(--gris);font-size:14px;text-shadow:0 1px 4px #000}
+#jouer{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));min-width:200px;min-height:76px;font-size:30px;font-weight:900;letter-spacing:.06em;border-radius:22px;background:linear-gradient(180deg,#ffd76a,#e8a92a);color:#2a1a04;border:0;box-shadow:0 6px 0 #9c6b10,0 12px 30px #0008}
+#jouer:active{transform:translateY(4px);box-shadow:0 2px 0 #9c6b10}
+@media (max-width:640px){
+ .nom-perso{bottom:200px}
+ .nom-perso b{font-size:24px}
+ #jouer{left:12px;right:12px;min-width:0}
+ .gauche{top:auto;bottom:110px;transform:none;flex-direction:row}
+ .rond{width:76px;min-height:70px}
+ .monnaie{padding:5px 10px;font-size:14px}
+ .profil small{display:none}
+}
+
+/* ---- les fenêtres (Jouer, Personnages, Boutique) ---- */
+.fenetre{position:fixed;inset:0;z-index:20;background:#0b080ecc;display:grid;place-items:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.boite{width:min(860px,100%);max-height:100%;overflow:auto;background:#1b1422;border:1px solid var(--bord);border-radius:22px;padding:18px;touch-action:pan-y}
+.boite.petite{width:min(420px,100%)}
+.boite-haut{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.boite-haut h2{margin:0;font-size:24px}
+.fermer{background:var(--carte);border:1px solid var(--bord);border-radius:12px;min-width:44px;min-height:44px;font-size:20px}
+label{display:block;color:var(--gris);font-size:14px;margin:12px 0 5px}
 .ligne{display:flex;gap:8px;margin-top:8px}.ligne input{flex:1;text-transform:uppercase;letter-spacing:.15em;text-align:center}
-.grand{width:100%;margin-top:18px}
+.grand{width:100%;margin-top:14px}
 .ou{text-align:center;color:var(--gris);font-size:13px;margin:16px 0 0}
 #statut{min-height:1.4em;margin:12px 0 0;font-size:14px;color:var(--or);text-align:center}
+.cartes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.carte{background:var(--carte);border:2px solid var(--bord);border-radius:16px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:4px}
+.carte[aria-pressed=true]{border-color:var(--or);background:var(--carte2)}
+.carte .pastille{height:70px;border-radius:12px;display:grid;place-items:center;font-size:34px;font-weight:900;color:#1a1208}
+.carte b{font-size:16px}.carte small{color:var(--gris);font-size:12px}
+.fiche{margin-top:14px;background:var(--carte);border:1px solid var(--bord);border-radius:16px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:640px){.fiche{grid-template-columns:1fr}}
+.fiche h3{margin:0 0 4px;font-size:22px}.fiche p{margin:4px 0;color:var(--gris)}
+.fiche dt{font-weight:800;margin-top:8px}.fiche dd{margin:2px 0 0;color:var(--gris)}
+.barre{display:grid;grid-template-columns:80px 1fr;align-items:center;gap:8px;font-size:13px;color:var(--gris);margin:5px 0}
+.barre i{height:10px;border-radius:6px;background:#0f0b13;overflow:hidden;display:block}
+.barre i s{display:block;height:100%;background:linear-gradient(90deg,var(--orf),var(--or))}
+.skins{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.skin{display:flex;align-items:center;gap:8px;background:var(--carte2);border:2px solid var(--bord);border-radius:12px;padding:6px 10px;min-height:44px;font-weight:700;font-size:14px}
+.skin[aria-pressed=true]{border-color:var(--or)}
+.skin:disabled{opacity:.45;cursor:default}
+.skin u{width:20px;height:20px;border-radius:50%;display:inline-block;border:2px solid #0006;text-decoration:none}
+.note{font-size:12px;color:var(--gris);margin:12px 0 0}
+.offres{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.offre{background:var(--carte);border:1px solid var(--bord);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.offre .apercu{height:90px;border-radius:12px;display:grid;place-items:center;font-size:40px}
+.offre b{font-size:17px}
+.offre .btn{min-height:44px;font-size:15px}
+.offre .btn.possede{background:var(--vert);color:#0d2412}
+
+/* ---- dans la partie ---- */
 .hud{position:fixed;z-index:5;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start;pointer-events:none}
 .hud>*{pointer-events:auto}
-.pastille{background:#14101ad9;border:1px solid var(--bord);border-radius:12px;padding:6px 10px;font-size:13px}
-.pastille b{color:var(--or)}
+.pastille-hud{background:#14101ad9;border:1px solid var(--bord);border-radius:12px;padding:6px 10px;font-size:13px}
+.pastille-hud b{color:var(--or)}
 #liste{list-style:none;margin:0;padding:0;font-weight:700}
 .esp{flex:1}
-.petit{font:700 14px system-ui,sans-serif;border-radius:10px;border:1px solid var(--bord);background:#14101ad9;color:var(--txt);padding:6px 10px;min-height:38px;cursor:pointer}
+.petit{font:700 14px system-ui,sans-serif;border-radius:10px;border:1px solid var(--bord);background:#14101ad9;color:var(--txt);padding:6px 10px;min-height:38px}
 #noms{position:fixed;inset:0;pointer-events:none;z-index:4}
 .nom{position:absolute;transform:translate(-50%,-100%);text-align:center;font:800 13px system-ui,sans-serif;text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap}
 .nom i{display:block;width:46px;height:6px;margin:3px auto 0;background:#000a;border-radius:3px;overflow:hidden}
 .nom i s{display:block;height:100%;background:#7fd08a}
-#joy{position:fixed;z-index:6;width:120px;height:120px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff44;display:none;pointer-events:none}
-#joy span{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#ffffffaa}
-#frappe{position:fixed;z-index:6;right:max(22px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;border:3px solid var(--or);background:#f2c45a40;color:#fff;font-size:38px;display:none;touch-action:none}
-body.tactile.en-jeu #frappe{display:block}
+#manette{position:fixed;z-index:6;left:max(26px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom));width:130px;height:130px;border-radius:50%;background:#ffffff1a;border:2px solid #ffffff40;display:none;touch-action:none}
+#manette span{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:#ffffffaa;pointer-events:none}
+#frappe{position:fixed;z-index:6;right:max(22px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;border:3px solid var(--or);background:#f2c45a40;color:#fff;font-size:38px;display:none;touch-action:none}
+body.tactile.en-jeu #manette,body.tactile.en-jeu #frappe{display:block}
 .aide{position:fixed;z-index:5;left:10px;bottom:max(8px,env(safe-area-inset-bottom));font-size:12px;color:#fffc;text-shadow:0 1px 2px #000;pointer-events:none}
 body.tactile .aide-pc,body:not(.tactile) .aide-tel{display:none}
-#message{position:fixed;z-index:8;left:50%;top:40%;transform:translate(-50%,-50%);background:#14101aee;border:1px solid var(--or);border-radius:16px;padding:16px 20px;text-align:center;max-width:90vw}
-#message[hidden]{display:none}
-#salon{position:fixed;z-index:6;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;background:#14101ae6;border:1px solid var(--or);border-radius:16px;padding:8px 10px;max-width:calc(100vw - 140px)}
-#salon[hidden]{display:none}
-#salon p{margin:0 6px;font-size:14px;font-weight:700}
+body.tactile .aide{display:none!important}
+#message{position:fixed;z-index:8;left:50%;top:38%;transform:translate(-50%,-50%);background:#14101aee;border:1px solid var(--or);border-radius:16px;padding:16px 20px;text-align:center;max-width:90vw;pointer-events:none}
+#viseur{position:fixed;z-index:4;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff9;box-shadow:0 0 0 2px #0006;pointer-events:none;display:none}
+body.verrou #viseur{display:block}
+#salon{position:fixed;z-index:6;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;background:#14101ae6;border:1px solid var(--or);border-radius:18px;padding:10px 12px;max-width:min(640px,calc(100vw - 24px))}
+#salon p{margin:0;font-size:14px;font-weight:700}
+#salon .ligne-btn{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
 #salon .btn{min-height:44px;padding:8px 14px;font-size:15px}
-#salon .btn[aria-pressed=true]{background:#5fcf7a}
-body.tactile #salon{left:12px;transform:none;max-width:calc(100vw - 130px)}
+#salon .btn[aria-pressed=true]{background:var(--vert)}
+#choix-perso{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#choix-perso button{border:2px solid var(--bord);background:var(--carte);border-radius:12px;padding:5px 10px;min-height:44px;font-weight:800;font-size:13px;display:flex;align-items:center;gap:6px}
+#choix-perso button[aria-pressed=true]{border-color:var(--or);background:var(--carte2)}
+#choix-perso u{width:14px;height:14px;border-radius:50%;text-decoration:none;display:inline-block}
+body.tactile #salon{bottom:auto;top:max(104px,env(safe-area-inset-top));padding:6px 8px;gap:6px}
+body.tactile #salon .btn,body.tactile #choix-perso button{min-height:40px;padding:5px 10px;font-size:13px}
 </style>
 </head>
 <body>
 <canvas id="scene"></canvas>
 <div id="noms"></div>
+<div id="viseur"></div>
 
-<div class="ecran" id="ecran-menu">
- <div class="menu">
-  <div class="soleil" aria-hidden="true"></div>
-  <h1>SAMOURAÏS<span>Test du mode multijoueur · nom provisoire</span></h1>
+<!-- ===== L'ACCUEIL ===== -->
+<div id="accueil">
+ <div class="haut">
+  <button class="profil" id="b-profil" title="Ton nom">
+   <span class="avatar" id="avatar">?</span>
+   <span style="text-align:left"><b id="profil-nom">Samouraï</b><small>Touche pour changer ton nom</small></span>
+  </button>
+  <div class="monnaies"><span class="monnaie">🪙 <span id="pieces">0</span></span><span class="monnaie">💎 <span id="gemmes">0</span></span></div>
+ </div>
+ <div class="gauche">
+  <button class="rond" id="b-boutique"><i>🏮</i>Boutique</button>
+  <button class="rond" id="b-persos"><i>⚔️</i>Personnages</button>
+ </div>
+ <div class="nom-perso"><b id="accueil-perso">RONIN</b><span id="accueil-role"></span></div>
+ <button id="jouer">JOUER</button>
+</div>
+
+<!-- ===== JOUER : créer ou rejoindre ===== -->
+<div class="fenetre cache" id="f-jouer" role="dialog" aria-modal="true" aria-labelledby="t-jouer">
+ <div class="boite petite">
+  <div class="boite-haut"><h2 id="t-jouer">Jouer</h2><button class="fermer" data-fermer aria-label="Fermer">✕</button></div>
   <label for="nom">Ton nom</label>
   <input id="nom" maxlength="14" placeholder="Ton nom" autocomplete="off">
-  <label>Ta couleur</label>
-  <div class="couleurs" id="couleurs"></div>
   <button class="btn grand" id="creer">⚔ Créer une partie</button>
   <p class="ou">— ou rejoindre un ami avec son code —</p>
   <div class="ligne"><input id="code" maxlength="8" placeholder="CODE" autocomplete="off" autocapitalize="characters"><button class="btn second" id="rejoindre">Rejoindre</button></div>
   <p id="statut" aria-live="polite"></p>
-  <p class="ou" style="margin-top:10px"><a href="../" style="color:var(--gris)">← Tous nos petits jeux</a></p>
+  <p class="ou"><a href="../" style="color:var(--gris)">← Tous nos petits jeux</a></p>
  </div>
 </div>
 
-<div class="hud" id="hud" hidden>
- <div class="pastille">Code : <b id="code-affiche"></b></div>
- <div class="pastille">Ping <b id="ping">…</b> · <b id="nb">1</b>/10</div>
- <div class="pastille"><ul id="liste"></ul></div>
+<!-- ===== LES PERSONNAGES ===== -->
+<div class="fenetre cache" id="f-persos" role="dialog" aria-modal="true" aria-labelledby="t-persos">
+ <div class="boite">
+  <div class="boite-haut"><h2 id="t-persos">Personnages</h2><button class="fermer" data-fermer aria-label="Fermer">✕</button></div>
+  <div class="cartes" id="cartes-persos"></div>
+  <div class="fiche" id="fiche-perso"></div>
+  <p class="note">Les 5 personnages sont une proposition : leurs noms, leurs attaques et leurs modèles sont provisoires, à valider ensemble.</p>
+ </div>
+</div>
+
+<!-- ===== LA BOUTIQUE ===== -->
+<div class="fenetre cache" id="f-boutique" role="dialog" aria-modal="true" aria-labelledby="t-boutique">
+ <div class="boite">
+  <div class="boite-haut"><h2 id="t-boutique">Boutique 🏮</h2><button class="fermer" data-fermer aria-label="Fermer">✕</button></div>
+  <p style="margin:0 0 12px;color:var(--gris)">Des tenues pour tous tes personnages. Un skin acheté marche sur les 5 : tu le mets dans « Personnages ».</p>
+  <div class="offres" id="offres"></div>
+  <p class="note">Pour tester, tu commences avec 1000 pièces. Plus tard, on les gagnera en jouant.</p>
+ </div>
+</div>
+
+<!-- ===== DANS LA PARTIE ===== -->
+<div class="hud cache" id="hud">
+ <div class="pastille-hud">Code : <b id="code-affiche"></b></div>
+ <div class="pastille-hud">Ping <b id="ping">…</b> · <b id="nb">1</b>/10</div>
+ <div class="pastille-hud"><ul id="liste"></ul></div>
  <span class="esp"></span>
  <button class="petit" id="plein" aria-label="Plein écran">⛶</button>
  <button class="petit" id="quitter">✕ Quitter</button>
 </div>
-<div id="salon" hidden><p id="salon-txt">🏯 Le lobby</p><button class="btn second" id="pret" aria-pressed="false">✋ Prêt</button><button class="btn" id="lancer" hidden>▶ Lancer la partie</button><button class="btn second" id="retour" hidden>🏯 Retour au lobby</button></div>
-<div id="joy"><span></span></div>
+<div id="salon" class="cache">
+ <p id="salon-txt">🏯 Le lobby</p>
+ <div id="choix-perso" aria-label="Choisis ton personnage"></div>
+ <div class="ligne-btn"><button class="btn second" id="pret" aria-pressed="false">✋ Prêt</button><button class="btn cache" id="lancer">▶ Lancer la partie</button><button class="btn second cache" id="retour">🏯 Retour au lobby</button></div>
+</div>
+<div id="manette"><span></span></div>
 <button id="frappe" aria-label="Frapper">⚔</button>
-<div class="aide" id="aide" hidden><span class="aide-pc">ZQSD / flèches : bouger · souris : viser · clic ou Espace : frapper</span><span class="aide-tel">Glisse à gauche : bouger · ⚔ : frapper</span></div>
-<div id="message" hidden></div>
+<div class="aide cache" id="aide"><span class="aide-pc">ZQSD : bouger · souris : tourner la caméra · clic : frapper · molette : zoom · Échap : libérer la souris</span><span class="aide-tel">Manette à gauche : bouger · glisse à droite : caméra · ⚔ : frapper</span></div>
+<div id="message" class="cache"></div>
 
 <script type="module" src="jeu.js"></script>
 </body>

@@ -1,0 +1,98 @@
+// LES 5 PERSONNAGES (proposition à valider) et leurs SKINS
+// Tous aussi forts, mais chacun se joue différemment. Les modèles sont faits de formes simples :
+// ils seront remplacés par tes vrais modèles 3D (Meshy) plus tard.
+import * as THREE from 'three';
+
+export const PERSOS = [
+  { id: 'ronin', nom: 'Ronin', role: 'Corps à corps équilibré', couleur: '#d9413a',
+    texte: 'Un samouraï sans maître, rapide au katana. Il fonce au contact et enchaîne les coups.',
+    attaque: 'Coup de katana en arc devant lui', superp: 'Iaido : un éclair de lame qui traverse la ligne devant lui',
+    stats: { vie: 3, degats: 3, vitesse: 3, portee: 2 } },
+  { id: 'kunoichi', nom: 'Kunoichi', role: 'Rapide, à distance', couleur: '#7a5cff',
+    texte: 'Une ninja insaisissable. Elle harcèle de loin avec ses shurikens et disparaît quand ça tourne mal.',
+    attaque: '3 shurikens en éventail', superp: 'Bombe de fumée : invisible quelques secondes',
+    stats: { vie: 2, degats: 3, vitesse: 4, portee: 3 } },
+  { id: 'sohei', nom: 'Sōhei', role: 'Costaud, protège les autres', couleur: '#e7e0d0',
+    texte: 'Un moine guerrier immense avec sa naginata. Lent, mais il encaisse et repousse tout le monde.',
+    attaque: 'Grand coup circulaire de naginata', superp: 'Cri de guerre : repousse et protège les alliés autour',
+    stats: { vie: 4, degats: 3, vitesse: 2, portee: 3 } },
+  { id: 'archere', nom: 'Archère', role: 'Très longue portée', couleur: '#3fae6a',
+    texte: 'Une maîtresse du kyūdō. Elle tire de très loin, et fait mal si on la laisse viser.',
+    attaque: 'Une flèche qui va très loin', superp: 'Pluie de flèches sur une zone',
+    stats: { vie: 2, degats: 4, vitesse: 3, portee: 4 } },
+  { id: 'onmyoji', nom: 'Onmyōji', role: 'Mage, soigne les alliés', couleur: '#f2c45a',
+    texte: 'Un mage des talismans. Il soigne ses amis et pose des barrières de papier sacré.',
+    attaque: 'Talisman qui rebondit sur les ennemis', superp: 'Cercle sacré : soigne les alliés à l’intérieur',
+    stats: { vie: 3, degats: 2, vitesse: 3, portee: 3 } },
+];
+// le RONIN est le personnage de base : tout le monde l'a dès le début ; les autres se débloquent à la boutique
+export const PRIX_PERSO = { ronin: 0, kunoichi: 800, sohei: 800, archere: 800, onmyoji: 800 };
+export const parId = id => PERSOS.find(p => p.id === id) || PERSOS[0];
+
+// les skins (des couleurs de tenue, pour commencer) : achetés à la boutique avec des pièces
+export const SKINS = [
+  { id: 'base', nom: 'Classique', prix: 0 },
+  { id: 'nuit', nom: 'Nuit', prix: 300, tenue: '#22263a', accent: '#8fa7ff' },
+  { id: 'sakura', nom: 'Sakura', prix: 400, tenue: '#f4a6c4', accent: '#ffffff' },
+  { id: 'braise', nom: 'Braise', prix: 600, tenue: '#3a1410', accent: '#ff6a2a' },
+  { id: 'or', nom: 'Or impérial', prix: 1000, tenue: '#d8a52c', accent: '#fff2b0' },
+];
+export const skinParId = id => SKINS.find(s => s.id === id) || SKINS[0];
+
+// ---------- les modèles provisoires ----------
+const M = {};
+const mat = c => M[c] || (M[c] = new THREE.MeshLambertMaterial({ color: c }));
+const mLame = new THREE.MeshLambertMaterial({ color: '#e8eef5', emissive: '#556070', emissiveIntensity: .35 });
+const G = {
+  corps: new THREE.CylinderGeometry(0.42, 0.62, 1.1, 10), tete: new THREE.SphereGeometry(0.36, 14, 12),
+  jambe: new THREE.CylinderGeometry(0.13, 0.15, 0.5, 6), ceinture: new THREE.CylinderGeometry(0.6, 0.6, 0.14, 10),
+  kasa: new THREE.ConeGeometry(0.78, 0.38, 14), lame: new THREE.BoxGeometry(0.06, 0.1, 1.5), manche: new THREE.BoxGeometry(0.08, 0.08, 0.4),
+};
+
+// renvoie { g, bras, jambes, corps, tenue } ; « bras » est ce qui bouge quand il frappe
+export function construire(persoId, skinId) {
+  const P = parId(persoId), S = skinParId(skinId);
+  const tenue = mat(S.tenue || P.couleur), accent = mat(S.accent || '#2a2026'), peau = mat('#f0c9a0'), noir = mat('#2a2026');
+  const g = new THREE.Group(), jambes = [];
+  for (const s of [-1, 1]) { const j = new THREE.Mesh(G.jambe, noir); j.position.set(s * 0.2, 0.25, 0); g.add(j); jambes.push(j); }
+  const corps = new THREE.Mesh(G.corps, tenue); corps.position.y = 1.0; g.add(corps);
+  const ceinture = new THREE.Mesh(G.ceinture, accent); ceinture.position.y = 0.72; g.add(ceinture);
+  const tete = new THREE.Mesh(G.tete, peau); tete.position.y = 1.85; g.add(tete);
+  const bras = new THREE.Group(); bras.position.set(0.45, 1.2, 0.1); g.add(bras);
+  const ajout = (geo, m, x, y, z, parent = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); parent.add(o); return o; };
+
+  if (P.id === 'ronin') {
+    ajout(G.kasa, mat('#d8b46a'), 0, 2.2, 0);
+    ajout(G.manche, noir, 0, 0, 0.25, bras); ajout(G.lame, mLame, 0, 0, 1.2, bras);
+  } else if (P.id === 'kunoichi') {
+    g.scale.setScalar(0.88);
+    const masque = ajout(new THREE.CylinderGeometry(0.37, 0.37, 0.28, 14, 1, true), noir, 0, 1.78, 0); masque.material = noir;
+    const foulard = ajout(new THREE.BoxGeometry(0.16, 0.06, 0.9), accent, 0, 1.9, -0.55); foulard.rotation.x = -0.5;
+    const shuriken = ajout(new THREE.OctahedronGeometry(0.2, 0), mLame, 0, 0, 0.4, bras); shuriken.scale.set(1, 0.2, 1);
+  } else if (P.id === 'sohei') {
+    g.scale.setScalar(1.15);
+    ajout(new THREE.SphereGeometry(0.42, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), mat('#efe9dc'), 0, 1.9, 0); // la capuche blanche
+    ajout(new THREE.CylinderGeometry(0.04, 0.04, 2.4, 6), mat('#6b4630'), 0, 0, 0.9, bras).rotation.x = Math.PI / 2;
+    const lame = ajout(new THREE.BoxGeometry(0.06, 0.18, 0.7), mLame, 0, 0.05, 2.35, bras); lame.rotation.x = 0.15;
+  } else if (P.id === 'archere') {
+    const cheveux = ajout(new THREE.SphereGeometry(0.38, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), noir, 0, 1.9, -0.03);
+    ajout(new THREE.CylinderGeometry(0.09, 0.05, 0.7, 6), noir, 0, 1.6, -0.38).rotation.x = 0.4; // la queue de cheval
+    const arc = ajout(new THREE.TorusGeometry(0.75, 0.035, 6, 20, Math.PI), mat('#6b4630'), 0, 0, 0.35, bras); arc.rotation.set(0, Math.PI / 2, Math.PI / 2);
+  } else if (P.id === 'onmyoji') {
+    ajout(new THREE.CylinderGeometry(0.16, 0.28, 0.75, 10), noir, 0, 2.45, -0.05); // le grand chapeau eboshi
+    ajout(new THREE.CylinderGeometry(0.66, 0.8, 0.3, 10), tenue, 0, 0.55, 0); // la grande robe
+    for (let i = 0; i < 3; i++) { const t = ajout(new THREE.BoxGeometry(0.22, 0.34, 0.02), mat('#fff8e6'), 0, 0.1 + i * 0.05, 0.3 + i * 0.12, bras); t.rotation.z = (i - 1) * 0.35; }
+  }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return { g, bras, jambes, corps, pas: 0, coup: 0, persoId: P.id, skinId: S.id };
+}
+
+// l'animation simple : marcher, frapper
+export function animer(s, vitesse, dt) {
+  s.pas += vitesse * dt * 2.4;
+  const b = Math.sin(s.pas) * Math.min(1, vitesse / 4);
+  s.jambes[0].position.z = b * 0.25; s.jambes[1].position.z = -b * 0.25;
+  s.corps.position.y = 1.0 + Math.abs(b) * 0.06;
+  if (s.coup > 0) { s.coup = Math.max(0, s.coup - dt * 3.4); const k = 1 - s.coup; s.bras.rotation.y = 1.3 - k * 2.8; s.bras.rotation.x = -0.15; }
+  else { s.bras.rotation.y += (0.45 - s.bras.rotation.y) * Math.min(1, dt * 10); s.bras.rotation.x = 0.35; }
+}

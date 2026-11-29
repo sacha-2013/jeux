@@ -1,33 +1,235 @@
-// SAMOURAÏS — le test du mode multijoueur en 3D
-// Le monde : un petit village japonais vu de dessus (comme Brawl Stars). Chaque joueur est un petit samouraï.
+// SAMOURAÏS — l'accueil (façon Brawl Stars), le lobby et l'arène
+// La caméra : la même que dans Post Aurum et The Last Torch (3e personne, derrière le héros).
 import * as THREE from 'three';
 import * as Multi from '../commun/multijoueur.js';
+import { PERSOS, SKINS, PRIX_PERSO, parId, skinParId, construire, animer } from './persos.js';
+import { profil, sauver, skinDe, acheter, debloquer } from './profil.js';
 
 const $ = id => document.getElementById(id);
-const TACTILE = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+let TACTILE = matchMedia('(pointer:coarse)').matches;
+function passerTactile() { if (TACTILE) return; TACTILE = true; document.body.classList.add('tactile'); }
 if (TACTILE) document.body.classList.add('tactile');
-const COULEURS = ['#d9413a', '#f2c45a', '#4aa3ff', '#5fcf7a', '#a774ff', '#ff8a2a', '#ff6fb5', '#f2f2f2'];
-const MONDE = { l: 60, h: 40 };      // la taille du terrain
-const VITESSE = 7.5;                 // pas par seconde
-const PV_MAX = 100;
+addEventListener('touchstart', passerTactile, { passive: true, once: true });
+const MONDE = { l: 60, h: 40 };
+const VITESSE = 7.5, PV_MAX = 100;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-// ---------------- le menu ----------------
-let couleur = COULEURS[Math.floor(Math.random() * COULEURS.length)];
-try { $('nom').value = localStorage.getItem('sam_nom') || ''; couleur = localStorage.getItem('sam_couleur') || couleur; } catch (e) {}
-for (const c of COULEURS) {
-  const b = document.createElement('button'); b.style.background = c; b.setAttribute('aria-label', 'Couleur'); b.setAttribute('aria-pressed', c === couleur);
-  b.onclick = () => { couleur = c; for (const x of $('couleurs').children) x.setAttribute('aria-pressed', x === b); };
-  $('couleurs').appendChild(b);
+// =====================================================================
+// LA SCÈNE 3D
+// =====================================================================
+const renderer = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: !TACTILE, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, TACTILE ? 1.5 : 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 220);
+const ciel = new THREE.HemisphereLight('#fff1e0', '#5a6b3a', 1.1); scene.add(ciel);
+const soleil = new THREE.DirectionalLight('#fff0d8', 2.2);
+soleil.castShadow = true; soleil.shadow.mapSize.set(TACTILE ? 1024 : 2048, TACTILE ? 1024 : 2048);
+Object.assign(soleil.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 90 });
+scene.add(soleil, soleil.target);
+// l'ambiance change selon l'endroit : l'accueil et le lobby la nuit, l'arène comme avant
+const AMBIANCES = {
+  nuit: { fond: '#17111f', brume: [16, 60], ciel: ['#8f7cc0', '#1a1420', 0.55], soleil: ['#9fb0ff', 0.7] },
+  arene: { fond: '#f3c9a0', brume: [38, 90], ciel: ['#fff1e0', '#5a6b3a', 1.1], soleil: ['#fff0d8', 2.2] },
+};
+function ambiance(nom) {
+  const A = AMBIANCES[nom];
+  scene.background = new THREE.Color(A.fond); scene.fog = new THREE.Fog(A.fond, A.brume[0], A.brume[1]);
+  ciel.color.set(A.ciel[0]); ciel.groundColor.set(A.ciel[1]); ciel.intensity = A.ciel[2];
+  soleil.color.set(A.soleil[0]); soleil.intensity = A.soleil[1];
 }
+
+const mat = c => new THREE.MeshLambertMaterial({ color: c });
+const OBST = [];        // les cercles qui bloquent dans l'arène : { x, z, r }
+const SOLIDES = [];     // ce que la caméra ne traverse pas (elle passe devant, comme dans Post Aurum)
+function poser(objet, x, z, r, solide) { objet.position.set(x, 0, z); scene.add(objet); if (r) OBST.push({ x, z, r }); if (solide) SOLIDES.push(objet); return objet; }
+function ombre(o) { o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; }
+const plat = (l, h, c, x, z, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(l, h), mat(c)); m.rotation.x = -Math.PI / 2; m.position.set(x || 0, y || 0, z || 0); m.receiveShadow = true; scene.add(m); return m; };
+
+// ----- l'arène (formes simples : elles seront remplacées par tes assets) -----
+plat(MONDE.l + 40, MONDE.h + 40, '#7da352'); plat(MONDE.l, MONDE.h, '#8db65c', 0, 0, 0.01);
+plat(6, MONDE.h, '#d8c39a', 0, 0, 0.02); plat(MONDE.l, 4, '#d8c39a', 0, 4, 0.02);
+const etang = new THREE.Mesh(new THREE.CircleGeometry(5, 24), mat('#4f9fc4')); etang.rotation.x = -Math.PI / 2; etang.position.set(19, 0.03, -10); scene.add(etang); OBST.push({ x: 19, z: -10, r: 4.6 });
+const geoTronc = new THREE.CylinderGeometry(0.25, 0.4, 2.4, 6), geoFeuilles = new THREE.IcosahedronGeometry(1.7, 0);
+const mTronc = mat('#6b4630'), mRose = mat('#f4a6c4'), mRose2 = mat('#ffc2d8'), mRouge = mat('#c8332b'), mNoir = mat('#2a2026');
+function cerisier(x, z, liste = OBST) {
+  const g = new THREE.Group();
+  const t = new THREE.Mesh(geoTronc, mTronc); t.position.y = 1.2; g.add(t);
+  for (const [dx, dy, dz, s, m] of [[0, 3, 0, 1, mRose], [0.9, 2.6, 0.5, .7, mRose2], [-0.8, 2.7, -0.4, .75, mRose2]]) { const f = new THREE.Mesh(geoFeuilles, m); f.position.set(dx, dy, dz); f.scale.setScalar(s); g.add(f); }
+  g.rotation.y = Math.random() * 6; poser(ombre(g), x, z, 0, false); liste.push({ x, z, r: 0.8 }); SOLIDES.push(t); return g;
+}
+function torii(x, z, liste = OBST) {
+  const g = new THREE.Group();
+  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 4.4, 8), mRouge); p.position.set(s * 2.2, 2.2, 0); g.add(p); }
+  const h = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.4, 0.6), mNoir); h.position.y = 4.5; g.add(h);
+  const b = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.3, 0.4), mRouge); b.position.y = 3.7; g.add(b);
+  poser(ombre(g), x, z, 0, true); liste.push({ x: x - 2.2, z, r: 0.5 }, { x: x + 2.2, z, r: 0.5 }); return g;
+}
+function temple(x, z) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(8, 0.6, 6), mat('#9a8f86')); base.position.y = 0.3; g.add(base);
+  const murs = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.6, 4.4), mat('#efe3cf')); murs.position.y = 1.9; g.add(murs);
+  for (const sx of [-3, 3]) for (const sz of [-2, 2]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.35, 2.7, 0.35), mRouge); p.position.set(sx * 1.05, 1.95, sz * 1.05); g.add(p); }
+  const toit = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.4, 4), mNoir); toit.position.y = 4.4; toit.rotation.y = Math.PI / 4; toit.scale.set(1.25, 1, 0.95); g.add(toit);
+  poser(ombre(g), x, z, 0, true); for (const dx of [-2.2, 0, 2.2]) OBST.push({ x: x + dx, z, r: 2.8 });
+}
+const pierre = mat('#a8a39b'), mFlamme = new THREE.MeshLambertMaterial({ color: '#ffe3a1', emissive: '#ffb84d', emissiveIntensity: 0.8 });
+function lanterne(x, z, liste = OBST) {
+  const g = new THREE.Group();
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 1.2, 6), pierre); p.position.y = 0.6; g.add(p);
+  const l = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.6, 0.7), mFlamme); l.position.y = 1.5; g.add(l);
+  const t = new THREE.Mesh(new THREE.ConeGeometry(0.75, 0.5, 4), pierre); t.position.y = 2.05; t.rotation.y = Math.PI / 4; g.add(t);
+  poser(ombre(g), x, z); liste.push({ x, z, r: 0.5 }); return g;
+}
+function rocher(x, z, s) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), mat('#8c8a85')); r.position.y = s * 0.5; r.rotation.set(Math.random(), Math.random(), 0); const g = new THREE.Group(); g.add(r); return poser(ombre(g), x, z, s * 0.9, true); }
+const mBambou = mat('#79b04a');
+function bambous(x, z) {
+  const g = new THREE.Group();
+  for (let i = 0; i < 9; i++) { const h = 4 + Math.random() * 3; const b = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, h, 5), mBambou); b.position.set((Math.random() - .5) * 2.2, h / 2, (Math.random() - .5) * 2.2); g.add(b); }
+  return poser(ombre(g), x, z, 1.4, true);
+}
+const mBois = mat('#8a5a3a');
+for (let i = -MONDE.l / 2; i <= MONDE.l / 2; i += 2) for (const z of [-MONDE.h / 2, MONDE.h / 2]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.4, 0.3), mBois); p.position.set(i, 0.7, z); p.castShadow = true; scene.add(p); }
+for (let i = -MONDE.h / 2; i <= MONDE.h / 2; i += 2) for (const x of [-MONDE.l / 2, MONDE.l / 2]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.4, 0.3), mBois); p.position.set(x, 0.7, i); p.castShadow = true; scene.add(p); }
+temple(0, -12); torii(0, -4.5); torii(0, 13);
+for (const [x, z] of [[-8, -14], [8, -14], [-20, -12], [-24, 6], [-14, 14], [12, 15], [24, 8], [26, -16], [-26, -4], [14, -4], [-10, 6]]) cerisier(x, z);
+for (const [x, z] of [[-3.5, -6], [3.5, -6], [-3.5, 9], [3.5, 9]]) lanterne(x, z);
+for (const [x, z, s] of [[-17, -2, 1.3], [16, 2, 1.1], [7, 11, 0.9], [-22, 16, 1.2], [24, -2, 0.9]]) rocher(x, z, s);
+for (const [x, z] of [[-26, -16], [-27, 12], [27, 15], [10, -17]]) bambous(x, z);
+
+// ----- le petit lobby : la cour d'un dojo, le soir -----
+const LOBBY = { x: 0, z: 80, l: 18, h: 12 };
+const OBST_L = [];
+{
+  plat(70, 60, '#2f3a2a', LOBBY.x, LOBBY.z, 0.005);
+  const g = new THREE.Group(); g.position.set(LOBBY.x, 0, LOBBY.z); scene.add(g);
+  const plancher = new THREE.Mesh(new THREE.BoxGeometry(LOBBY.l + 1, 0.3, LOBBY.h + 1), mat('#7a5236')); plancher.receiveShadow = true; g.add(plancher);
+  for (let i = -LOBBY.l / 2; i < LOBBY.l / 2; i += 1.5) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.02, LOBBY.h + 1), mat('#5c3d28')); l.position.set(i, 0.16, 0); g.add(l); }
+  const mur = mat('#efe3cf');
+  const fond = new THREE.Mesh(new THREE.BoxGeometry(LOBBY.l + 1, 3.2, 0.4), mur); fond.position.set(0, 1.6, -LOBBY.h / 2 - 0.5); g.add(fond); SOLIDES.push(fond);
+  const toitF = new THREE.Mesh(new THREE.BoxGeometry(LOBBY.l + 3, 0.4, 2.4), mNoir); toitF.position.set(0, 3.4, -LOBBY.h / 2 - 0.2); toitF.rotation.x = 0.35; g.add(toitF);
+  for (const sx of [-1, 1]) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.2, LOBBY.h + 1), mur); c.position.set(sx * (LOBBY.l / 2 + 0.5), 0.6, 0); g.add(c); }
+  for (let i = -3; i <= 3; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.2, 0.3), mRouge); p.position.set(i * 2.8, 1.6, -LOBBY.h / 2 - 0.25); g.add(p); }
+  const gong = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.15, 20), new THREE.MeshLambertMaterial({ color: '#c99a2e', emissive: '#4a3208', emissiveIntensity: .5 })); gong.rotation.x = Math.PI / 2; gong.position.set(0, 2.2, -LOBBY.h / 2 + 0.6); g.add(gong);
+  for (const sx of [-1.4, 1.4]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.4, 0.2), mNoir); p.position.set(sx, 1.7, -LOBBY.h / 2 + 0.6); g.add(p); }
+  const barre = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.2, 0.2), mNoir); barre.position.set(0, 3.4, -LOBBY.h / 2 + 0.6); g.add(barre);
+  OBST_L.push({ x: LOBBY.x, z: LOBBY.z - LOBBY.h / 2 + 0.6, r: 1.3 });
+  for (const [x, z] of [[-7.5, -4], [7.5, -4], [-7.5, 4.5], [7.5, 4.5]]) {
+    lanterne(LOBBY.x + x, LOBBY.z + z, OBST_L);
+    const lum = new THREE.PointLight('#ffb050', 18, 9, 1.6); lum.position.set(LOBBY.x + x, 1.8, LOBBY.z + z); scene.add(lum);
+  }
+  cerisier(LOBBY.x - 5.5, LOBBY.z + 1, OBST_L);
+  torii(LOBBY.x, LOBBY.z + LOBBY.h / 2 + 3, []);
+  ombre(g);
+}
+
+// ----- la vitrine de l'accueil : ton personnage sur une estrade, devant un sanctuaire, la nuit -----
+const VITRINE = { x: 0, z: -140 };
+{
+  plat(80, 80, '#1d2219', VITRINE.x, VITRINE.z, 0);
+  const estrade = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.4, 0.35, 32), mat('#4a3a33')); estrade.position.set(VITRINE.x, 0.17, VITRINE.z); estrade.receiveShadow = true; scene.add(estrade);
+  const bord = new THREE.Mesh(new THREE.TorusGeometry(2.25, 0.06, 6, 48), new THREE.MeshLambertMaterial({ color: '#c99a2e', emissive: '#5a3c0a', emissiveIntensity: .6 })); bord.rotation.x = Math.PI / 2; bord.position.set(VITRINE.x, 0.36, VITRINE.z); scene.add(bord);
+  const t = torii(VITRINE.x, VITRINE.z - 7, []); t.scale.setScalar(1.3);
+  for (const [x, z] of [[-4, -3], [4, -3]]) { lanterne(VITRINE.x + x, VITRINE.z + z, []); const l = new THREE.PointLight('#ffb050', 22, 10, 1.5); l.position.set(VITRINE.x + x, 1.8, VITRINE.z + z); scene.add(l); }
+  cerisier(VITRINE.x - 7, VITRINE.z - 6, []); cerisier(VITRINE.x + 7.5, VITRINE.z - 5, []);
+  const lune = new THREE.Mesh(new THREE.CircleGeometry(4, 32), new THREE.MeshBasicMaterial({ color: '#e04a3a', fog: false })); lune.position.set(VITRINE.x + 6, 11, VITRINE.z - 30); scene.add(lune);
+  const lumPerso = new THREE.SpotLight('#ffd9a0', 40, 14, 0.6, 0.5, 1.2); lumPerso.position.set(VITRINE.x + 2, 7, VITRINE.z + 4); lumPerso.target.position.set(VITRINE.x, 1, VITRINE.z); scene.add(lumPerso, lumPerso.target);
+}
+
+// =====================================================================
+// L'ACCUEIL (façon Brawl Stars)
+// =====================================================================
+let vitrine = null; // le modèle montré sur l'estrade
+function majVitrine() {
+  if (vitrine) scene.remove(vitrine.g);
+  vitrine = construire(profil.perso, skinDe(profil.perso));
+  vitrine.g.position.set(VITRINE.x, 0.35, VITRINE.z); vitrine.g.scale.multiplyScalar(1.25); scene.add(vitrine.g);
+  const P = parId(profil.perso);
+  $('accueil-perso').textContent = P.nom.toUpperCase(); $('accueil-role').textContent = P.role + ' · skin ' + skinParId(skinDe(P.id)).nom;
+}
+function majProfil() {
+  $('pieces').textContent = profil.pieces; $('gemmes').textContent = profil.gemmes;
+  $('profil-nom').textContent = profil.nom || 'Samouraï'; $('avatar').textContent = (profil.nom || 'S')[0].toUpperCase();
+  $('avatar').style.background = parId(profil.perso).couleur;
+}
+function ouvrir(id) { $(id).classList.remove('cache'); const f = $(id).querySelector('input,button:not(.fermer)'); if (f && !TACTILE) setTimeout(() => f.focus(), 50); }
+function fermer(id) { $(id).classList.add('cache'); }
+for (const b of document.querySelectorAll('[data-fermer]')) b.onclick = () => b.closest('.fenetre').classList.add('cache');
+for (const f of document.querySelectorAll('.fenetre')) f.addEventListener('pointerdown', e => { if (e.target === f) f.classList.add('cache'); });
+addEventListener('keydown', e => { if (e.key === 'Escape') for (const f of document.querySelectorAll('.fenetre:not(.cache)')) f.classList.add('cache'); });
+
+$('b-profil').onclick = () => { ouvrir('f-jouer'); setTimeout(() => $('nom').focus(), 60); };
+$('jouer').onclick = () => ouvrir('f-jouer');
+$('b-persos').onclick = () => { persoVu = profil.perso; dessinerPersos(); ouvrir('f-persos'); };
+$('b-boutique').onclick = () => { dessinerBoutique(); ouvrir('f-boutique'); };
+$('nom').value = profil.nom;
+$('nom').addEventListener('input', () => { profil.nom = $('nom').value.trim().slice(0, 14); sauver(); majProfil(); });
+
+// ----- l'écran des personnages -----
+let persoVu = profil.perso;
+const el = (t, cls, txt) => { const e = document.createElement(t); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+function dessinerPersos() {
+  const zone = $('cartes-persos'); zone.textContent = '';
+  for (const P of PERSOS) {
+    const b = el('button', 'carte'); b.setAttribute('aria-pressed', P.id === persoVu);
+    const pa = el('div', 'pastille', profil.debloques[P.id] ? P.nom[0] : '🔒'); pa.style.background = P.couleur;
+    b.append(pa, el('b', null, P.nom), el('small', null, profil.debloques[P.id] ? (P.id === profil.perso ? '✔ choisi' : P.role) : '🔒 ' + PRIX_PERSO[P.id] + ' 🪙'));
+    b.onclick = () => { persoVu = P.id; dessinerPersos(); };
+    zone.appendChild(b);
+  }
+  const P = parId(persoVu), f = $('fiche-perso'); f.textContent = '';
+  const g = el('div'); g.append(el('h3', null, P.nom), el('p', null, P.texte));
+  const dl = el('dl'); dl.append(el('dt', null, '⚔ Attaque'), el('dd', null, P.attaque), el('dt', null, '✨ Super'), el('dd', null, P.superp)); g.appendChild(dl);
+  const d = el('div');
+  for (const [k, n] of [['vie', 'Vie'], ['degats', 'Dégâts'], ['vitesse', 'Vitesse'], ['portee', 'Portée']]) { const r = el('div', 'barre'); r.append(el('span', null, n)); const i = el('i'), s = el('s'); s.style.width = (P.stats[k] / 4 * 100) + '%'; i.appendChild(s); r.appendChild(i); d.appendChild(r); }
+  if (profil.debloques[P.id]) {
+    const choisir = el('button', 'btn grand', P.id === profil.perso ? '✔ C’est ton personnage' : 'Choisir ' + P.nom);
+    choisir.disabled = P.id === profil.perso;
+    choisir.onclick = () => { profil.perso = P.id; sauver(); majVitrine(); majProfil(); dessinerPersos(); };
+    d.appendChild(choisir);
+    d.appendChild(el('p', null, 'Ses skins :'));
+    const sk = el('div', 'skins');
+    for (const S of SKINS) {
+      const b = el('button', 'skin'); const u = el('u'); u.style.background = S.tenue || P.couleur; b.append(u, document.createTextNode(S.nom + (profil.possedes[S.id] ? '' : ' 🔒')));
+      b.disabled = !profil.possedes[S.id]; b.setAttribute('aria-pressed', skinDe(P.id) === S.id);
+      b.onclick = () => { profil.skins[P.id] = S.id; sauver(); if (P.id === profil.perso) majVitrine(); dessinerPersos(); };
+      sk.appendChild(b);
+    }
+    d.appendChild(sk);
+  } else {
+    const deb = el('button', 'btn grand', `🔒 Débloquer pour ${PRIX_PERSO[P.id]} 🪙`);
+    deb.onclick = () => { const r = debloquer(P.id, PRIX_PERSO[P.id]); if (r === 'pas_assez') montrer('Pas assez de pièces 🪙', 1500); majProfil(); dessinerPersos(); };
+    d.appendChild(deb);
+  }
+  f.append(g, d);
+}
+
+// ----- la boutique -----
+function dessinerBoutique() {
+  const zone = $('offres'); zone.textContent = '';
+  for (const P of PERSOS) {
+    if (profil.debloques[P.id]) continue;
+    const o = el('div', 'offre'); const a = el('div', 'apercu', P.nom[0]); a.style.background = P.couleur; a.style.color = '#1a1208'; a.style.fontWeight = '900';
+    const b = el('button', 'btn', `Débloquer · ${PRIX_PERSO[P.id]} 🪙`);
+    b.onclick = () => { const r = debloquer(P.id, PRIX_PERSO[P.id]); if (r === 'pas_assez') montrer('Pas assez de pièces 🪙', 1500); majProfil(); dessinerBoutique(); };
+    o.append(a, el('b', null, 'Personnage : ' + P.nom), el('small', null, P.role), b); zone.appendChild(o);
+  }
+  for (const S of SKINS) {
+    if (!S.prix) continue;
+    const o = el('div', 'offre'); const a = el('div', 'apercu', '👘'); a.style.background = S.tenue; a.style.border = '3px solid ' + S.accent;
+    const b = el('button', 'btn' + (profil.possedes[S.id] ? ' possede' : ''), profil.possedes[S.id] ? '✔ Acheté' : `${S.prix} 🪙`);
+    b.disabled = !!profil.possedes[S.id];
+    b.onclick = () => { const r = acheter(S); if (r === 'pas_assez') montrer('Pas assez de pièces 🪙', 1500); else if (r === 'ok') montrer('Skin « ' + S.nom + ' » acheté ! Mets-le dans Personnages.', 2200); majProfil(); dessinerBoutique(); };
+    o.append(a, el('b', null, 'Skin ' + S.nom), el('small', null, 'Pour tous tes personnages'), b); zone.appendChild(o);
+  }
+}
+
+// ----- jouer : créer ou rejoindre -----
 const dire = t => { $('statut').textContent = t; };
-const ERREURS = { hote_introuvable: 'Aucune partie avec ce code. Vérifie le code (et que ton ami est bien dans la partie).', partie_pleine: 'Cette partie est pleine (10 joueurs).', peerjs_absent: 'Pas d’internet ? Le jeu n’a pas pu se charger.', delai: 'La connexion met trop de temps. Vérifie internet et réessaie.', 'network': 'Problème de réseau. Réessaie dans un instant.', 'server-error': 'Le serveur de contact ne répond pas. Réessaie dans un instant.' };
-const texteErreur = e => ERREURS[e && (e.message || e.type)] || ERREURS[e && e.type] || ('Erreur : ' + (e && (e.type || e.message) || 'inconnue'));
-
-function infos() {
-  const nom = ($('nom').value || '').trim().slice(0, 14) || 'Samouraï';
-  try { localStorage.setItem('sam_nom', nom); localStorage.setItem('sam_couleur', couleur); } catch (e) {}
-  return { nom, couleur };
-}
+const ERREURS = { hote_introuvable: 'Aucune partie avec ce code. Vérifie le code (et que ton ami est bien dans la partie).', partie_pleine: 'Cette partie est pleine (10 joueurs).', peerjs_absent: 'Pas d’internet ? Le jeu n’a pas pu se charger.', delai: 'La connexion met trop de temps. Vérifie internet et réessaie.', network: 'Problème de réseau. Réessaie dans un instant.', 'server-error': 'Le serveur de contact ne répond pas. Réessaie dans un instant.' };
+const texteErreur = e => ERREURS[e && e.message] || ERREURS[e && e.type] || ('Erreur : ' + (e && (e.type || e.message) || 'inconnue'));
+const infos = () => ({ nom: profil.nom || 'Samouraï', couleur: parId(profil.perso).couleur });
 function boutons(actifs) { $('creer').disabled = $('rejoindre').disabled = !actifs; }
 $('creer').onclick = async () => {
   boutons(false); dire('Création de la partie…');
@@ -40,194 +242,78 @@ $('rejoindre').onclick = async () => {
 };
 $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('rejoindre').click(); });
 
-// ---------------- la scène 3D ----------------
-const renderer = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: !TACTILE, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, TACTILE ? 1.5 : 2));
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-const scene = new THREE.Scene();
-scene.background = new THREE.Color('#f3c9a0'); scene.fog = new THREE.Fog('#f3c9a0', 38, 75);
-const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 200);
-scene.add(new THREE.HemisphereLight('#fff1e0', '#5a6b3a', 1.1));
-const soleil = new THREE.DirectionalLight('#fff0d8', 2.2);
-soleil.position.set(-14, 28, 10); soleil.castShadow = true;
-soleil.shadow.mapSize.set(TACTILE ? 1024 : 2048, TACTILE ? 1024 : 2048);
-Object.assign(soleil.shadow.camera, { left: -38, right: 38, top: 30, bottom: -30, near: 1, far: 80 });
-scene.add(soleil, soleil.target);
-
-const mat = c => new THREE.MeshLambertMaterial({ color: c });
-const OBST = [];  // les cercles qui bloquent : { x, z, r }
-function poser(objet, x, z, r) { objet.position.set(x, 0, z); scene.add(objet); if (r) OBST.push({ x, z, r }); return objet; }
-function ombre(o) { o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return o; }
-
-// le sol
-const sol = new THREE.Mesh(new THREE.PlaneGeometry(MONDE.l + 40, MONDE.h + 40), mat('#7da352'));
-sol.rotation.x = -Math.PI / 2; sol.receiveShadow = true; scene.add(sol);
-const terrain = new THREE.Mesh(new THREE.PlaneGeometry(MONDE.l, MONDE.h), mat('#8db65c'));
-terrain.rotation.x = -Math.PI / 2; terrain.position.y = 0.01; terrain.receiveShadow = true; scene.add(terrain);
-const chemin = new THREE.Mesh(new THREE.PlaneGeometry(6, MONDE.h), mat('#d8c39a'));
-chemin.rotation.x = -Math.PI / 2; chemin.position.y = 0.02; chemin.receiveShadow = true; scene.add(chemin);
-const chemin2 = new THREE.Mesh(new THREE.PlaneGeometry(MONDE.l, 4), mat('#d8c39a'));
-chemin2.rotation.x = -Math.PI / 2; chemin2.position.set(0, 0.02, 4); chemin2.receiveShadow = true; scene.add(chemin2);
-// l'étang
-const etang = new THREE.Mesh(new THREE.CircleGeometry(5, 24), new THREE.MeshLambertMaterial({ color: '#4f9fc4' }));
-etang.rotation.x = -Math.PI / 2; etang.position.set(19, 0.03, -10); scene.add(etang); OBST.push({ x: 19, z: -10, r: 4.6 });
-
-// les modèles du décor (formes simples : ils seront remplacés par tes assets)
-const geoTronc = new THREE.CylinderGeometry(0.25, 0.4, 2.4, 6), geoFeuilles = new THREE.IcosahedronGeometry(1.7, 0);
-const mTronc = mat('#6b4630'), mRose = mat('#f4a6c4'), mRose2 = mat('#ffc2d8');
-function cerisier(x, z) {
-  const g = new THREE.Group();
-  const t = new THREE.Mesh(geoTronc, mTronc); t.position.y = 1.2; g.add(t);
-  for (const [dx, dy, dz, s, m] of [[0, 3, 0, 1, mRose], [0.9, 2.6, 0.5, .7, mRose2], [-0.8, 2.7, -0.4, .75, mRose2]]) { const f = new THREE.Mesh(geoFeuilles, m); f.position.set(dx, dy, dz); f.scale.setScalar(s); g.add(f); }
-  g.rotation.y = Math.random() * 6; return poser(ombre(g), x, z, 0.8);
-}
-const mRouge = mat('#c8332b'), mNoir = mat('#2a2026');
-function torii(x, z, rot) {
-  const g = new THREE.Group();
-  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 4.4, 8), mRouge); p.position.set(s * 2.2, 2.2, 0); g.add(p); }
-  const h = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.4, 0.6), mNoir); h.position.y = 4.5; g.add(h);
-  const b = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.3, 0.4), mRouge); b.position.y = 3.7; g.add(b);
-  g.rotation.y = rot || 0; poser(ombre(g), x, z);
-  OBST.push({ x: x - Math.cos(rot || 0) * 2.2, z: z + Math.sin(rot || 0) * 2.2, r: 0.5 }, { x: x + Math.cos(rot || 0) * 2.2, z: z - Math.sin(rot || 0) * 2.2, r: 0.5 });
-}
-function temple(x, z) {
-  const g = new THREE.Group();
-  const base = new THREE.Mesh(new THREE.BoxGeometry(8, 0.6, 6), mat('#9a8f86')); base.position.y = 0.3; g.add(base);
-  const murs = new THREE.Mesh(new THREE.BoxGeometry(6.4, 2.6, 4.4), mat('#efe3cf')); murs.position.y = 1.9; g.add(murs);
-  for (const sx of [-3, 3]) for (const sz of [-2, 2]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.35, 2.7, 0.35), mRouge); p.position.set(sx * 1.05, 1.95, sz * 1.05); g.add(p); }
-  const toit = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.4, 4), mNoir); toit.position.y = 4.4; toit.rotation.y = Math.PI / 4; toit.scale.set(1.25, 1, 0.95); g.add(toit);
-  poser(ombre(g), x, z); for (const dx of [-2.2, 0, 2.2]) OBST.push({ x: x + dx, z, r: 2.8 });
-}
-function lanterne(x, z) {
-  const g = new THREE.Group(), pierre = mat('#a8a39b');
-  const p = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 1.2, 6), pierre); p.position.y = 0.6; g.add(p);
-  const l = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.6, 0.7), new THREE.MeshLambertMaterial({ color: '#ffe3a1', emissive: '#ffb84d', emissiveIntensity: 0.6 })); l.position.y = 1.5; g.add(l);
-  const t = new THREE.Mesh(new THREE.ConeGeometry(0.75, 0.5, 4), pierre); t.position.y = 2.05; t.rotation.y = Math.PI / 4; g.add(t);
-  return poser(ombre(g), x, z, 0.5);
-}
-function rocher(x, z, s) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), mat('#8c8a85')); r.position.y = s * 0.5; r.rotation.set(Math.random(), Math.random(), 0); const g = new THREE.Group(); g.add(r); return poser(ombre(g), x, z, s * 0.9); }
-const mBambou = mat('#79b04a');
-function bambous(x, z) {
-  const g = new THREE.Group();
-  for (let i = 0; i < 9; i++) { const h = 4 + Math.random() * 3; const b = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, h, 5), mBambou); b.position.set((Math.random() - .5) * 2.2, h / 2, (Math.random() - .5) * 2.2); b.rotation.z = (Math.random() - .5) * .1; g.add(b); }
-  return poser(ombre(g), x, z, 1.4);
-}
-// la palissade autour du terrain
-const mBois = mat('#8a5a3a');
-for (let i = -MONDE.l / 2; i <= MONDE.l / 2; i += 2) for (const z of [-MONDE.h / 2, MONDE.h / 2]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.4, 0.3), mBois); p.position.set(i, 0.7, z); p.castShadow = true; scene.add(p); }
-for (let i = -MONDE.h / 2; i <= MONDE.h / 2; i += 2) for (const x of [-MONDE.l / 2, MONDE.l / 2]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.4, 0.3), mBois); p.position.set(x, 0.7, i); p.castShadow = true; scene.add(p); }
-
-temple(0, -12); torii(0, -4.5, 0); torii(0, 13, 0);
-for (const [x, z] of [[-8, -14], [8, -14], [-20, -12], [-24, 6], [-14, 14], [12, 15], [24, 8], [26, -16], [-26, -4], [14, -4], [-10, 6]]) cerisier(x, z);
-for (const [x, z] of [[-3.5, -6], [3.5, -6], [-3.5, 9], [3.5, 9]]) lanterne(x, z);
-for (const [x, z, s] of [[-17, -2, 1.3], [16, 2, 1.1], [7, 11, 0.9], [-22, 16, 1.2], [24, -2, 0.9]]) rocher(x, z, s);
-for (const [x, z] of [[-26, -16], [-27, 12], [27, 15], [10, -17]]) bambous(x, z);
-
-// ---------------- le petit lobby : la cour d'un dojo, le soir ----------------
-const LOBBY = { x: 0, z: 80, l: 18, h: 12 };
-const OBST_L = [];
-{
-  const g = new THREE.Group(); g.position.set(LOBBY.x, 0, LOBBY.z); scene.add(g);
-  const herbe = new THREE.Mesh(new THREE.PlaneGeometry(60, 50), mat('#2f3a2a')); herbe.rotation.x = -Math.PI / 2; herbe.position.y = 0.005; herbe.receiveShadow = true; g.add(herbe);
-  const plancher = new THREE.Mesh(new THREE.BoxGeometry(LOBBY.l + 1, 0.3, LOBBY.h + 1), mat('#7a5236')); plancher.position.y = 0.0; plancher.receiveShadow = true; g.add(plancher);
-  for (let i = -LOBBY.l / 2; i < LOBBY.l / 2; i += 1.5) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.02, LOBBY.h + 1), mat('#5c3d28')); l.position.set(i, 0.16, 0); g.add(l); }
-  const mur = mat('#efe3cf');
-  const fond = new THREE.Mesh(new THREE.BoxGeometry(LOBBY.l + 1, 3.2, 0.4), mur); fond.position.set(0, 1.6, -LOBBY.h / 2 - 0.5); g.add(fond);
-  const toitF = new THREE.Mesh(new THREE.BoxGeometry(LOBBY.l + 3, 0.4, 2.4), mNoir); toitF.position.set(0, 3.4, -LOBBY.h / 2 - 0.2); toitF.rotation.x = 0.35; g.add(toitF);
-  for (const sx of [-1, 1]) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.2, LOBBY.h + 1), mur); c.position.set(sx * (LOBBY.l / 2 + 0.5), 0.6, 0); g.add(c); }
-  for (let i = -3; i <= 3; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.2, 0.3), mRouge); p.position.set(i * 2.8, 1.6, -LOBBY.h / 2 - 0.25); g.add(p); }
-  // le gong
-  const gong = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.15, 20), new THREE.MeshLambertMaterial({ color: '#c99a2e', emissive: '#4a3208', emissiveIntensity: .5 })); gong.rotation.x = Math.PI / 2; gong.position.set(0, 2.2, -LOBBY.h / 2 + 0.6); g.add(gong);
-  for (const sx of [-1.4, 1.4]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.4, 0.2), mNoir); p.position.set(sx, 1.7, -LOBBY.h / 2 + 0.6); g.add(p); }
-  const barre = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.2, 0.2), mNoir); barre.position.set(0, 3.4, -LOBBY.h / 2 + 0.6); g.add(barre);
-  OBST_L.push({ x: LOBBY.x, z: LOBBY.z - LOBBY.h / 2 + 0.6, r: 1.3 });
-  // les lanternes qui éclairent la cour
-  for (const [x, z] of [[-7.5, -4], [7.5, -4], [-7.5, 4.5], [7.5, 4.5]]) {
-    const l = lanterne(LOBBY.x + x, LOBBY.z + z); OBST.pop(); OBST_L.push({ x: LOBBY.x + x, z: LOBBY.z + z, r: 0.5 });
-    const lum = new THREE.PointLight('#ffb050', 18, 9, 1.6); lum.position.set(LOBBY.x + x, 1.8, LOBBY.z + z); scene.add(lum);
-  }
-  // un cerisier dans un coin, et le torii de l'entrée
-  cerisier(LOBBY.x - 5.5, LOBBY.z + 1); OBST.pop(); OBST_L.push({ x: LOBBY.x - 5.5, z: LOBBY.z + 1, r: 0.8 });
-  const nOb = OBST.length; torii(LOBBY.x, LOBBY.z + LOBBY.h / 2 + 3, 0); OBST.splice(nOb);
-  ombre(g);
-}
-
-// ---------------- les samouraïs ----------------
-const geoCorps = new THREE.CylinderGeometry(0.42, 0.62, 1.1, 8), geoTete = new THREE.SphereGeometry(0.36, 12, 10), geoChapeau = new THREE.ConeGeometry(0.75, 0.38, 12);
-const geoLame = new THREE.BoxGeometry(0.06, 0.1, 1.5), geoManche = new THREE.BoxGeometry(0.08, 0.08, 0.4), geoJambe = new THREE.CylinderGeometry(0.13, 0.15, 0.5, 6);
-const mPeau = mat('#f0c9a0'), mPaille = mat('#d8b46a'), mLame = new THREE.MeshLambertMaterial({ color: '#e8eef5', emissive: '#556070', emissiveIntensity: .3 });
-function samourai(coul) {
-  const g = new THREE.Group(), mC = mat(coul);
-  const jambes = []; for (const s of [-1, 1]) { const j = new THREE.Mesh(geoJambe, mNoir); j.position.set(s * 0.2, 0.25, 0); g.add(j); jambes.push(j); }
-  const corps = new THREE.Mesh(geoCorps, mC); corps.position.y = 1.0; g.add(corps);
-  const ceinture = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.14, 8), mNoir); ceinture.position.y = 0.72; g.add(ceinture);
-  const tete = new THREE.Mesh(geoTete, mPeau); tete.position.y = 1.85; g.add(tete);
-  const chapeau = new THREE.Mesh(geoChapeau, mPaille); chapeau.position.y = 2.2; g.add(chapeau);
-  const bras = new THREE.Group(); bras.position.set(0.45, 1.2, 0.1); g.add(bras);  // le sabre tourne autour de l'épaule
-  const manche = new THREE.Mesh(geoManche, mNoir); manche.position.z = 0.25; bras.add(manche);
-  const lame = new THREE.Mesh(geoLame, mLame); lame.position.z = 1.2; bras.add(lame);
-  ombre(g); scene.add(g);
-  return { g, bras, jambes, corps, pas: 0, coup: 0 };
-}
-function animer(s, vitesse, dt) {
-  s.pas += vitesse * dt * 2.4;
-  const b = Math.sin(s.pas) * Math.min(1, vitesse / 4);
-  s.jambes[0].position.z = b * 0.25; s.jambes[1].position.z = -b * 0.25;
-  s.corps.position.y = 1.0 + Math.abs(b) * 0.06;
-  if (s.coup > 0) { s.coup = Math.max(0, s.coup - dt * 3.4); const k = 1 - s.coup; s.bras.rotation.y = 1.3 - k * 2.8; s.bras.rotation.x = -0.15; }
-  else { s.bras.rotation.y += (0.45 - s.bras.rotation.y) * Math.min(1, dt * 10); s.bras.rotation.x = 0.35; }
-}
-
-// ---------------- la partie ----------------
+// =====================================================================
+// LA PARTIE (lobby puis arène)
+// =====================================================================
 let partie = null, moi = null, monSam = null;
-const autres = new Map(); // id -> { sam, div, dernierePos }
-const touches = new Set();
-const joy = { actif: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
-let viseur = null, dernierCoup = 0;
-let phase = 'lobby';             // pour l'hôte : 'lobby' ou 'arene' (les autres suivent l'hôte)
-let pret = false;
+const autres = new Map(); // id -> { sam, div, px, pz, pe, sk }
+let phase = 'lobby', pret = false, dernierCoup = 0, rougir = 0;
 
 function placeDepart(lieu) {
   if (lieu === 'lobby') return { x: LOBBY.x + (Math.random() - .5) * (LOBBY.l - 4), z: LOBBY.z + 1 + Math.random() * 3.5 };
-  for (let i = 0; i < 40; i++) { const x = (Math.random() - .5) * (MONDE.l - 8), z = 6 + Math.random() * 10; if (!OBST.some(o => Math.hypot(o.x - x, o.z - z) < o.r + 1)) return { x, z }; } return { x: 0, z: 6 }; }
+  for (let i = 0; i < 40; i++) { const x = (Math.random() - .5) * (MONDE.l - 8), z = 6 + Math.random() * 10; if (!OBST.some(o => Math.hypot(o.x - x, o.z - z) < o.r + 1)) return { x, z }; }
+  return { x: 0, z: 6 };
+}
+function etiquette(nom) { const d = el('div', 'nom'); const i = el('i'); i.appendChild(el('s')); d.append(el('span', null, nom), i); $('noms').appendChild(d); return d; }
+function changerMonModele() {
+  const garde = monSam && monSam.div;
+  if (monSam) scene.remove(monSam.g);
+  monSam = construire(moi.pe, moi.sk); monSam.div = garde || etiquette((profil.nom || 'Samouraï') + ' (toi)'); scene.add(monSam.g);
+}
 
 function lancer(p) {
-  partie = p; phase = 'lobby'; pret = false; const d = placeDepart('lobby');
-  moi = { x: d.x, z: d.z, a: Math.PI, pv: PV_MAX, lieu: 'lobby' };
-  majSalon();
-  monSam = samourai(p.moi.couleur); monSam.div = etiquette(p.moi.nom + ' (toi)');
-  $('ecran-menu').hidden = true; $('hud').hidden = false; $('aide').hidden = false; document.body.classList.add('en-jeu');
+  partie = p; phase = 'lobby'; pret = false;
+  const d = placeDepart('lobby');
+  moi = { x: d.x, z: d.z, a: Math.PI, pv: PV_MAX, lieu: 'lobby', pe: profil.perso, sk: skinDe(profil.perso) };
+  changerMonModele();
+  cam.yaw = 0; cam.pitch = 0.3; camSauter = true;
+  fermer('f-jouer'); $('accueil').classList.add('cache'); $('hud').classList.remove('cache'); $('aide').classList.remove('cache');
+  document.body.classList.add('en-jeu'); ambiance('nuit'); if (vitrine) vitrine.g.visible = false;
   $('code-affiche').textContent = p.code.toUpperCase();
   p.quandJoueurs(majJoueurs);
   p.quand('coup', recevoirCoup);
   p.quand('phase', (d, j) => { if (j.estHote && (d === 'lobby' || d === 'arene')) aller(d); });
   p.quandFin(raison => finir(raison === 'hote_parti' ? 'Celui qui a créé la partie est parti : la partie est finie.' : raison === 'partie_pleine' ? 'La partie est pleine (10 joueurs).' : 'La connexion a été coupée.'));
   boutons(true); dire('');
-  if (p.estHote()) montrer('Partie créée ! Donne le code <b>' + p.code.toUpperCase() + '</b> à tes amis.<br>Quand tout le monde est là : ▶ Lancer la partie.', 4500);
-  else montrer('Bienvenue dans le lobby ! La partie commence quand l’hôte la lance.', 3000);
+  dessinerChoixPerso(); majSalon();
+  montrer(p.estHote() ? 'Partie créée ! Donne le code <b>' + p.code.toUpperCase() + '</b> à tes amis.<br>Choisis ton personnage, puis ▶ Lancer la partie.' : 'Bienvenue dans le lobby ! Choisis ton personnage : l’hôte lance la partie.', 4000);
   envoyer();
 }
 function finir(texte) {
   partie = null;
   for (const o of autres.values()) { scene.remove(o.sam.g); o.div.remove(); } autres.clear();
   if (monSam) { scene.remove(monSam.g); monSam.div.remove(); monSam = null; }
-  $('ecran-menu').hidden = false; $('hud').hidden = true; $('aide').hidden = true; $('salon').hidden = true; document.body.classList.remove('en-jeu');
+  $('accueil').classList.remove('cache'); $('hud').classList.add('cache'); $('aide').classList.add('cache'); $('salon').classList.add('cache');
+  document.body.classList.remove('en-jeu'); ambiance('nuit'); if (vitrine) vitrine.g.visible = true;
+  if (document.pointerLockElement) document.exitPointerLock();
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  dire(texte || '');
+  if (texte) { ouvrir('f-jouer'); dire(texte); }
 }
 $('quitter').onclick = async () => { const p = partie; finir('Tu as quitté la partie.'); if (p) await p.quitter(); };
-$('plein').onclick = () => { const r = document.documentElement.requestFullscreen; if (r) document.documentElement.requestFullscreen().catch(() => {}); };
+$('plein').onclick = () => { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); };
 
-// ---------------- le lobby : prêt, lancer, revenir ----------------
+let tMsg = null;
+function montrer(html, ms) { const m = $('message'); m.innerHTML = html; m.classList.remove('cache'); clearTimeout(tMsg); tMsg = setTimeout(() => m.classList.add('cache'), ms || 2500); }
+
+// ----- le lobby : choisir son personnage, prêt, lancer -----
+function dessinerChoixPerso() {
+  const z = $('choix-perso'); z.textContent = '';
+  for (const P of PERSOS) {
+    if (!profil.debloques[P.id]) continue;
+    const b = el('button'); const u = el('u'); u.style.background = P.couleur; b.append(u, document.createTextNode(P.nom));
+    b.setAttribute('aria-pressed', moi.pe === P.id);
+    b.onclick = () => { if (moi.lieu !== 'lobby') return; moi.pe = P.id; moi.sk = skinDe(P.id); profil.perso = P.id; sauver(); changerMonModele(); dessinerChoixPerso(); envoyer(); majVitrine(); majProfil(); };
+    z.appendChild(b);
+  }
+}
 function estPret(j) { const e = partie && partie.etatLisse(j.id); return !!(e && e.pr); }
 function majSalon() {
   if (!partie) return;
-  const hote = partie.estHote(), js = partie.joueurs();
-  $('salon').hidden = false;
-  const enLobby = moi.lieu === 'lobby';
-  $('pret').hidden = !enLobby; $('pret').setAttribute('aria-pressed', pret); $('pret').textContent = pret ? '✅ Prêt' : '✋ Prêt';
-  $('lancer').hidden = !(hote && enLobby); $('retour').hidden = !(hote && !enLobby);
+  const hote = partie.estHote(), js = partie.joueurs(), enLobby = moi.lieu === 'lobby';
+  $('salon').classList.remove('cache');
+  $('choix-perso').classList.toggle('cache', !enLobby);
+  $('pret').classList.toggle('cache', !enLobby); $('pret').setAttribute('aria-pressed', pret); $('pret').textContent = pret ? '✅ Prêt' : '✋ Prêt';
+  $('lancer').classList.toggle('cache', !(hote && enLobby)); $('retour').classList.toggle('cache', !(hote && !enLobby));
   const nPrets = js.filter(j => j.estMoi ? pret : estPret(j)).length;
   $('salon-txt').textContent = enLobby ? `🏯 Lobby · ${nPrets}/${js.length} prêt(s)` + (hote ? '' : ' · l’hôte lance') : '⚔ Dans l’arène';
 }
@@ -237,130 +323,187 @@ $('retour').onclick = () => { if (!partie || !partie.estHote()) return; phase = 
 function aller(lieu) {
   if (!moi || moi.lieu === lieu) return;
   const d = placeDepart(lieu); moi.x = d.x; moi.z = d.z; moi.lieu = lieu; moi.pv = PV_MAX; pret = false;
-  camX = moi.x; camZ = moi.z;
+  ambiance(lieu === 'arene' ? 'arene' : 'nuit'); camSauter = true;
   montrer(lieu === 'arene' ? '⚔ La partie commence !' : '🏯 Retour au lobby', 1600);
   envoyer(); majSalon();
 }
 
-let tMsg = null;
-function montrer(html, ms) { const m = $('message'); m.innerHTML = html; m.hidden = false; clearTimeout(tMsg); tMsg = setTimeout(() => m.hidden = true, ms || 2500); }
-function etiquette(nom) { const d = document.createElement('div'); d.className = 'nom'; const t = document.createElement('span'); t.textContent = nom; const i = document.createElement('i'); const s = document.createElement('s'); i.appendChild(s); d.append(t, i); $('noms').appendChild(d); return d; }
-
 function majJoueurs(js) {
   const ul = $('liste'); ul.textContent = '';
-  for (const j of js) { const li = document.createElement('li'); li.textContent = (j.estHote ? '👑 ' : '') + j.nom + (j.estMoi ? ' (toi)' : '') + ((j.estMoi ? pret : estPret(j)) ? ' ✅' : ''); li.style.color = j.couleur; ul.appendChild(li); }
+  for (const j of js) {
+    const e = j.estMoi ? moi : partie && partie.etatLisse(j.id);
+    const li = el('li', null, (j.estHote ? '👑 ' : '') + j.nom + (j.estMoi ? ' (toi)' : '') + (e && e.pe ? ' · ' + parId(e.pe).nom : '') + ((j.estMoi ? pret : estPret(j)) ? ' ✅' : ''));
+    li.style.color = j.couleur; ul.appendChild(li);
+  }
   $('nb').textContent = js.length; majSalon();
   const ids = new Set();
   for (const j of js) {
     if (j.estMoi) continue; ids.add(j.id);
-    if (!autres.has(j.id)) { autres.set(j.id, { sam: samourai(j.couleur), div: etiquette(j.nom), px: null, pz: null }); if (partie) montrer(j.nom + ' est arrivé !', 1800); }
+    if (!autres.has(j.id)) { autres.set(j.id, { sam: null, div: etiquette(j.nom), px: null, pz: null, pe: null, sk: null }); if (partie) montrer(j.nom + ' est arrivé !', 1800); }
   }
-  for (const [id, o] of autres) if (!ids.has(id)) { scene.remove(o.sam.g); o.div.remove(); autres.delete(id); }
+  for (const [id, o] of autres) if (!ids.has(id)) { if (o.sam) scene.remove(o.sam.g); o.div.remove(); autres.delete(id); }
 }
 
-// les coups : je frappe devant moi ; chacun vérifie s'il est touché
+// ----- les coups : je frappe devant moi ; chacun vérifie s'il est touché -----
 function frapper() {
-  if (!partie) return; const t = performance.now(); if (t - dernierCoup < 420) return; dernierCoup = t;
-  if (TACTILE && !joy.actif) { // au téléphone, sans viser : on se tourne vers l'ennemi le plus proche
-    let best = null, bd = 6; for (const [id, o] of autres) { if (o.px == null) continue; const d = Math.hypot(o.px - moi.x, o.pz - moi.z); if (d < bd) { bd = d; best = o; } }
-    if (best) moi.a = Math.atan2(best.px - moi.x, best.pz - moi.z);
-  }
+  if (!partie || !monSam) return; const t = performance.now(); if (t - dernierCoup < 420) return; dernierCoup = t;
+  // il frappe dans la direction de la caméra (comme dans Post Aurum), ou vers l'ennemi tout proche
+  let best = null, bd = 3.5;
+  for (const o of autres.values()) { if (o.px == null) continue; const d = Math.hypot(o.px - moi.x, o.pz - moi.z); if (d < bd) { bd = d; best = o; } }
+  moi.a = best ? Math.atan2(best.px - moi.x, best.pz - moi.z) : cam.yaw + Math.PI;
   monSam.coup = 1;
   partie.envoyer('coup', { x: +moi.x.toFixed(2), z: +moi.z.toFixed(2), a: +moi.a.toFixed(2), l: moi.lieu });
 }
 function recevoirCoup(d, j) {
-  if (!d || j.estMoi) { return; }
-  const o = autres.get(j.id); if (o) o.sam.coup = 1;
+  if (!d || j.estMoi) return;
+  const o = autres.get(j.id); if (o && o.sam) o.sam.coup = 1;
   if (d.l !== moi.lieu) return;
   const x = +d.x, z = +d.z, a = +d.a; if (![x, z, a].every(isFinite)) return;
   const dx = moi.x - x, dz = moi.z - z, dist = Math.hypot(dx, dz);
   if (dist > 2.6) return;
-  let ecart = Math.atan2(dx, dz) - a; while (ecart > Math.PI) ecart -= 2 * Math.PI; while (ecart < -Math.PI) ecart += 2 * Math.PI;
-  if (Math.abs(ecart) > 1.1 && dist > 0.8) return; // le coup part devant lui, en arc
+  let ecart = Math.atan2(dx, dz) - a; ecart = Math.atan2(Math.sin(ecart), Math.cos(ecart));
+  if (Math.abs(ecart) > 1.1 && dist > 0.8) return;
   moi.pv -= 12; const ang = Math.atan2(dx, dz); moi.x += Math.sin(ang) * 1.6; moi.z += Math.cos(ang) * 1.6; bouger(0, 0, 0);
   rougir = 0.25; if (navigator.vibrate) try { navigator.vibrate(50); } catch (e) {}
-  if (moi.pv <= 0) { const p = placeDepart(moi.lieu); moi.x = p.x; moi.z = p.z; moi.pv = PV_MAX; montrer('Tu es tombé ! Tu reviens au départ.', 1800); }
+  if (moi.pv <= 0) { const p = placeDepart(moi.lieu); moi.x = p.x; moi.z = p.z; moi.pv = PV_MAX; camSauter = true; montrer('Tu es tombé ! Tu reviens au départ.', 1800); }
 }
-let rougir = 0;
 
-// ---------------- les commandes ----------------
-addEventListener('keydown', e => { if (!partie || e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase(); touches.add(k); if (k === ' ') { frapper(); e.preventDefault(); } if (k.startsWith('arrow')) e.preventDefault(); });
-addEventListener('keyup', e => touches.delete(e.key.toLowerCase()));
+// =====================================================================
+// LES COMMANDES et LA CAMÉRA (celles de Post Aurum)
+// =====================================================================
+const touches = new Set();
+const cam = { yaw: 0, pitch: 0.3, dist: 7.2, dernierTour: -99 };
+const souris = { verrou: false, essai: false, glisse: false, bouge: 0 };
+const joy = { x: 0, y: 0, id: null };
+let horloge = 0;
+function tourner(dx, dy, k) { cam.dernierTour = horloge; cam.yaw -= dx * k; cam.pitch = clamp(cam.pitch + dy * k, -0.15, 1.2); }
+
+addEventListener('keydown', e => { if (!partie || e.target.tagName === 'INPUT') return; touches.add(e.code); if (e.code === 'Space') { frapper(); e.preventDefault(); } if (e.code.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keyup', e => touches.delete(e.code));
 addEventListener('blur', () => touches.clear());
-const raycaster = new THREE.Raycaster(), plan = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), v2 = new THREE.Vector2(), v3 = new THREE.Vector3();
-function pointSol(e) { v2.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); raycaster.setFromCamera(v2, camera); return raycaster.ray.intersectPlane(plan, v3) ? { x: v3.x, z: v3.z } : null; }
-const can = $('scene');
-can.addEventListener('pointerdown', e => {
-  if (!partie) return;
-  if (e.pointerType === 'mouse') { if (e.button === 0) { const p = pointSol(e); if (p) moi.a = Math.atan2(p.x - moi.x, p.z - moi.z); frapper(); } return; }
-  if (e.clientX < innerWidth * 0.55 && !joy.actif) { joy.actif = true; joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; joy.dx = joy.dy = 0; const j = $('joy'); j.style.display = 'block'; j.style.left = (e.clientX - 60) + 'px'; j.style.top = (e.clientY - 60) + 'px'; j.firstChild.style.transform = ''; }
+const toile = $('scene');
+toile.addEventListener('contextmenu', e => e.preventDefault());
+toile.addEventListener('mousedown', e => {
+  if (!partie || TACTILE) return;
+  if (!souris.verrou && !souris.essai) { souris.essai = true; try { const r = toile.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (err) {} }
+  if (e.button === 0) { if (souris.verrou) { frapper(); return; } souris.glisse = true; souris.bouge = 0; }
 });
-addEventListener('pointermove', e => {
-  if (joy.actif && e.pointerId === joy.id) { let dx = e.clientX - joy.ox, dy = e.clientY - joy.oy; const d = Math.hypot(dx, dy), m = 50; if (d > m) { dx *= m / d; dy *= m / d; } joy.dx = dx / m; joy.dy = dy / m; $('joy').firstChild.style.transform = `translate(${dx}px,${dy}px)`; }
-  else if (e.pointerType === 'mouse' && partie) viseur = pointSol(e);
+addEventListener('mouseup', e => { if (e.button === 0 && souris.glisse) { souris.glisse = false; if (souris.bouge < 6 && partie) frapper(); } }); // un clic sans glisser = un coup
+addEventListener('mousemove', e => {
+  if (!partie || TACTILE) return;
+  if (souris.verrou) { tourner(e.movementX, e.movementY, 0.0026); return; }
+  if (souris.glisse) { souris.bouge += Math.abs(e.movementX) + Math.abs(e.movementY); tourner(e.movementX, e.movementY, 0.006); }
 });
-const finJoy = e => { if (e.pointerId === joy.id) { joy.actif = false; joy.dx = joy.dy = 0; $('joy').style.display = 'none'; } };
-addEventListener('pointerup', finJoy); addEventListener('pointercancel', finJoy);
-$('frappe').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); frapper(); });
-addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('pointerlockchange', () => { souris.verrou = document.pointerLockElement === toile; souris.essai = false; document.body.classList.toggle('verrou', souris.verrou); });
+document.addEventListener('pointerlockerror', () => { souris.essai = false; });
+addEventListener('wheel', e => { if (partie) cam.dist = clamp(cam.dist + Math.sign(e.deltaY) * 0.8, 3.5, 16); }, { passive: true });
+// téléphone : la manette à gauche, glisser à droite pour tourner la caméra, le bouton ⚔
+{
+  const manette = $('manette'), bouton = manette.firstElementChild, vue = { id: null, x: 0, y: 0 };
+  const centre = () => { const r = manette.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width / 2]; };
+  const bougerJoy = t => { const [cx, cy, r] = centre(); let dx = (t.clientX - cx) / r, dy = (t.clientY - cy) / r; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } joy.x = dx; joy.y = dy; bouton.style.transform = `translate(${dx * 40}px,${dy * 40}px)`; };
+  manette.addEventListener('touchstart', e => { const t = e.changedTouches[0]; joy.id = t.identifier; bougerJoy(t); e.preventDefault(); }, { passive: false });
+  addEventListener('touchstart', e => { if (!partie) return; for (const t of e.changedTouches) if (t.identifier !== joy.id && vue.id === null && t.clientX > innerWidth * 0.4 && !t.target.closest('button,#manette,#salon,.hud')) { vue.id = t.identifier; vue.x = t.clientX; vue.y = t.clientY; } }, { passive: true });
+  addEventListener('touchmove', e => {
+    if (!partie) return;
+    for (const t of e.changedTouches) {
+      if (t.identifier === joy.id) bougerJoy(t);
+      else if (t.identifier === vue.id) { tourner(t.clientX - vue.x, t.clientY - vue.y, 0.007); vue.x = t.clientX; vue.y = t.clientY; }
+    }
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+  const fin = e => { for (const t of e.changedTouches) { if (t.identifier === joy.id) { joy.id = null; joy.x = joy.y = 0; bouton.style.transform = ''; } if (t.identifier === vue.id) vue.id = null; } };
+  addEventListener('touchend', fin); addEventListener('touchcancel', fin);
+  $('frappe').addEventListener('touchstart', e => { frapper(); e.preventDefault(); }, { passive: false });
+  $('frappe').addEventListener('click', frapper);
+}
 
-// ---------------- la boucle ----------------
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function bouger(dx, dz, dt) {
   const L = moi.lieu === 'lobby';
   const cx = L ? LOBBY.x : 0, cz = L ? LOBBY.z : 0, hl = (L ? LOBBY.l : MONDE.l) / 2 - 0.8, hh = (L ? LOBBY.h : MONDE.h) / 2 - 0.8;
-  moi.x = clamp(moi.x + dx * VITESSE * dt, cx - hl, cx + hl);
-  moi.z = clamp(moi.z + dz * VITESSE * dt, cz - hh, cz + hh);
-  for (const o of (L ? OBST_L : OBST)) { const ddx = moi.x - o.x, ddz = moi.z - o.z, d = Math.hypot(ddx, ddz), m = o.r + 0.55; if (d < m && d > 0.0001) { moi.x = o.x + ddx / d * m; moi.z = o.z + ddz / d * m; } }
+  moi.x = clamp(moi.x + dx * VITESSE * dt, cx - hl, cx + hl); moi.z = clamp(moi.z + dz * VITESSE * dt, cz - hh, cz + hh);
+  for (const o of (L ? OBST_L : OBST)) { const ddx = moi.x - o.x, ddz = moi.z - o.z, d = Math.hypot(ddx, ddz), m = o.r + 0.55; if (d < m && d > 1e-4) { moi.x = o.x + ddx / d * m; moi.z = o.z + ddz / d * m; } }
 }
-let envoiT = 0;
-function envoyer() { if (partie) partie.monEtat({ x: +moi.x.toFixed(2), z: +moi.z.toFixed(2), a: +moi.a.toFixed(2), pv: Math.max(0, moi.pv), l: moi.lieu, pr: pret ? 1 : 0, ph: partie.estHote() ? phase : undefined }); }
+function envoyer() { if (partie) partie.monEtat({ x: +moi.x.toFixed(2), z: +moi.z.toFixed(2), a: +moi.a.toFixed(2), pv: Math.max(0, moi.pv), l: moi.lieu, pr: pret ? 1 : 0, pe: moi.pe, sk: moi.sk, ph: partie.estHote() ? phase : undefined }); }
 
-function redim() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+// la caméra (Post Aurum) : derrière le héros, revient doucement derrière quand il court sur le côté, passe devant les murs
+const camPos = new THREE.Vector3(), cible = new THREE.Vector3(), voulu = new THREE.Vector3(), dirCam = new THREE.Vector3();
+const rayCam = new THREE.Raycaster();
+let camSauter = true, ancX = 0, ancZ = 0;
+function majCamera(dt) {
+  cible.set(moi.x, 1.5, moi.z);
+  const mdx = moi.x - ancX, mdz = moi.z - ancZ; ancX = moi.x; ancZ = moi.z;
+  const mv = Math.hypot(mdx, mdz) / Math.max(dt, 1e-3);
+  if (mv > 1.2 && mv < 40 && horloge - cam.dernierTour > 1.2) {
+    let d = Math.atan2(mdx, mdz) + Math.PI - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    if (Math.abs(d) < 2.2) cam.yaw += d * Math.min(1, dt * 0.5 * Math.min(1, mv / VITESSE));
+  }
+  voulu.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch)).multiplyScalar(cam.dist).add(cible);
+  if (voulu.y < 0.6) voulu.y = 0.6;
+  // un mur entre le héros et la caméra : elle passe devant
+  dirCam.copy(voulu).sub(cible); const L = dirCam.length(); dirCam.divideScalar(L);
+  rayCam.set(cible, dirCam); rayCam.near = 0.25; rayCam.far = L;
+  const h = rayCam.intersectObjects(SOLIDES, true)[0];
+  let coince = false; if (h) { voulu.copy(cible).addScaledVector(dirCam, Math.max(0.7, h.distance - 0.35)); coince = true; }
+  if (camSauter || coince && camPos.distanceTo(cible) > voulu.distanceTo(cible)) { camPos.copy(voulu); camSauter = false; } else camPos.lerp(voulu, Math.min(1, dt * 10));
+  camera.position.copy(camPos); camera.lookAt(cible);
+}
+
+// =====================================================================
+// LA BOUCLE
+// =====================================================================
+function redim() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 70 : 60; camera.updateProjectionMatrix(); }
 addEventListener('resize', redim); redim();
 const proj = new THREE.Vector3();
-function placerEtiquette(div, x, z, pv) {
-  proj.set(x, 2.8, z).project(camera);
-  if (proj.z > 1) { div.style.display = 'none'; return; }
+function placerEtiquette(div, x, z, pv, haut) {
+  proj.set(x, haut || 2.9, z).project(camera);
+  if (proj.z > 1 || proj.z < -1) { div.style.display = 'none'; return; }
   div.style.display = ''; div.style.left = ((proj.x + 1) / 2 * innerWidth) + 'px'; div.style.top = ((1 - proj.y) / 2 * innerHeight) + 'px';
   div.lastChild.firstChild.style.width = clamp(pv, 0, PV_MAX) + '%';
 }
 
-let avant = performance.now(), camX = 0, camZ = 8, tPing = 0, tSuivre = 0;
+let avant = performance.now(), envoiT = 0, tLente = 0, tSuivre = 0;
 function boucle(t) {
   requestAnimationFrame(boucle);
-  const dt = Math.min(0.05, (t - avant) / 1000); avant = t;
-  if (partie && moi) {
-    let dx = 0, dz = 0;
-    if (touches.has('z') || touches.has('w') || touches.has('arrowup')) dz -= 1;
-    if (touches.has('s') || touches.has('arrowdown')) dz += 1;
-    if (touches.has('q') || touches.has('a') || touches.has('arrowleft')) dx -= 1;
-    if (touches.has('d') || touches.has('arrowright')) dx += 1;
-    if (joy.actif) { dx = joy.dx; dz = joy.dy; }
-    const n = Math.hypot(dx, dz); if (n > 1) { dx /= n; dz /= n; }
-    const vit = n > 0.12 ? VITESSE * Math.min(1, n) : 0;
-    if (vit) bouger(dx, dz, dt);
-    if (viseur && !TACTILE) moi.a = Math.atan2(viseur.x - moi.x, viseur.z - moi.z);
-    else if (vit) moi.a = Math.atan2(dx, dz);
-    monSam.g.position.set(moi.x, 0, moi.z); monSam.g.rotation.y = moi.a; animer(monSam, vit, dt);
-    if (rougir > 0) { rougir -= dt; monSam.corps.material.emissive?.set(rougir > 0 ? '#ff2020' : '#000000'); }
+  const dt = Math.min(0.05, (t - avant) / 1000); avant = t; horloge += dt;
+  if (partie && moi && monSam) {
+    let ix = 0, iz = 0;
+    if (touches.has('KeyW') || touches.has('KeyZ') || touches.has('ArrowUp')) iz += 1;
+    if (touches.has('KeyS') || touches.has('ArrowDown')) iz -= 1;
+    if (touches.has('KeyA') || touches.has('KeyQ') || touches.has('ArrowLeft')) ix -= 1;
+    if (touches.has('KeyD') || touches.has('ArrowRight')) ix += 1;
+    if (joy.x || joy.y) { ix = joy.x; iz = -joy.y; }
+    let l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; l = 1; }
+    // la direction est donnée par la caméra (comme dans Post Aurum)
+    const avX = -Math.sin(cam.yaw), avZ = -Math.cos(cam.yaw), drX = -avZ, drZ = avX;
+    const dx = avX * iz + drX * ix, dz = avZ * iz + drZ * ix;
+    const vit = l > 0.12 ? VITESSE * l : 0;
+    if (vit) { bouger(dx, dz, dt); const a = Math.atan2(dx, dz); let d = a - moi.a; d = Math.atan2(Math.sin(d), Math.cos(d)); moi.a += d * Math.min(1, dt * 14); }
+    monSam.g.position.set(moi.x, moi.lieu === 'lobby' ? 0.15 : 0, moi.z); monSam.g.rotation.y = moi.a; animer(monSam, vit, dt);
+    if (rougir > 0) { rougir -= dt; monSam.corps.material.emissive.set(rougir > 0 ? '#ff2020' : '#000000'); }
     if (t - envoiT > 45) { envoiT = t; envoyer(); }
     placerEtiquette(monSam.div, moi.x, moi.z, moi.pv);
     for (const [id, o] of autres) {
       const e = partie.etatLisse(id);
-      if (!e || typeof e.x !== 'number' || typeof e.z !== 'number' || e.l !== moi.lieu) { o.sam.g.visible = false; o.div.style.display = 'none'; o.px = null; continue; }
+      if (!e || typeof e.x !== 'number' || typeof e.z !== 'number' || e.l !== moi.lieu) { if (o.sam) o.sam.g.visible = false; o.div.style.display = 'none'; o.px = null; continue; }
+      const pe = PERSOS.some(p => p.id === e.pe) ? e.pe : 'ronin', sk = SKINS.some(s => s.id === e.sk) ? e.sk : 'base';
+      if (!o.sam || o.pe !== pe || o.sk !== sk) { if (o.sam) scene.remove(o.sam.g); o.sam = construire(pe, sk); o.pe = pe; o.sk = sk; scene.add(o.sam.g); } // il a changé de personnage
       const x = clamp(e.x, -MONDE.l, MONDE.l), z = clamp(e.z, -MONDE.h, LOBBY.z + LOBBY.h);
       const v = o.px == null ? 0 : Math.hypot(x - o.px, z - o.pz) / Math.max(dt, 0.001);
-      o.px = x; o.pz = z; o.sam.g.visible = true; o.sam.g.position.set(x, 0, z); o.sam.g.rotation.y = +e.a || 0;
+      o.px = x; o.pz = z; o.sam.g.visible = true; o.sam.g.position.set(x, e.l === 'lobby' ? 0.15 : 0, z); o.sam.g.rotation.y = +e.a || 0;
       animer(o.sam, Math.min(v, VITESSE), dt); placerEtiquette(o.div, x, z, +e.pv || 0);
     }
-    if (!partie.estHote() && t - tSuivre > 400) { tSuivre = t; const h = partie.joueurs().find(j => j.estHote); const e = h && partie.etatLisse(h.id); if (e && (e.ph === 'lobby' || e.ph === 'arene') && e.ph !== moi.lieu) aller(e.ph); } // on suit l'hôte (si on a raté son message)
-    camX += (moi.x - camX) * Math.min(1, dt * 6); camZ += (moi.z - camZ) * Math.min(1, dt * 6);
-    if (t - tPing > 500) { tPing = t; majJoueurs(partie.joueurs()); $('ping').textContent = partie.estHote() ? 'hôte' : (partie.ping == null ? '…' : partie.ping + ' ms'); }
-  } else { camX = Math.sin(t / 6000) * 10; camZ = 4 + Math.cos(t / 6000) * 6; } // le menu : la caméra se promène
-  const recul = camera.aspect < 1 ? 1.45 : 1.15; // sur un téléphone en hauteur, on voit de plus loin
-  camera.position.set(camX, 19 * recul, camZ + 13 * recul); camera.lookAt(camX, 0, camZ);
-  soleil.position.set(camX - 14, 28, camZ + 10); soleil.target.position.set(camX, 0, camZ);
+    if (!partie.estHote() && t - tSuivre > 400) { tSuivre = t; const h = partie.joueurs().find(j => j.estHote); const e = h && partie.etatLisse(h.id); if (e && (e.ph === 'lobby' || e.ph === 'arene') && e.ph !== moi.lieu) aller(e.ph); } // on suit l'hôte
+    if (t - tLente > 500) { tLente = t; majJoueurs(partie.joueurs()); $('ping').textContent = partie.estHote() ? 'hôte' : (partie.ping == null ? '…' : partie.ping + ' ms'); }
+    majCamera(dt);
+    soleil.position.set(moi.x - 14, 28, moi.z + 10); soleil.target.position.set(moi.x, 0, moi.z);
+  } else {
+    // l'accueil : la caméra regarde ton personnage sur l'estrade, il tourne doucement
+    if (vitrine) { vitrine.g.rotation.y = Math.sin(horloge * 0.5) * 0.5; animer(vitrine, 0, dt); }
+    const large = camera.aspect < 1;
+    camera.position.set(VITRINE.x + (large ? 0 : -1.2), large ? 2.6 : 2.4, VITRINE.z + (large ? 9.5 : 6.5)); camera.lookAt(VITRINE.x + (large ? 0 : -1.2), large ? 1.7 : 1.5, VITRINE.z);
+    soleil.position.set(VITRINE.x - 10, 20, VITRINE.z + 10); soleil.target.position.set(VITRINE.x, 0, VITRINE.z);
+  }
   renderer.render(scene, camera);
 }
-requestAnimationFrame(boucle);
+ambiance('nuit'); majVitrine(); majProfil(); requestAnimationFrame(boucle);
