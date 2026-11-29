@@ -445,7 +445,7 @@ $('b-reglages').onclick = ouvrirReglages; $('b-reglages2').onclick = ouvrirRegla
 // ----- les nouveautés -----
 const NOUVEAUTES = [
   { titre: 'Nouveau style et touches réglables', date: '29 novembre', points: ['Une interface toute neuve : boutons en relief, fenêtres en laque et or, icônes peintes', 'Les vraies armes 3D : le katana du Ronin et le kanabō clouté de l’Oni', 'Tourne la caméra avec les flèches du clavier (plus besoin de la souris)', 'Change toutes tes touches dans ⚙️ Réglages → Les touches', 'La musique est retirée, en attendant de vraies musiques', 'Un filtre « jeu d’horreur » : grain de film, bords sombres, couleurs ternies, l’image qui tremble quand on est touché (se coupe dans ⚙️)'] },
-  { titre: 'Le vrai combat', date: '29 novembre', points: ['Les boutons d’attaque à l’écran : la souris sert à cliquer dessus (plus à tourner la caméra)', 'Le Ronin enchaîne 3 coups : coup, revers, puis un estoc qui avance et fait mal', 'L’esquive 💨 : une ruée rapide, invincible un instant', 'L’Oni a 7 attaques : massue ×3, charge, rugissement, bond sur le plus proche, onde de choc, et en phase 2 : pluie de rochers et rayon de feu', 'Une zone rouge se remplit au sol avant chaque coup de l’Oni : c’est le moment d’esquiver', 'PHASE 2 : à la moitié de sa vie, l’Oni entre en rage (plus grand, plus rapide, plus fort)', 'Relève tes amis à terre : reste près d’eux 4 s (cercle vert), mais attention, pendant ce temps tu prends 2× plus de dégâts'] },
+  { titre: 'Le vrai combat', date: '29 novembre', points: ['Les boutons d’attaque à l’écran : la souris sert à cliquer dessus (plus à tourner la caméra)', 'Le Ronin enchaîne 3 coups : coup, revers, puis un estoc qui avance et fait mal', 'L’esquive 💨 : une ruée rapide, invincible un instant', 'L’Oni a 7 attaques : massue ×3, charge, rugissement, bond sur le plus proche, onde de choc, et en phase 2 : pluie de rochers et rayon de feu', 'Une zone rouge se remplit au sol avant chaque coup de l’Oni : c’est le moment d’esquiver', 'PHASE 2 : à la moitié de sa vie, l’Oni entre en rage (plus grand, plus rapide, plus fort)', 'Relève tes amis à terre : reste près d’eux 4 s (cercle vert), mais attention, pendant ce temps tu prends 2× plus de dégâts', 'L’Oni est entouré de magie noire : fumée, braises, cercle de runes, et des éclats sombres à chaque coup (tout devient rouge sang en phase 2)'] },
   { titre: 'Un accueil vivant', date: '29 novembre', points: ['Ton profil complet (touche ton nom) avec tes stats et tes succès 🏅', 'Les 🧧 Omamori : des récompenses qu’on ouvre dès qu’on les gagne (on ne les achète jamais)', 'Les quêtes de la semaine et le défi du week-end', 'Le ciel de l’accueil suit l’heure réelle', 'Ton samouraï fête tes victoires', 'Gagner donne de l’honneur ; les yens et les Omamori viennent des quêtes, de la connexion, des rangs et des succès'] },
   { titre: 'Le vrai combat contre l’Oni', date: '29 novembre', points: ['Un joueur devient l’Oni géant (👹 « Je veux être l’Oni » dans le lobby), les autres l’affrontent pendant 3 minutes', 'Le samouraï de base, son attaque, son super et son arbre de stats', 'Les rangs (Ashigaru → Shōgun), la série de victoires 🔥, la récompense de connexion et les quêtes du jour', 'Les yens (¥) : à dépenser dans l’arbre de stats', 'L’histoire de la Lune Rouge', 'Les samouraïs ne peuvent pas se blesser entre eux'] },
   { titre: 'Sous pression', date: '29 novembre', points: ['Dans l’arène : bords sombres qui battent, cendres rouges qui montent, brume au sol', 'Des éclairs dans les nuages, et le tonnerre qui fait trembler la caméra', 'Quand tu as peu de vie : ton cœur bat et les couleurs s’éteignent', 'Quand on te touche : l’écran rougit et tremble'] },
@@ -824,7 +824,83 @@ function lancerProjectile(sorte, x, z, a, vitesse, portee, degats, de, estAMoi) 
   m.position.set(x, 1.2, z); m.rotation.y = a; scene.add(m);
   PROJ.push({ m, sorte, x, z, dx: Math.sin(a), dz: Math.cos(a), vitesse, reste: portee, degats, de, estAMoi, fini: false });
 }
+// ---------- LA MAGIE NOIRE (des particules faites par le code : fumée sombre + braises qui brillent) ----------
+function creerParticules(nb, additif) {
+  const g = new THREE.BufferGeometry(), P = new Float32Array(nb * 3), Co = new Float32Array(nb * 3), T = new Float32Array(nb), A = new Float32Array(nb);
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('couleur', new THREE.BufferAttribute(Co, 3)); g.setAttribute('taille', new THREE.BufferAttribute(T, 1)); g.setAttribute('alpha', new THREE.BufferAttribute(A, 1));
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: 'attribute vec3 couleur; attribute float taille, alpha; varying vec3 vC; varying float vA; void main(){ vC = couleur; vA = alpha; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = taille * 300.0 / max(0.1, -mv.z); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'varying vec3 vC; varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.05, d) * vA; if (a < 0.01) discard; gl_FragColor = vec4(vC, a); }',
+    transparent: true, depthWrite: false, blending: additif ? THREE.AdditiveBlending : THREE.NormalBlending,
+  });
+  const pts = new THREE.Points(g, mat); pts.frustumCulled = false; scene.add(pts);
+  const S = { pts, g, P, Co, T, A, nb, vie: new Float32Array(nb), vieMax: new Float32Array(nb), v: new Float32Array(nb * 3), t0: new Float32Array(nb), t1: new Float32Array(nb), i: 0 };
+  return S;
+}
+const FUMEE = creerParticules(420, false), BRAISES = creerParticules(320, true);
+const cTmp = new THREE.Color();
+// une particule : position, vitesse, durée, taille de départ → d'arrivée, couleur
+function emettre(S, x, y, z, vx, vy, vz, vie, t0, t1, couleur) {
+  const i = S.i; S.i = (S.i + 1) % S.nb;
+  S.P[i * 3] = x; S.P[i * 3 + 1] = y; S.P[i * 3 + 2] = z; S.v[i * 3] = vx; S.v[i * 3 + 1] = vy; S.v[i * 3 + 2] = vz;
+  S.vie[i] = S.vieMax[i] = vie; S.t0[i] = t0; S.t1[i] = t1; cTmp.set(couleur); S.Co[i * 3] = cTmp.r; S.Co[i * 3 + 1] = cTmp.g; S.Co[i * 3 + 2] = cTmp.b;
+}
+function majParticules(S, dt, alphaMax) {
+  for (let i = 0; i < S.nb; i++) {
+    if (S.vie[i] <= 0) { S.A[i] = 0; continue; }
+    S.vie[i] -= dt; const k = 1 - S.vie[i] / S.vieMax[i];
+    S.P[i * 3] += S.v[i * 3] * dt; S.P[i * 3 + 1] += S.v[i * 3 + 1] * dt; S.P[i * 3 + 2] += S.v[i * 3 + 2] * dt;
+    S.v[i * 3] *= 1 - dt * 0.8; S.v[i * 3 + 2] *= 1 - dt * 0.8;
+    S.T[i] = S.t0[i] + (S.t1[i] - S.t0[i]) * k; S.A[i] = alphaMax * Math.min(1, k * 5) * (1 - k);
+  }
+  for (const n of ['position', 'couleur', 'taille', 'alpha']) S.g.attributes[n].needsUpdate = true;
+}
+const NOIR = ['#3a0f5a', '#4a1470', '#2a0a40', '#5a1a7a'], VIOLET = ['#9b3cff', '#c45cff', '#ff3a6a', '#7a2bff'];
+const NOIR2 = ['#5a0a0a', '#7a1010', '#3a0606', '#6a1a0a'], ROUGE = ['#ff3a1a', '#ff7a2a', '#ffcc4a', '#c0102a']; // phase 2
+const au = l => l[Math.floor(Math.random() * l.length)];
+// une explosion de magie noire (les coups de l'Oni)
+function eclatNoir(x, y, z, nb, force) {
+  const p2 = C.p2; force = force || 1;
+  for (let k = 0; k < nb; k++) { const a = Math.random() * Math.PI * 2, v = (1.5 + Math.random() * 3.5) * force;
+    emettre(FUMEE, x + Math.sin(a) * 0.4, y + Math.random() * 0.5, z + Math.cos(a) * 0.4, Math.sin(a) * v, 0.8 + Math.random() * 2, Math.cos(a) * v, 0.9 + Math.random() * 0.7, 0.8, 2.6, au(p2 ? NOIR2 : NOIR));
+    if (k % 2 === 0) emettre(BRAISES, x, y + 0.3, z, Math.sin(a) * v * 1.3, 2 + Math.random() * 4, Math.cos(a) * v * 1.3, 0.5 + Math.random() * 0.6, 0.35, 0.05, au(p2 ? ROUGE : VIOLET)); }
+}
+// le cercle de runes sous l'Oni (dessiné par le code)
+let texRunes = null;
+function runesOni() {
+  if (!texRunes) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d');
+    g.translate(128, 128); g.strokeStyle = '#ffffff'; g.fillStyle = '#ffffff'; g.lineWidth = 5;
+    g.beginPath(); g.arc(0, 0, 120, 0, Math.PI * 2); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 100, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(0, 0, 58, 0, Math.PI * 2); g.stroke();
+    g.font = 'bold 22px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const signes = '鬼呪闇怨魔死影炎';
+    for (let k = 0; k < 8; k++) { g.save(); g.rotate(k / 8 * Math.PI * 2); g.fillText(signes[k], 0, -110); g.restore(); }
+    g.lineWidth = 2; g.beginPath(); for (let k = 0; k <= 5; k++) { const a = k * 4 / 5 * Math.PI * 2 - Math.PI / 2; g[k ? 'lineTo' : 'moveTo'](Math.cos(a) * 98, Math.sin(a) * 98); } g.stroke(); // une étoile
+    texRunes = new THREE.CanvasTexture(cv);
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: texRunes, color: '#9b3cff', transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.07; return m;
+}
+let tAura = 0;
+function majMagie(dt) {
+  // autour de l'Oni (le mien ou celui d'un autre), seulement dans l'arène
+  const sb = C.enCours ? (C.role === 'boss' ? monSam : autres.get(C.boss)?.sam) : null;
+  if (sb && sb.g.visible) {
+    if (!sb.runes) { sb.runes = runesOni(); sb.g.add(sb.runes); }
+    const echelle = 6.5 / (sb.g.scale.x || 1); sb.runes.scale.setScalar(echelle);
+    sb.runes.rotation.z += dt * 0.35; sb.runes.material.color.set(C.p2 ? '#ff2a1a' : '#9b3cff'); sb.runes.material.opacity = 0.75 + Math.sin(horloge * 3) * 0.2;
+    const x = sb.g.position.x, y0 = sb.g.position.y, z = sb.g.position.z, rythme = C.p2 ? 1.7 : 1;
+    tAura += dt * 34 * rythme;
+    while (tAura >= 1) { tAura -= 1; // la fumée qui monte de son corps, et quelques braises
+      const a = Math.random() * Math.PI * 2, rr = 0.8 + Math.random() * 1.6, y = y0 + 0.3 + Math.random() * 4.5;
+      emettre(FUMEE, x + Math.sin(a) * rr, y, z + Math.cos(a) * rr, Math.cos(a) * 0.6, 0.6 + Math.random() * 0.9, -Math.sin(a) * 0.6, 1.8 + Math.random() * 1.2, 0.9, 3.2, au(C.p2 ? NOIR2 : NOIR));
+      if (Math.random() < 0.8) emettre(BRAISES, x + Math.sin(a) * rr * 0.8, y0 + 0.2 + Math.random() * 3, z + Math.cos(a) * rr * 0.8, Math.cos(a) * 0.9, 1.2 + Math.random() * 1.8, -Math.sin(a) * 0.9, 1.2 + Math.random() * 0.8, 0.42, 0.06, au(C.p2 ? ROUGE : VIOLET));
+    }
+    if (sb.charge) eclatNoir(x, y0 + 0.5, z, 2, 0.4); // il laisse une traînée noire en chargeant
+  }
+  majParticules(FUMEE, dt, 0.75); majParticules(BRAISES, dt, 1);
+}
 function majEffets(dt) {
+  majMagie(dt);
   for (let i = FX.length - 1; i >= 0; i--) {
     const f = FX[i]; f.t -= dt; const k = 1 - f.t / f.vie;
     if (f.m) { f.m.material.opacity = 0.85 * (1 - k); if (f.r) f.m.scale.setScalar(0.2 + k * f.r); }
@@ -1029,7 +1105,7 @@ function jouerAttaque(d, de, estAMoi) {
 function toucheBoss(degats, pos) {
   C.degats += degats; C.touches++;
   const K = KITS[moi.pe]; if (K) C.sup = Math.min(1, C.sup + degats / K.jauge * (C.defi === 'esprit' ? 2 : 1));
-  fxChiffre(pos.x, 6.5, pos.z, '-' + degats, '#ffd36a');
+  fxChiffre(pos.x, 6.5, pos.z, '-' + degats, '#ffd36a'); eclatNoir(pos.x, 3 + Math.random() * 2, pos.z, 5, 0.5);
 }
 
 // ---------- les attaques de l'Oni ----------
@@ -1074,7 +1150,7 @@ function jouerAttaqueOni(d, estAMoi) {
   const fort = (d.p2 ? 1.2 : 1) * (C.seul ? 0.85 : 1); // en phase 2 il frappe plus fort ; contre un seul samouraï, un peu moins
   const moiCible = () => C.role === 'combattant' && !moi.ko;
   const toucher = (f, degats, recul) => { if (moiCible() && dansForme(f, moi.x, moi.z)) recevoirDegats(Math.round(degats * fort), C.boss, f.x, f.z, recul); };
-  const choc = (fx, fz, r, s) => { fxAnneau(fx, fz, r, '#ff5a3a', 0.45); PRESS.secousse = Math.max(PRESS.secousse, estAMoi ? s * 0.6 : s); };
+  const choc = (fx, fz, r, s) => { fxAnneau(fx, fz, r, '#ff5a3a', 0.45); eclatNoir(fx, 0.2, fz, Math.round(10 + r * 5), 0.6 + r * 0.15); PRESS.secousse = Math.max(PRESS.secousse, estAMoi ? s * 0.6 : s); };
   if (d.k === 'massue') {
     const M = ONI_ATT.massue, n = [1, 2, 3].includes(+d.n) ? +d.n : 1; if (sam) { sam.coup = 1; sam.coupN = n; }
     if (n < 3) { const f = { forme: 'arc', x, z, a: a + (n === 2 ? 0.2 : -0.2), r: M.portee, angle: M.angle }; alerte(f, M.delai, () => { fxArc(x, z, f.a, M.portee, M.angle, '#ff8a6a'); choc(x + Math.sin(a) * 3, z + Math.cos(a) * 3, 2.5, 0.35); toucher(f, M.degats, 2.5); }); }
@@ -1089,14 +1165,14 @@ function jouerAttaqueOni(d, estAMoi) {
     });
   } else if (d.k === 'rugir') {
     const G = ONI_ATT.rugir, f = { forme: 'cercle', x, z, r: G.rayon }; if (sam) geste(sam);
-    alerte(f, G.prepa, () => { fxAnneau(x, z, G.rayon, '#ff2a2a', 0.7, 0.3); fxAnneau(x, z, G.rayon * 0.7, '#ffb0a0', 0.5, 2.5); PRESS.secousse = Math.max(PRESS.secousse, 0.7); toucher(f, G.degats, G.recul); });
+    alerte(f, G.prepa, () => { eclatNoir(x, 1, z, 40, 2.2); fxAnneau(x, z, G.rayon, '#ff2a2a', 0.7, 0.3); fxAnneau(x, z, G.rayon * 0.7, '#ffb0a0', 0.5, 2.5); PRESS.secousse = Math.max(PRESS.secousse, 0.7); toucher(f, G.degats, G.recul); });
   } else if (d.k === 'bond') {
     const B = ONI_ATT.bond, tx = +d.tx, tz = +d.tz; if (!isFinite(tx) || !isFinite(tz)) return;
     const f = { forme: 'cercle', x: tx, z: tz, r: B.rayon }; if (sam) geste(sam);
     alerte(f, B.duree, () => { choc(tx, tz, B.rayon + 1.5, 0.9); fxAnneau(tx, tz, B.rayon * 0.6, '#ffb070', 0.5, 0.5); toucher(f, B.degats, B.recul); });
   } else if (d.k === 'onde') {
     const O = ONI_ATT.onde; if (sam) { sam.coup = 1; sam.coupN = 3; }
-    for (let i = 0; i < O.nb; i++) { const f = { forme: 'anneau', x, z, r1: 1.5 + i * 3.2, r2: 4.3 + i * 3.2 }; alerte(f, 0.6 + i * 0.45, () => { fxAnneau(x, z, f.r2, '#ff7a4a', 0.4, 0.3); PRESS.secousse = Math.max(PRESS.secousse, 0.35); toucher(f, O.degats, O.recul); }); }
+    for (let i = 0; i < O.nb; i++) { const f = { forme: 'anneau', x, z, r1: 1.5 + i * 3.2, r2: 4.3 + i * 3.2 }; alerte(f, 0.6 + i * 0.45, () => { for (let q = 0; q < 10; q++) { const an = q / 10 * Math.PI * 2; eclatNoir(x + Math.sin(an) * f.r2 * 0.9, 0.2, z + Math.cos(an) * f.r2 * 0.9, 2, 0.5); } fxAnneau(x, z, f.r2, '#ff7a4a', 0.4, 0.3); PRESS.secousse = Math.max(PRESS.secousse, 0.35); toucher(f, O.degats, O.recul); }); }
   } else if (d.k === 'pluie') {
     const P = ONI_ATT.pluie; if (!Array.isArray(d.pts)) return; if (sam) geste(sam);
     for (const p of d.pts.slice(0, 12)) { const px = +p[0], pz = +p[1]; if (!isFinite(px) || !isFinite(pz)) continue; const f = { forme: 'cercle', x: px, z: pz, r: P.rayon }; alerte(f, P.duree + Math.random() * 0.3, () => { choc(px, pz, P.rayon + 0.8, 0.3); toucher(f, P.degats, 1.5); }, { rocher: true }); }
@@ -1105,6 +1181,7 @@ function jouerAttaqueOni(d, estAMoi) {
     alerte(f, Y.prepa, () => {
       const g = new THREE.Mesh(new THREE.BoxGeometry(Y.largeur * 0.7, 1.4, Y.longueur), mFx('#ff6a2a')); g.geometry.translate(0, 0, Y.longueur / 2);
       g.position.set(x, 1.4, z); g.rotation.y = a; scene.add(g); FX.push({ m: g, vie: Y.duree, t: Y.duree }); PRESS.secousse = Math.max(PRESS.secousse, 0.6);
+      for (let q = 0; q < 12; q++) { const dq = q / 12 * Y.longueur; eclatNoir(x + Math.sin(a) * dq, 1.2, z + Math.cos(a) * dq, 3, 0.5); } // le rayon crache de la magie noire tout du long
       const nb = Math.round(Y.duree / 0.3); for (let i = 0; i < nb; i++) planifier(i * 0.3, () => toucher(f, Y.degats, 0.8));
     });
   }
@@ -1112,13 +1189,14 @@ function jouerAttaqueOni(d, estAMoi) {
 // LA PHASE 2 : à la moitié de sa vie, l'Oni entre en rage (plus grand, rougeoyant, plus rapide, 2 nouvelles attaques)
 function enRage(sam) {
   if (!sam || sam.rage) return; sam.rage = true;
-  sam.g.traverse(o => { if (o.isMesh && o.material && o.material.emissive) { o.material = o.material.clone(); o.material.emissive.set('#6a0800'); } });
+  sam.g.traverse(o => { if (o.isMesh && o.material && o.material.emissive) { o.material = o.material.clone(); o.material.emissive.set('#3a0400'); } });
   sam.c.scale.multiplyScalar(1.15);
   const aura = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.7, 40), mAlerte('#ff3010', 0.45)); aura.rotation.x = -Math.PI / 2; aura.position.y = 0.08; sam.g.add(aura); sam.aura = aura;
 }
 function passerPhase2() {
   if (C.p2 || !C.enCours) return; C.p2 = true;
   PRESS.secousse = 1; PRESS.prochainEclair = horloge + 0.2;
+  { const b = positionBoss(); if (b) { eclatNoir(b.x, 2, b.z, 90, 3); eclatNoir(b.x, 5, b.z, 40, 2); } }
   if (scene.fog) scene.fog.color.lerp(new THREE.Color('#3a0505'), 0.6);
   montrer(C.role === 'boss' ? '🔥 PHASE 2 !<br>Tu entres en rage : plus rapide, plus fort.<br><small>Nouvelles attaques : ☄️ Rochers (' + nomTouche(T.pluie) + ') et 🔥 Rayon (' + nomTouche(T.rayon) + ')</small>' : '🔥 PHASE 2 !<br>L’Oni entre en rage !<br><small>Attention aux rochers qui tombent et à son rayon de feu</small>', 3200);
   construireBarre();
