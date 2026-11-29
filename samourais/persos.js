@@ -119,6 +119,9 @@ export function construireOni() {
 // au repos : il respire et regarde autour de lui ; en marchant : les jambes ; un coup : le bras ;
 // un GESTE : la petite animation propre à chaque personnage (à l'accueil, quand on le touche, dans le lobby…)
 export function geste(s) { if (s.geste <= 0) s.geste = 1; }
+// les EMOTES : les mêmes pour tous les samouraïs (même squelette)
+const DUREE_EMOTE = { salut: 1.4, tournoie: 1.1, joie: 1.6, defi: 1.4, meditation: 3 };
+export function emote(s, id) { if (!DUREE_EMOTE[id] || s.oni) return; s.emoteId = id; s.emoteT = 1; }
 const DUREE_GESTE = { ronin: 1.1, kunoichi: 0.9, sohei: 1.3, archere: 1.4, onmyoji: 1.6, oni: 1.2 };
 export function animer(s, vitesse, dt) {
   s.t += dt; s.pas += vitesse * dt * 2.4;
@@ -131,6 +134,17 @@ export function animer(s, vitesse, dt) {
   const c = s.c; c.position.set(0, 0, 0); c.rotation.set(0, 0, 0);
   if (s.ko) { c.rotation.x = -Math.PI / 2 * Math.min(1, s.ko); c.position.y = 0.3; return; } // à terre
   if (s.charge) { c.rotation.x = 0.35; s.pas += dt * 6; s.jambes[0].position.z = Math.sin(s.pas) * 0.3; s.jambes[1].position.z = -Math.sin(s.pas) * 0.3; s.bras.rotation.set(0.6, 0.3, 0); return; } // l'Oni fonce
+  if (s.emoteT > 0) {
+    s.emoteT = Math.max(0, s.emoteT - dt / DUREE_EMOTE[s.emoteId]);
+    const k = 1 - s.emoteT, bosse = Math.sin(k * Math.PI), id = s.emoteId;
+    if (id === 'salut') { c.rotation.x = 0.55 * bosse; s.haut.rotation.x = 0.3 * bosse; s.bras.rotation.set(0.2, 0.2, 0); }
+    else if (id === 'tournoie') { s.bras.rotation.set(-0.3, k * Math.PI * 6, 0); c.rotation.y = Math.sin(k * Math.PI * 2) * 0.2; }
+    else if (id === 'joie') { const saut = Math.abs(Math.sin(k * Math.PI * 3)); c.position.y = saut * 0.7; s.bras.rotation.set(-2.6 * bosse, 0.3, 0); s.haut.rotation.x = -0.25 * bosse; }
+    else if (id === 'defi') { s.bras.rotation.set(-1.9 * bosse, -0.3, 0); c.rotation.x = -0.12 * bosse; if (k > 0.7) c.position.y = -0.05; s.haut.rotation.x = -0.2 * bosse; }
+    else if (id === 'meditation') { const a = Math.min(1, k * 5, (1 - k) * 5); c.position.y = -0.35 * a + Math.sin(s.t * 2) * 0.03 * a; s.jambes[0].rotation.x = s.jambes[1].rotation.x = -1.3 * a; s.bras.rotation.set(0.9 * a, 0.9 * a, 0); s.haut.rotation.x = 0.15 * a; }
+    if (s.emoteT === 0) { s.haut.rotation.x = 0; s.jambes[0].rotation.x = s.jambes[1].rotation.x = 0; }
+    return;
+  }
   if (s.geste > 0) {
     s.geste = Math.max(0, s.geste - dt / (DUREE_GESTE[s.persoId] || 1.2));
     const k = 1 - s.geste, bosse = Math.sin(k * Math.PI);

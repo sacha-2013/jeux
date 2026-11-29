@@ -2,16 +2,19 @@
 // La caméra : la même que dans Post Aurum et The Last Torch (3e personne, derrière le héros).
 import * as THREE from 'three';
 import * as Multi from '../commun/multijoueur.js';
-import { PERSOS as TOUS_PERSOS, ACTIFS, SKINS, PRIX_PERSO, parId, skinParId, construire, construireOni, animer, geste } from './persos.js';
+import { PERSOS as TOUS_PERSOS, ACTIFS, SKINS, PRIX_PERSO, parId, skinParId, construire, construireOni, animer, geste, emote } from './persos.js';
+import * as Musique from './musique.js';
+const VERSION = '2026-11-29-accueil'; // (change à chaque mise à jour : les nouveautés s'ouvrent toutes seules)
 const PERSOS = TOUS_PERSOS.filter(p => ACTIFS.includes(p.id)); // (pour l'instant : le samouraï de base seulement)
 import { profil, sauver, debloquer } from './profil.js';
-import { RANGS, rangDe, rangSuivant, honneurDe, CADEAUX, connexionDuJour, reclamerConnexion, quetesDuJour, reclamerQuete, finDePartie, nbQuetesAReclamer, ARBRE, PRIX_NIVEAU, niveauArbre, ameliorer, bonusArbre } from './progression.js';
+import { RANGS, rangDe, rangSuivant, honneurDe, CADEAUX, OMAMORI_JOURS, connexionDuJour, reclamerConnexion, quetesDuJour, reclamerQuete, finDePartie, nbQuetesAReclamer, ARBRE, PRIX_NIVEAU, niveauArbre, ameliorer, bonusArbre,
+  quetesDeLaSemaine, reclamerSemaine, defiDuWeekEnd, SUCCES, stats, RARETES, CONTENU, texteGain, nbOmamori, secouer, ouvrirOmamori, utiliserParchemin, emotesPossedees } from './progression.js';
 if (!ACTIFS.includes(profil.perso)) { profil.perso = 'ronin'; sauver(); }
 const skinDe = () => 'base'; // (29/11) pas de skins pour l'instant
 
 const $ = id => document.getElementById(id);
 // les réglages (gardés dans le navigateur)
-const REGLAGES_BASE = { qualite: null, sensi: 1, inverser: false, vibrations: true, fps: false, noms: true };
+const REGLAGES_BASE = { qualite: null, sensi: 1, inverser: false, vibrations: true, fps: false, noms: true, musique: 0.5 };
 let R = { ...REGLAGES_BASE }; try { R = Object.assign(R, JSON.parse(localStorage.getItem('samourais_reglages') || '{}')); } catch (e) {}
 const sauverR = () => { try { localStorage.setItem('samourais_reglages', JSON.stringify(R)); } catch (e) {} };
 let TACTILE = matchMedia('(pointer:coarse)').matches;
@@ -46,32 +49,49 @@ Object.assign(soleil.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30
 scene.add(soleil, soleil.target);
 // l'ambiance change selon l'endroit : l'accueil et le lobby la nuit, l'arène comme avant
 const AMBIANCES = {
-  nuit: { fond: '#17111f', brume: [16, 60], ciel: ['#8f7cc0', '#1a1420', 0.55], soleil: ['#9fb0ff', 0.7] },
+  nuit: { fond: '#17111f', brume: [16, 60], ciel: ['#8f7cc0', '#1a1420', 0.55], soleil: ['#9fb0ff', 0.7], astre: '#e04a3a' },
+  aube: { fond: '#6a5068', brume: [18, 70], ciel: ['#ffd0c0', '#3a3040', 0.9], soleil: ['#ffc0a0', 1.0], astre: '#ffb0a0', texCiel: 'aube' },
+  jour: { fond: '#9aa8b8', brume: [22, 90], ciel: ['#f0f4ff', '#4a5a40', 1.2], soleil: ['#fff4e0', 1.6], astre: null, texCiel: 'jour' },
+  couchant: { fond: '#5a3038', brume: [18, 70], ciel: ['#ffb080', '#2a1a20', 0.85], soleil: ['#ff9a50', 1.3], astre: '#ff7a30', texCiel: 'couchant' },
   arene: { fond: '#2b2a33', brume: [14, 58], ciel: ['#7a7690', '#1b1d18', 0.75], soleil: ['#9aa0b8', 0.45] }, // (29/11) sombre, ciel couvert, pas de soleil : une ambiance pesante
 };
+let ambianceActuelle = 'nuit';
 function ambiance(nom) {
   const A = AMBIANCES[nom];
   scene.background = new THREE.Color(A.fond); scene.fog = new THREE.Fog(A.fond, A.brume[0], A.brume[1]); // (le ciel nuageux est devant le fond)
   ciel.color.set(A.ciel[0]); ciel.groundColor.set(A.ciel[1]); ciel.intensity = A.ciel[2];
   soleil.color.set(A.soleil[0]); soleil.intensity = A.soleil[1];
-  for (const l of LUNE) l.visible = nom !== 'arene';
+  ciel3d.material.map = CIELS[A.texCiel || 'nuit']; ciel3d.material.needsUpdate = true;
+  for (const l of LUNE) { l.visible = nom !== 'arene' && !!A.astre; if (A.astre) l.material.color.set(A.astre); }
+  for (const L of LUCIOLES) L.pts.visible = nom === 'nuit' || nom === 'couchant';
+  ambianceActuelle = nom;
 }
 
 const mat = c => new THREE.MeshLambertMaterial({ color: c });
 // ----- le ciel : couvert de gros nuages sombres qui avancent lentement -----
-const ciel3d = (() => {
+function texCiel(degrade, nuage) { // un ciel peint : un dégradé et des nuages flous
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d');
-  const g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#0d0c12'); g.addColorStop(0.45, '#1f1d27'); g.addColorStop(0.62, '#34303c'); g.addColorStop(1, '#1a1820');
+  const g = x.createLinearGradient(0, 0, 0, 512); degrade.forEach(([p, col]) => g.addColorStop(p, col));
   x.fillStyle = g; x.fillRect(0, 0, 1024, 512);
-  for (let i = 0; i < 260; i++) { // les nuages : des taches floues grises
+  for (let i = 0; i < 260; i++) {
     const cx = Math.random() * 1024, cy = 60 + Math.random() * 250, r = 30 + Math.random() * 90, gr = x.createRadialGradient(cx, cy, 0, cx, cy, r);
-    const v = 40 + Math.floor(Math.random() * 30); gr.addColorStop(0, `rgba(${v},${v - 4},${v + 8},0.55)`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    const v = nuage[0] + Math.floor(Math.random() * 30); gr.addColorStop(0, `rgba(${v},${v - 4 + nuage[1]},${v + 8 + nuage[2]},${nuage[3]})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
     x.fillStyle = gr; x.fillRect(cx - r, cy - r, r * 2, r * 2); if (cx < r) { x.save(); x.translate(1024, 0); x.fillRect(cx - r, cy - r, r * 2, r * 2); x.restore(); }
   }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping;
-  const m = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 16), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false }));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; return t;
+}
+const CIELS = {
+  nuit: texCiel([[0, '#0d0c12'], [0.45, '#1f1d27'], [0.62, '#34303c'], [1, '#1a1820']], [40, 0, 0, 0.55]),
+  aube: texCiel([[0, '#2a2442'], [0.4, '#7a5a86'], [0.6, '#f0a890'], [1, '#3a2c38']], [150, -10, 10, 0.35]),
+  jour: texCiel([[0, '#4a6488'], [0.42, '#8aa2c0'], [0.62, '#d2dae2'], [1, '#6a7484']], [190, 0, 10, 0.5]),
+  couchant: texCiel([[0, '#221630'], [0.4, '#8a3a40'], [0.6, '#f08a40'], [1, '#2a1a20']], [110, -20, -30, 0.45]),
+};
+const ciel3d = (() => {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(180, 32, 16), new THREE.MeshBasicMaterial({ map: CIELS.nuit, side: THREE.BackSide, fog: false, depthWrite: false }));
   m.renderOrder = -1; scene.add(m); return m;
 })();
+// (29/11) le ciel de l'accueil suit l'heure réelle
+function heureAmbiance() { const h = new Date().getHours(); return h < 6 ? 'nuit' : h < 9 ? 'aube' : h < 17 ? 'jour' : h < 20 ? 'couchant' : 'nuit'; }
 const FLAMMES = []; // les lumières des lanternes (elles vacillent)
 function flamme(couleur, force, portee, x, y, z) { const l = new THREE.PointLight(couleur, force, portee, 1.6); l.position.set(x, y, z); l.userData.force = force; l.userData.p = Math.random() * 10; scene.add(l); FLAMMES.push(l); return l; }
 const OBST = [];        // les cercles qui bloquent dans l'arène : { x, z, r }
@@ -133,6 +153,17 @@ for (const [x, z] of [[-26, -16], [-27, 12], [27, 15], [10, -17]]) bambous(x, z)
 
 // ----- le petit lobby : la cour d'un dojo, le soir -----
 const LOBBY = { x: 0, z: 80, l: 18, h: 12 };
+const GONG = { m: null, t: 0 }, MANNEQUIN = { g: null, t: 0, x: 0, z: 0 }, TABLEAU = { c: null, tex: null, cle: '' };
+function dessinerTableau(lignes) { // lignes : [{ rg, nom, sr, hote, oni }]
+  const cle = JSON.stringify(lignes); if (cle === TABLEAU.cle || !TABLEAU.c) return; TABLEAU.cle = cle;
+  const x = TABLEAU.c.getContext('2d'); x.fillStyle = '#efe3cf'; x.fillRect(0, 0, 512, 640);
+  x.fillStyle = '#7a1610'; x.font = '900 46px serif'; x.textAlign = 'center'; x.fillText('名誉 · HONNEUR', 256, 70);
+  x.fillStyle = '#2a2026'; x.fillRect(40, 92, 432, 4);
+  x.textAlign = 'left'; x.font = '700 32px system-ui, sans-serif';
+  lignes.slice(0, 10).forEach((l, i) => { x.fillStyle = '#2a2026'; x.fillText(`${l.rg} ${l.nom}${l.sr > 1 ? '  🔥' + l.sr : ''}`, 44, 150 + i * 48); });
+  if (!lignes.length) { x.fillStyle = '#6a6070'; x.fillText('…', 44, 150); }
+  TABLEAU.tex.needsUpdate = true;
+}
 const OBST_L = [];
 {
   plat(70, 60, '#2f3a2a', LOBBY.x, LOBBY.z, 0.005);
@@ -144,7 +175,7 @@ const OBST_L = [];
   const toitF = new THREE.Mesh(new THREE.BoxGeometry(LOBBY.l + 3, 0.4, 2.4), mNoir); toitF.position.set(0, 3.4, -LOBBY.h / 2 - 0.2); toitF.rotation.x = 0.35; g.add(toitF);
   for (const sx of [-1, 1]) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.2, LOBBY.h + 1), mur); c.position.set(sx * (LOBBY.l / 2 + 0.5), 0.6, 0); g.add(c); }
   for (let i = -3; i <= 3; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.2, 0.3), mRouge); p.position.set(i * 2.8, 1.6, -LOBBY.h / 2 - 0.25); g.add(p); }
-  const gong = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.15, 20), new THREE.MeshLambertMaterial({ color: '#c99a2e', emissive: '#4a3208', emissiveIntensity: .5 })); gong.rotation.x = Math.PI / 2; gong.position.set(0, 2.2, -LOBBY.h / 2 + 0.6); g.add(gong);
+  const gong = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.15, 20), new THREE.MeshLambertMaterial({ color: '#c99a2e', emissive: '#4a3208', emissiveIntensity: .5 })); gong.rotation.x = Math.PI / 2; gong.position.set(0, 2.2, -LOBBY.h / 2 + 0.6); g.add(gong); GONG.m = gong;
   for (const sx of [-1.4, 1.4]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3.4, 0.2), mNoir); p.position.set(sx, 1.7, -LOBBY.h / 2 + 0.6); g.add(p); }
   const barre = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.2, 0.2), mNoir); barre.position.set(0, 3.4, -LOBBY.h / 2 + 0.6); g.add(barre);
   OBST_L.push({ x: LOBBY.x, z: LOBBY.z - LOBBY.h / 2 + 0.6, r: 1.3 });
@@ -153,6 +184,18 @@ const OBST_L = [];
     flamme('#ffb050', 18, 9, LOBBY.x + x, 1.8, LOBBY.z + z);
   }
   cerisier(LOBBY.x - 5.5, LOBBY.z + 1, OBST_L);
+  // le mannequin d'entraînement en paille : on tape dessus pour tester ses coups
+  { const m = new THREE.Group(), paille = mat('#c9a35a'), bois = mat('#6b4630');
+    const poteau = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.9, 6), bois); poteau.position.y = 0.95; m.add(poteau);
+    const corps = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.4, 1.0, 8), paille); corps.position.y = 1.3; m.add(corps);
+    const tete = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), paille); tete.position.y = 2.05; m.add(tete);
+    const bras = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.4, 6), bois); bras.rotation.z = Math.PI / 2; bras.position.y = 1.55; m.add(bras);
+    for (const y of [1.05, 1.55]) { const c = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.03, 4, 16), mat('#7a2a20')); c.rotation.x = Math.PI / 2; c.position.y = y; m.add(c); }
+    MANNEQUIN.x = LOBBY.x + 5; MANNEQUIN.z = LOBBY.z - 1.5; m.position.set(MANNEQUIN.x, 0.15, MANNEQUIN.z); ombre(m); scene.add(m); MANNEQUIN.g = m; OBST_L.push({ x: MANNEQUIN.x, z: MANNEQUIN.z, r: 0.45 }); }
+  // le tableau d'honneur, au mur du dojo
+  { const c = document.createElement('canvas'); c.width = 512; c.height = 640; TABLEAU.c = c; TABLEAU.tex = new THREE.CanvasTexture(c); TABLEAU.tex.colorSpace = THREE.SRGBColorSpace;
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3), new THREE.MeshBasicMaterial({ map: TABLEAU.tex })); p.position.set(LOBBY.x - 6.2, 1.9, LOBBY.z - LOBBY.h / 2 - 0.28); scene.add(p);
+    const cadre = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.2, 0.1), mNoir); cadre.position.set(LOBBY.x - 6.2, 1.9, LOBBY.z - LOBBY.h / 2 - 0.34); scene.add(cadre); }
   torii(LOBBY.x, LOBBY.z + LOBBY.h / 2 + 3, []);
   ombre(g);
 }
@@ -256,6 +299,23 @@ function majVitrine() {
   $('accueil-perso').textContent = P.nom.toUpperCase(); $('accueil-role').textContent = P.role;
 }
 let prochainGeste = 4;
+// ----- la célébration : ton samouraï fête ta victoire ou ton nouveau rang en revenant à l'accueil -----
+let aFeter = null; const CONFETTIS = [];
+function feter() {
+  if (!vitrine || partie) return;
+  emote(vitrine, 'joie'); prochainGeste = horloge + 6;
+  montrer(aFeter === 'rang' ? '🎉 Nouveau rang : ' + rangDe(honneurDe(profil.perso)).icone + ' ' + rangDe(honneurDe(profil.perso)).nom + ' !' : '🎉 Bravo pour ta victoire !', 2200);
+  const geo = new THREE.PlaneGeometry(0.12, 0.08);
+  for (let i = 0; i < 70; i++) {
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: ['#f2c45a', '#ffffff', '#e0402a', '#ffb7d0'][i % 4], side: THREE.DoubleSide }));
+    m.position.set(VITRINE.x, 2.5, VITRINE.z); scene.add(m);
+    CONFETTIS.push({ m, vx: (Math.random() - .5) * 6, vy: 3 + Math.random() * 4, vz: (Math.random() - .5) * 4 + 1, t: 2.5 });
+  }
+  aFeter = null;
+}
+function majConfettis(dt) {
+  for (let i = CONFETTIS.length - 1; i >= 0; i--) { const c = CONFETTIS[i]; c.t -= dt; c.vy -= 6 * dt; c.m.position.x += c.vx * dt; c.m.position.y += c.vy * dt; c.m.position.z += c.vz * dt; c.m.rotation.x += dt * 8; c.m.rotation.y += dt * 5; if (c.t <= 0 || c.m.position.y < 0) { scene.remove(c.m); c.m.material.dispose(); CONFETTIS.splice(i, 1); } }
+}
 const rayAccueil = new THREE.Raycaster(), v2 = new THREE.Vector2();
 $('scene').addEventListener('pointerdown', e => { // toucher ton personnage à l'accueil : il fait son geste
   if (partie || !vitrine) return;
@@ -265,6 +325,7 @@ $('scene').addEventListener('pointerdown', e => { // toucher ton personnage à l
 function majProfil() {
   $('pieces').textContent = profil.pieces; $('gemmes').textContent = profil.gemmes;
   const rg = rangDe(honneurDe(profil.perso)); $('profil-rang').textContent = rg.icone + ' ' + rg.nom + (profil.serie > 1 ? ' · 🔥 ' + profil.serie : '');
+  $('nb-omamori').textContent = nbOmamori(); $('b-omamori').classList.toggle('brille', nbOmamori() > 0);
   const nq = nbQuetesAReclamer() + (connexionDuJour() ? 1 : 0); $('pastille-quetes').textContent = nq; $('pastille-quetes').classList.toggle('cache', !nq);
   $('profil-nom').textContent = profil.nom || 'Samouraï'; $('avatar').textContent = (profil.nom || 'S')[0].toUpperCase();
   $('avatar').style.background = parId(profil.perso).couleur;
@@ -286,27 +347,47 @@ function dessinerQuetes() {
     b.onclick = () => { const g = reclamerQuete(q.id); if (g) montrer('+' + g + ' ¥ !', 1400); majProfil(); dessinerQuetes(); };
     d.appendChild(b); z.appendChild(d);
   }
+  const zs = $('liste-semaine'); zs.textContent = '';
+  for (const q of quetesDeLaSemaine()) {
+    const finie = q.fait >= q.but, d = el('div', 'quete' + (q.reclamee ? ' reclamee' : finie ? ' finie' : ''));
+    d.append(el('b', null, q.texte), el('small', null, Math.min(q.fait, q.but) + ' / ' + q.but + ' · ' + q.prime + ' ¥ + 🧧'));
+    const i = el('i'), s2 = el('s'); s2.style.width = Math.min(100, q.fait / q.but * 100) + '%'; i.appendChild(s2); d.appendChild(i);
+    const b = el('button', 'btn' + (finie && !q.reclamee ? '' : ' second'), q.reclamee ? '✔' : finie ? 'Réclamer' : '…'); b.disabled = !finie || q.reclamee;
+    b.onclick = () => { const m = reclamerSemaine(q.id); if (m) { montrer('+' + m.prime + ' ¥ et un 🧧 Omamori !', 1600); proposerOmamori(); } majProfil(); dessinerQuetes(); };
+    d.appendChild(b); zs.appendChild(d);
+  }
+  const D = defiDuWeekEnd(), zd = $('defi-we'); zd.textContent = '';
+  if (D) { const d = el('div', 'defi'); d.append(el('b', null, D.icone + ' Défi du week-end : ' + D.nom), el('p', null, D.texte), el('small', null, profil.defiGagne === D.cle ? '✔ Tu as déjà gagné ton 🧧 Omamori ce week-end' : 'Gagne une partie pendant le défi : +1 🧧 Omamori')); d.querySelector('p').style.margin = '4px 0'; zd.appendChild(d); }
+  else zd.appendChild(el('p', 'note', '🗓 Le samedi et le dimanche : un défi spécial qui change les règles (et un 🧧 Omamori à gagner).'));
   const cal = $('calendrier'); cal.textContent = '';
   const aRecl = connexionDuJour(), fait = profil.connexion ? profil.connexion.jour : 0;
   for (let j = 1; j <= 7; j++) {
     const prochain = aRecl || 0, d = el('div', j === prochain ? 'aujourdhui' : (!aRecl && j <= fait) || (aRecl && j < aRecl) ? 'pris' : '');
-    d.append(el('b', null, 'J' + j), document.createTextNode(CADEAUX[j - 1] + (j === 7 ? ' + 💎5' : ''))); cal.appendChild(d);
+    d.append(el('b', null, 'J' + j), document.createTextNode(CADEAUX[j - 1] + ' ¥' + (OMAMORI_JOURS.includes(j) ? ' 🧧' : '') + (j === 7 ? ' 💎5' : ''))); cal.appendChild(d);
   }
   $('b-connexion').disabled = !aRecl; $('b-connexion').textContent = aRecl ? 'Réclamer ' + CADEAUX[aRecl - 1] + ' ¥ (jour ' + aRecl + ')' : '✔ Déjà réclamé aujourd’hui';
 }
-$('b-connexion').onclick = () => { const g = reclamerConnexion(); if (g) montrer('🎁 +' + g + ' ¥ !', 1600); majProfil(); dessinerQuetes(); };
+$('b-connexion').onclick = () => { const avant = nbOmamori(), g = reclamerConnexion(); if (g) montrer('🎁 +' + g + ' ¥ !', 1600); majProfil(); dessinerQuetes(); if (nbOmamori() > avant) proposerOmamori(); };
 $('b-quetes').onclick = () => { dessinerQuetes(); ouvrir('f-quetes'); };
-setTimeout(() => { if (connexionDuJour() && !location.hash) { dessinerQuetes(); ouvrir('f-quetes'); } }, 900); // en arrivant : la récompense du jour
+let connexionApres = false;
+setTimeout(() => {
+  if (location.hash) return;
+  if (profil.vuVersion !== VERSION) { profil.vuVersion = VERSION; sauver(); $('b-nouveautes').click(); connexionApres = !!connexionDuJour(); return; } // une mise à jour : les nouveautés d'abord
+  if (connexionDuJour()) { dessinerQuetes(); ouvrir('f-quetes'); } // en arrivant : la récompense du jour
+}, 900);
+new MutationObserver(() => { if (connexionApres && $('f-nouveautes').classList.contains('cache')) { connexionApres = false; dessinerQuetes(); ouvrir('f-quetes'); } }).observe($('f-nouveautes'), { attributes: true, attributeFilter: ['class'] });
 
 // ----- les réglages -----
 function dessinerReglages() {
   for (const b of $('r-qualite').children) b.setAttribute('aria-pressed', b.dataset.v === R.qualite);
   $('r-sensi').value = R.sensi; $('r-sensi-v').textContent = '×' + (+R.sensi).toFixed(1);
+  $('r-musique').value = R.musique; $('r-musique-v').textContent = Math.round(R.musique * 100) + ' %';
   $('r-inverser').checked = R.inverser; $('r-vibrations').checked = R.vibrations; $('r-fps').checked = R.fps; $('r-noms').checked = R.noms;
   $('fps').classList.toggle('cache', !R.fps);
 }
 for (const b of $('r-qualite').children) b.onclick = () => { R.qualite = b.dataset.v; sauverR(); appliquerQualite(); dessinerReglages(); };
 $('r-sensi').oninput = () => { R.sensi = +$('r-sensi').value; sauverR(); dessinerReglages(); };
+$('r-musique').oninput = () => { R.musique = +$('r-musique').value; sauverR(); Musique.demarrer(); Musique.reglerVolume(R.musique); dessinerReglages(); };
 for (const [id, k] of [['r-inverser', 'inverser'], ['r-vibrations', 'vibrations'], ['r-fps', 'fps'], ['r-noms', 'noms']]) $(id).onchange = () => { R[k] = $(id).checked; sauverR(); dessinerReglages(); };
 $('r-defaut').onclick = () => { R = { ...REGLAGES_BASE, qualite: TACTILE ? 'moyenne' : 'haute' }; sauverR(); appliquerQualite(); dessinerReglages(); };
 const ouvrirReglages = () => { if (document.pointerLockElement) document.exitPointerLock(); dessinerReglages(); ouvrir('f-reglages'); };
@@ -314,6 +395,7 @@ $('b-reglages').onclick = ouvrirReglages; $('b-reglages2').onclick = ouvrirRegla
 
 // ----- les nouveautés -----
 const NOUVEAUTES = [
+  { titre: 'Un accueil vivant', date: '29 novembre', points: ['Ton profil complet (touche ton nom) avec tes stats et tes succès 🏅', 'Les 🧧 Omamori : des récompenses qu’on ouvre dès qu’on les gagne (on ne les achète jamais)', 'Les quêtes de la semaine et le défi du week-end', 'Le ciel de l’accueil suit l’heure réelle', 'Ton samouraï fête tes victoires', 'Une musique japonaise (réglable dans ⚙️)', 'Gagner donne de l’honneur ; les yens et les Omamori viennent des quêtes, de la connexion, des rangs et des succès'] },
   { titre: 'Le vrai combat contre l’Oni', date: '29 novembre', points: ['Un joueur devient l’Oni géant (👹 « Je veux être l’Oni » dans le lobby), les autres l’affrontent pendant 3 minutes', 'Le samouraï de base, son attaque, son super et son arbre de stats', 'Les rangs (Ashigaru → Shōgun), la série de victoires 🔥, la récompense de connexion et les quêtes du jour', 'Les yens (¥) : à dépenser dans l’arbre de stats', 'L’histoire de la Lune Rouge', 'Les samouraïs ne peuvent pas se blesser entre eux'] },
   { titre: 'Sous pression', date: '29 novembre', points: ['Dans l’arène : bords sombres qui battent, cendres rouges qui montent, brume au sol', 'Des éclairs dans les nuages, et le tonnerre qui fait trembler la caméra', 'Quand tu as peu de vie : ton cœur bat et les couleurs s’éteignent', 'Quand on te touche : l’écran rougit et tremble'] },
   { titre: 'Le lobby se fait beau', date: '29 novembre', points: ['Pétales de cerisier, lucioles et lanternes qui vacillent', 'Chaque samouraï a son geste (touche-le à l’accueil, ou 🙌 Geste dans le lobby)', 'Une arène sombre sous un ciel couvert', 'Les réglages ⚙️ et le bouton 📨 Inviter'] },
@@ -338,7 +420,53 @@ $('b-inviter').onclick = inviter; $('b-inviter2').onclick = inviter;
 // arriver avec un lien d'invitation : la fenêtre Jouer s'ouvre avec le code déjà écrit
 { const m = location.hash.match(/^#rejoindre-([a-z0-9]{2,8})$/i); if (m) { $('code').value = m[1].toUpperCase(); setTimeout(() => { ouvrir('f-jouer'); dire('Ton ami t’invite ! Écris ton nom, puis « Rejoindre ».'); }, 300); history.replaceState(null, '', location.pathname); } }
 
-$('b-profil').onclick = () => { ouvrir('f-jouer'); setTimeout(() => $('nom').focus(), 60); };
+// ----- le profil -----
+function dessinerProfil() {
+  const S = stats(), P = parId(profil.perso), h = honneurDe(profil.perso), rg = rangDe(h), sv = rangSuivant(h);
+  $('pf-avatar').textContent = (profil.nom || 'S')[0].toUpperCase(); $('pf-avatar').style.background = P.couleur; $('pf-nom').value = profil.nom;
+  $('pf-rang').textContent = `${rg.icone} ${rg.nom} · ${h} honneur` + (sv ? ` · encore ${sv.min - h} pour ${sv.icone} ${sv.nom}` : ' · rang maximum !');
+  const z = $('pf-stats'); z.textContent = '';
+  const taux = S.parties ? Math.round(S.victoires / S.parties * 100) + ' %' : '–';
+  for (const [v, t] of [[S.parties, 'Parties'], [S.victoires, 'Victoires'], [S.defaites, 'Défaites'], [taux, 'Victoires (%)'], [(profil.serie || 0) + ' 🔥', 'Série actuelle'], [S.meilleureSerie + ' 🔥', 'Meilleure série'], [S.oniParties, 'Fois l’Oni'], [S.oniVictoires, 'Victoires en Oni'], [S.degats, 'Dégâts à l’Oni'], [S.kos, 'Fois à terre']]) { const d = el('div'); d.append(el('b', null, String(v)), el('small', null, t)); z.appendChild(d); }
+  const zs = $('pf-succes'); zs.textContent = ''; let n = 0;
+  for (const A of SUCCES) { const ok = !!profil.succes[A.id]; if (ok) n++; const d = el('div', ok ? 'ok' : ''); d.append(el('b', null, (ok ? '🏅 ' : '🔒 ') + A.nom), el('small', null, A.texte + ' · ' + (A.omamori ? A.omamori + ' 🧧' : A.yens + ' ¥'))); zs.appendChild(d); }
+  $('pf-nb-succes').textContent = n + ' / ' + SUCCES.length;
+}
+$('pf-nom').addEventListener('input', () => { profil.nom = $('pf-nom').value.trim().slice(0, 14); $('nom').value = profil.nom; sauver(); majProfil(); $('pf-avatar').textContent = (profil.nom || 'S')[0].toUpperCase(); });
+$('b-profil').onclick = () => { dessinerProfil(); ouvrir('f-profil'); };
+
+// ----- les Omamori -----
+let omRarete = 0, omSecousses = 0;
+function dessinerOmamori(reset) {
+  if (reset) { omRarete = 0; omSecousses = 0; }
+  const n = nbOmamori(), R0 = RARETES[omRarete];
+  $('om-dessin').style.setProperty('--cor', R0.couleur);
+  $('om-dessin').style.visibility = n ? 'visible' : 'hidden';
+  $('om-etat').textContent = n ? R0.nom + (omSecousses < 3 ? ' · secoue-le encore ' + (3 - omSecousses) + ' fois' : ' · prêt à ouvrir !') : 'Tu n’as pas d’Omamori. Fais tes quêtes de la semaine !';
+  $('om-action').disabled = !n; $('om-action').textContent = omSecousses < 3 ? '🫨 Secouer' : '🧧 Ouvrir';
+  const c = $('om-chances'); c.textContent = '';
+  for (const R1 of RARETES) { const t = el('table', 'chances'); const cap = el('caption', null, R1.nom); cap.style.cssText = 'text-align:left;font-weight:800;margin-top:8px;color:' + R1.couleur; t.appendChild(cap); for (const g of CONTENU[R1.id]) { const tr = el('tr'); tr.append(el('td', null, texteGain(g)), el('td', null, Math.round(g.p * 100) + ' %')); t.appendChild(tr); } c.appendChild(t); }
+  c.appendChild(el('p', 'note', 'Chaque secousse : 35 % de chances de passer de blanche à rouge, puis 20 % de passer de rouge à dorée.'));
+}
+$('om-action').onclick = () => {
+  if (!nbOmamori()) return;
+  const d = $('om-dessin');
+  if (omSecousses < 3) {
+    omSecousses++; const av = omRarete; omRarete = secouer(omRarete);
+    d.classList.remove('secoue'); void d.offsetWidth; d.classList.add('secoue');
+    if (omRarete > av) montrer('✨ La cordelette devient ' + (omRarete === 1 ? 'ROUGE' : 'DORÉE') + ' !', 1300);
+    if (R.vibrations && navigator.vibrate) try { navigator.vibrate(omRarete > av ? [40, 40, 80] : 30); } catch (e) {}
+    dessinerOmamori(); return;
+  }
+  const g = ouvrirOmamori(omRarete);
+  if (g) montrer('🧧 ' + texteGain(g) + ' !', 2600);
+  majProfil(); dessinerOmamori(true); ouvrirSuivant();
+};
+$('b-omamori').onclick = () => { dessinerOmamori(true); ouvrir('f-omamori'); };
+// (29/11) comme une vraie récompense : dès qu'on gagne un Omamori, la fenêtre s'ouvre pour l'ouvrir tout de suite
+function proposerOmamori() { if (nbOmamori() > 0) setTimeout(() => { dessinerOmamori(true); ouvrir('f-omamori'); }, 400); }
+// après l'ouverture, s'il en reste, on enchaîne ; sinon la fenêtre se ferme
+const ouvrirSuivant = () => { if (!nbOmamori()) setTimeout(() => fermer('f-omamori'), 1800); };
 $('jouer').onclick = () => ouvrir('f-jouer');
 $('b-persos').onclick = () => { persoVu = profil.perso; dessinerPersos(); ouvrir('f-persos'); };
 $('b-boutique').onclick = () => { dessinerBoutique(); ouvrir('f-boutique'); };
@@ -382,7 +510,9 @@ function dessinerPersos() {
       const bt = el('button', 'btn' + (n >= PRIX_NIVEAU.length ? ' second' : ''), n >= PRIX_NIVEAU.length ? 'Max' : 'Niveau ' + (n + 1) + ' · ' + PRIX_NIVEAU[n] + ' ¥');
       bt.disabled = n >= PRIX_NIVEAU.length;
       bt.onclick = () => { const r = ameliorer(P.id, B.id); if (r === 'pas_assez') montrer('Pas assez de yens ¥ : joue, fais tes quêtes !', 1600); else if (r === 'ok') montrer(B.icone + ' ' + B.nom + ' niveau ' + (n + 1) + ' !', 1300); majProfil(); dessinerPersos(); };
-      col.appendChild(bt); arbre.appendChild(col);
+      col.appendChild(bt);
+      if (profil.parchemins > 0 && n < PRIX_NIVEAU.length) { const bp = el('button', 'btn second', '📜 Parchemin (' + profil.parchemins + ')'); bp.title = 'Un niveau gratuit'; bp.onclick = () => { if (utiliserParchemin(P.id, B.id) === 'ok') montrer('📜 ' + B.nom + ' niveau ' + (n + 1) + ' gratuit !', 1400); majProfil(); dessinerPersos(); }; col.appendChild(bp); }
+      arbre.appendChild(col);
     }
     d.appendChild(arbre);
     // (29/11) pas de skins pour l'instant : ils reviendront plus tard (le code est gardé dans persos.js)
@@ -459,6 +589,10 @@ function lancer(p) {
   p.quand('debut', (d, j) => { if (j.estHote && !j.estMoi) commencer(d); });
   p.quand('fin', (d, j) => { if (j.estHote && !j.estMoi && d && (d.gagnant === 'oni' || d.gagnant === 'samourais')) finCombat(d); });
   p.quand('geste', (d, j) => { if (j.estMoi) return; const o = autres.get(j.id); if (o && o.sam) geste(o.sam); });
+  p.quand('emote', (d, j) => { if (j.estMoi) return; const o = autres.get(j.id); if (o && o.sam && typeof d === 'string') emote(o.sam, d); });
+  p.quand('msg', (d, j) => { if (j.estMoi || !Number.isInteger(d) || !MESSAGES[d]) return; const o = autres.get(j.id); if (o) bulle(o.div, MESSAGES[d]); });
+  p.quand('gong', (d, j) => { if (j.estHote && !j.estMoi) frapperGong(); });
+  p.quand('mannequin', (d, j) => { if (!j.estMoi && moi.lieu === 'lobby' && isFinite(d)) { MANNEQUIN.t = 1; fxChiffre(MANNEQUIN.x, 2.6, MANNEQUIN.z, '-' + Math.round(clamp(d, 0, 999)), '#ffffff'); } });
   p.quand('phase', (d, j) => { if (j.estHote && d === 'lobby') { quitterCombat(); aller('lobby'); } });
   p.quandFin(raison => finir(raison === 'hote_parti' ? 'Celui qui a créé la partie est parti : la partie est finie.' : raison === 'partie_pleine' ? 'La partie est pleine (10 joueurs).' : 'La connexion a été coupée.'));
   boutons(true); dire('');
@@ -472,7 +606,9 @@ function finir(texte) {
   for (const o of autres.values()) { scene.remove(o.sam.g); o.div.remove(); } autres.clear();
   if (monSam) { scene.remove(monSam.g); monSam.div.remove(); monSam = null; }
   $('accueil').classList.remove('cache'); $('hud').classList.add('cache'); $('aide').classList.add('cache'); $('salon').classList.add('cache');
-  document.body.classList.remove('en-jeu', 'arene', 'danger'); $('eclair').style.opacity = 0; ambiance('nuit'); if (vitrine) vitrine.g.visible = true;
+  document.body.classList.remove('en-jeu', 'arene', 'danger'); $('eclair').style.opacity = 0; ambiance(heureAmbiance()); if (vitrine) vitrine.g.visible = true;
+  if (aFeter) setTimeout(feter, 700);
+  setTimeout(proposerOmamori, aFeter ? 3000 : 600);
   if (document.pointerLockElement) document.exitPointerLock();
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   if (texte) { ouvrir('f-jouer'); dire(texte); }
@@ -508,8 +644,30 @@ function majSalon() {
 $('pret').onclick = () => { pret = !pret; majSalon(); envoyer(); };
 let dernierGeste = 0;
 function faireGeste() { if (!partie || !monSam || horloge - dernierGeste < 1.5) return; dernierGeste = horloge; geste(monSam); partie.envoyer('geste', 1); }
-$('b-geste').onclick = faireGeste;
-$('lancer').onclick = lancerCombat;
+// ----- les emotes (communes à tous) et le geste de ton samouraï -----
+function dessinerEmotes() {
+  const z = $('menu-emotes'); z.textContent = '';
+  const ajouter = (txt, f) => { const b = el('button', null, txt); b.onclick = () => { f(); z.classList.add('cache'); }; z.appendChild(b); };
+  ajouter('✨ Mon geste', faireGeste);
+  for (const E of emotesPossedees()) ajouter(E.icone + ' ' + E.nom, () => faireEmote(E.id));
+}
+function faireEmote(id) { if (!partie || !monSam || monSam.oni || horloge - dernierGeste < 1.5) return; dernierGeste = horloge; emote(monSam, id); partie.envoyer('emote', id); }
+$('b-geste').onclick = () => { $('menu-msg').classList.add('cache'); dessinerEmotes(); $('menu-emotes').classList.toggle('cache'); };
+// ----- les messages rapides -----
+const MESSAGES = ['GG !', 'On y va !', 'Aidez-moi !', 'Je suis prêt', 'Bien joué !', 'Attention à l’Oni !', 'Merci !', '😂'];
+{ const z = $('menu-msg'); MESSAGES.forEach((m, i) => { const b = el('button', null, m); b.onclick = () => { envoyerMessage(i); z.classList.add('cache'); }; z.appendChild(b); }); }
+$('b-msg').onclick = () => { $('menu-emotes').classList.add('cache'); $('menu-msg').classList.toggle('cache'); };
+let dernierMsg = 0;
+function envoyerMessage(i) { if (!partie || horloge - dernierMsg < 1.2) return; dernierMsg = horloge; partie.envoyer('msg', i); bulle(monSam && monSam.div, MESSAGES[i]); }
+function bulle(div, texte) { if (!div) return; let b = div.querySelector('.bulle'); if (!b) { b = el('em', 'bulle'); div.prepend(b); } b.textContent = texte; b.classList.remove('cache'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.add('cache'), 3000); }
+// ----- le gong : l'hôte le frappe, compte à rebours, puis le combat -----
+function frapperGong() {
+  GONG.t = 1; PRESS.secousse = Math.max(PRESS.secousse, 0.3);
+  const cr = $('compte'); let n = 3;
+  const suite = () => { if (!partie || moi.lieu !== 'lobby') { cr.classList.add('cache'); return; } cr.textContent = n > 0 ? n : '戦'; cr.classList.remove('cache'); cr.classList.remove('pop'); void cr.offsetWidth; cr.classList.add('pop'); if (n-- >= 0) setTimeout(suite, 900); else cr.classList.add('cache'); };
+  suite();
+}
+$('lancer').onclick = () => { if (!partie || !partie.estHote() || GONG.t > 0) return; partie.envoyer('gong', 1); frapperGong(); setTimeout(() => { if (partie && moi.lieu === 'lobby') lancerCombat(); }, 3300); };
 $('retour').onclick = retourLobby;
 $('b-veut-boss').onclick = () => { C.veutBoss = !C.veutBoss; $('b-veut-boss').setAttribute('aria-pressed', C.veutBoss); envoyer(); };
 function aller(lieu, garderPlace) {
@@ -533,6 +691,7 @@ function majJoueurs(js) {
     li.style.color = j.couleur; ul.appendChild(li);
   }
   $('nb').textContent = js.length; majSalon();
+  dessinerTableau(js.map(j => { const e = j.estMoi ? null : partie && partie.etatLisse(j.id); return { rg: j.estMoi ? rangDe(honneurDe(moi.pe)).icone : (e && typeof e.rg === 'string' ? e.rg.slice(0, 4) : '🪖'), nom: j.nom, sr: j.estMoi ? (profil.serie || 0) : (e && +e.sr || 0) }; }));
   const ids = new Set();
   for (const j of js) {
     if (j.estMoi) continue; ids.add(j.id);
@@ -717,7 +876,7 @@ function jouerAttaque(d, de, estAMoi) {
 // j'ai touché l'Oni (estimation chez moi) : ça remplit mon super et affiche les dégâts
 function toucheBoss(degats, pos) {
   C.degats += degats; C.touches++;
-  const K = KITS[moi.pe]; if (K) C.sup = Math.min(1, C.sup + degats / K.jauge);
+  const K = KITS[moi.pe]; if (K) C.sup = Math.min(1, C.sup + degats / K.jauge * (C.defi === 'esprit' ? 2 : 1));
   fxChiffre(pos.x, 6.5, pos.z, '-' + degats, '#ffd36a');
 }
 
@@ -794,7 +953,8 @@ function lancerCombat() { // l'hôte : on tire l'Oni au sort et on part
   const volontaires = js.filter(j => j.estMoi ? C.veutBoss : partie.etatLisse(j.id)?.vb);
   const liste = volontaires.length ? volontaires : js;
   const boss = liste[Math.floor(Math.random() * liste.length)].id;
-  const d = { boss, duree: DUREE_PARTIE, n: js.length };
+  const D = defiDuWeekEnd();
+  const d = { boss, duree: DUREE_PARTIE, n: js.length, defi: D ? D.id : '' };
   phase = 'arene'; partie.envoyer('debut', d); commencer(d);
 }
 function commencer(d) {
@@ -804,7 +964,8 @@ function commencer(d) {
   for (const k in C.recharge) C.recharge[k] = 0;
   const n = Math.max(1, (+d.n || 2) - 1); // le nombre de combattants
   C.bonus = bonusArbre(moi.pe);
-  C.pvMax = C.role === 'boss' ? ONI.vieBase + ONI.vieParJoueur * n : Math.round(vieMax(moi.pe) * C.bonus.vie);
+  C.defi = ['brouillard', 'enrage', 'esprit'].includes(d.defi) ? d.defi : '';
+  C.pvMax = C.role === 'boss' ? Math.round((ONI.vieBase + ONI.vieParJoueur * n) * (C.defi === 'enrage' ? 0.75 : 1)) : Math.round(vieMax(moi.pe) * C.bonus.vie);
   moi.pv = C.pvMax; moi.ko = false; moi.role = C.role;
   if (C.role === 'boss') { if (monSam) scene.remove(monSam.g); monSam = Object.assign(construireOni(), { div: monSam.div }); scene.add(monSam.g); cam.dist = 13; }
   else { changerMonModele(); cam.dist = 7.2; }
@@ -813,7 +974,10 @@ function commencer(d) {
   aller('arene', true);
   $('combat').classList.remove('cache'); document.body.classList.toggle('est-boss', C.role === 'boss');
   $('combat-aide').textContent = C.role === 'boss' ? 'Clic : massue · Clic droit ou R : charge · F : rugir' : 'Clic : attaque · Clic droit ou R : super (jauge pleine)';
-  montrer(C.role === 'boss' ? '👹 TU ES L’ONI !<br>Écrase-les tous, ou tiens 3 minutes.' : '⚔ L’Oni est là !<br>Unissez-vous pour l’abattre avant 3 minutes.', 3000);
+  if (C.defi === 'brouillard') scene.fog = new THREE.Fog(AMBIANCES.arene.fond, 3, 20);
+  { const jb = partie.joueurs().find(j => j.id === C.boss); const r = $('revelation'); $('rev-nom').textContent = C.role === 'boss' ? 'TOI !' : (jb ? jb.nom : '…') + ' !'; r.classList.remove('cache'); r.classList.remove('montre'); void r.offsetWidth; r.classList.add('montre'); PRESS.secousse = 0.8; setTimeout(() => r.classList.add('cache'), 2600); }
+  const nomDefi = C.defi ? '<br><small>' + ({ brouillard: '🌫 Défi : Nuit de brouillard', enrage: '😡 Défi : Oni enragé', esprit: '✨ Défi : Esprit combatif' })[C.defi] + '</small>' : '';
+  setTimeout(() => montrer((C.role === 'boss' ? '👹 TU ES L’ONI !<br>Écrase-les tous, ou tiens 3 minutes.' : '⚔ L’Oni est là !<br>Unissez-vous pour l’abattre avant 3 minutes.') + nomDefi, 3000), 2400);
   envoyer();
 }
 function verifierFin() { // l'hôte, toutes les demi-secondes
@@ -881,17 +1045,22 @@ function coupDeLobby() {
   if (horloge < C.recharge.att) return; C.recharge.att = horloge + 0.45;
   moi.a = cam.yaw + Math.PI; monSam.coup = 1;
   fxArc(moi.x, moi.z, moi.a, 2.4, 0.9, '#ffffff');
+  { const dx = MANNEQUIN.x - moi.x, dz = MANNEQUIN.z - moi.z, d = Math.hypot(dx, dz); let e = Math.atan2(dx, dz) - moi.a; e = Math.atan2(Math.sin(e), Math.cos(e));
+    if (d < 3.2 && Math.abs(e) < 1.1) { const K = KITS[moi.pe] || KITS.ronin, b = bonusArbre(moi.pe); const deg = Math.round(K.att.degats * b.degats); MANNEQUIN.t = 1; fxChiffre(MANNEQUIN.x, 2.6, MANNEQUIN.z, '-' + deg, '#ffd36a'); partie.envoyer('mannequin', deg); } }
   partie.envoyer('att', { k: 'lobby', pe: moi.pe, x: +moi.x.toFixed(2), z: +moi.z.toFixed(2), a: +moi.a.toFixed(3) });
 }
 
 // les récompenses de fin de partie
 function recompenser(gagne) {
-  const r = finDePartie({ gagne, role: C.role, pe: moi.pe, degats: C.degats, kos: C.kos });
+  const r = finDePartie({ gagne, role: C.role, pe: moi.pe, degats: C.degats, kos: C.kos, defi: C.defi });
   const z = $('fin-recomp'); z.textContent = '';
   const puce = t => z.appendChild(el('span', 'recomp', t));
-  puce((r.honneur >= 0 ? '+' : '') + r.honneur + ' honneur'); puce('+' + r.yens + ' ¥');
+  puce((r.honneur >= 0 ? '+' : '') + r.honneur + ' honneur'); if (r.yens) puce('+' + r.yens + ' ¥');
+  if (r.omamori) { const b = el('button', 'btn', '🧧 Ouvrir ' + (r.omamori > 1 ? 'tes ' + r.omamori + ' Omamori' : 'ton Omamori')); b.onclick = () => { dessinerOmamori(true); ouvrir('f-omamori'); }; z.appendChild(b); }
+  for (const A of r.succes) puce('🏅 Succès : ' + A.nom);
   if (r.serie > 1) puce('🔥 Série de ' + r.serie);
   if (r.nouveauRang) puce(r.nouveauRang.icone + ' Nouveau rang : ' + r.nouveauRang.nom + ' !');
+  if (r.nouveauRang) aFeter = 'rang'; else if (gagne) aFeter = 'victoire';
   for (const q of r.quetesFinies) puce('🎯 Quête finie : ' + q);
   majProfil(); envoyer();
 }
@@ -906,7 +1075,7 @@ const joy = { x: 0, y: 0, id: null };
 let horloge = 0;
 function tourner(dx, dy, k) { k *= R.sensi; cam.dernierTour = horloge; cam.yaw -= dx * k; cam.pitch = clamp(cam.pitch + (R.inverser ? -dy : dy) * k, -0.15, 1.2); }
 
-addEventListener('keydown', e => { if (!partie || e.target.tagName === 'INPUT') return; touches.add(e.code); if (e.code === 'Space') { attaquer(); e.preventDefault(); } if (e.code === 'KeyE') faireGeste(); if (e.code === 'KeyR') superAttaque(); if (e.code === 'KeyF' && C.role === 'boss' && C.enCours) attaqueOni('rugir'); if (e.code.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keydown', e => { if (!partie || e.target.tagName === 'INPUT') return; touches.add(e.code); if (e.code === 'Space') { attaquer(); e.preventDefault(); } if (e.code === 'KeyE') { $('b-geste').click(); } if (e.code === 'KeyT') { $('b-msg').click(); } if (e.code === 'KeyR') superAttaque(); if (e.code === 'KeyF' && C.role === 'boss' && C.enCours) attaqueOni('rugir'); if (e.code.startsWith('Arrow')) e.preventDefault(); });
 addEventListener('keyup', e => touches.delete(e.code));
 addEventListener('blur', () => touches.clear());
 const toile = $('scene');
@@ -948,7 +1117,7 @@ addEventListener('wheel', e => { if (partie) cam.dist = clamp(cam.dist + Math.si
 }
 
 function bouger(dx, dz, dt, vitesse) {
-  const L = moi.lieu === 'lobby', V = vitesse || (C.role === 'boss' && C.enCours ? ONI.vitesse : VITESSE * (C.enCours && C.bonus ? C.bonus.vitesse : 1)), taille = C.role === 'boss' && C.enCours ? 1.7 : 0.55;
+  const L = moi.lieu === 'lobby', V = vitesse || (C.role === 'boss' && C.enCours ? ONI.vitesse * (C.defi === 'enrage' ? 1.3 : 1) : VITESSE * (C.enCours && C.bonus ? C.bonus.vitesse : 1)), taille = C.role === 'boss' && C.enCours ? 1.7 : 0.55;
   const cx = L ? LOBBY.x : 0, cz = L ? LOBBY.z : 0, hl = (L ? LOBBY.l : MONDE.l) / 2 - 0.8, hh = (L ? LOBBY.h : MONDE.h) / 2 - 0.8;
   moi.x = clamp(moi.x + dx * V * dt, cx - hl, cx + hl); moi.z = clamp(moi.z + dz * V * dt, cz - hh, cz + hh);
   for (const o of (L ? OBST_L : OBST)) { const ddx = moi.x - o.x, ddz = moi.z - o.z, d = Math.hypot(ddx, ddz), m = o.r + taille; if (d < m && d > 1e-4) { moi.x = o.x + ddx / d * m; moi.z = o.z + ddz / d * m; } }
@@ -1042,7 +1211,7 @@ function boucle(t) {
       if (e && e.ph === 'arene' && !C.enCours && typeof e.bs === 'string') commencer({ boss: e.bs, duree: +e.fa || DUREE_PARTIE, n: partie.joueurs().length });
       else if (e && e.ph === 'lobby' && moi.lieu !== 'lobby') { quitterCombat(); aller('lobby'); }
     }
-    if (t - tLente > 500) { tLente = t; verifierFin(); majJoueurs(partie.joueurs()); $('ping').textContent = partie.estHote() ? 'hôte' : (partie.ping == null ? '…' : partie.ping + ' ms'); }
+    if (t - tLente > 500) { tLente = t; verifierFin(); Musique.changerMode(C.enCours && !C.fini ? 'combat' : 'calme'); majJoueurs(partie.joueurs()); $('ping').textContent = partie.estHote() ? 'hôte' : (partie.ping == null ? '…' : partie.ping + ' ms'); }
     majCamera(dt);
     soleil.position.set(moi.x - 14, 28, moi.z + 10); soleil.target.position.set(moi.x, 0, moi.z);
   } else {
@@ -1058,10 +1227,15 @@ function boucle(t) {
     camera.position.set(VITRINE.x + (large ? 0 : -1.2) + resp, (large ? 2.6 : 2.4) + resp * 0.5, VITRINE.z + (large ? 9.5 : 6.5)); camera.lookAt(VITRINE.x + (large ? 0 : -1.2), large ? 1.7 : 1.5, VITRINE.z);
     soleil.position.set(VITRINE.x - 10, 20, VITRINE.z + 10); soleil.target.position.set(VITRINE.x, 0, VITRINE.z);
   }
-  majAmbiance(dt, horloge); majPression(dt, horloge); majEffets(dt);
+  majAmbiance(dt, horloge); majPression(dt, horloge); majEffets(dt); majConfettis(dt);
+  if (GONG.t > 0 && GONG.m) { GONG.t = Math.max(0, GONG.t - dt * 0.6); GONG.m.rotation.z = Math.sin(GONG.t * 20) * 0.3 * GONG.t; GONG.m.material.emissiveIntensity = 0.5 + GONG.t * 1.5; }
+  if (MANNEQUIN.t > 0 && MANNEQUIN.g) { MANNEQUIN.t = Math.max(0, MANNEQUIN.t - dt * 2); MANNEQUIN.g.rotation.x = Math.sin(MANNEQUIN.t * 18) * 0.15 * MANNEQUIN.t; }
   ciel3d.position.copy(camera.position); ciel3d.rotation.y = horloge * 0.004; // les nuages avancent doucement
   renderer.render(scene, camera);
 }
-ambiance('nuit'); appliquerQualite(); dessinerReglages(); majVitrine(); majProfil(); requestAnimationFrame(boucle);
+addEventListener('pointerdown', () => { Musique.demarrer(); Musique.reglerVolume(R.musique); }, { once: true });
+addEventListener('keydown', () => { Musique.demarrer(); Musique.reglerVolume(R.musique); }, { once: true });
+ambiance(heureAmbiance()); appliquerQualite();
+setInterval(() => { if (!partie && ambianceActuelle !== heureAmbiance()) ambiance(heureAmbiance()); }, 60000); dessinerReglages(); majVitrine(); majProfil(); requestAnimationFrame(boucle);
 // (pour tester et régler le jeu depuis la console du navigateur)
 window.samourais = { C, KITS, ONI, ONI_ATT, get moi() { return moi; } };
