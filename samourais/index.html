@@ -5,9 +5,28 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14101a">
 <title>Samouraïs</title>
+
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
 <style>
+@font-face {
+  font-family: 'Lilita One';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(polices/lilita-one-latin-ext-400-normal.woff2) format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+
+@font-face {
+  font-family: 'Lilita One';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(polices/lilita-one-latin-400-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
 /* L'accueil façon Brawl Stars : ton personnage en grand au milieu, la monnaie en haut,
    Boutique et Personnages à gauche, le gros bouton JOUER en bas à droite. Ambiance : un sanctuaire la nuit. */
 :root{--fond:#14101a;--carte:#221a2b;--carte2:#2c2236;--bord:#43354f;--or:#f2c45a;--orf:#c99a2e;--rouge:#d9413a;--txt:#f5eee4;--gris:#b8aec4;--vert:#5fcf7a}
@@ -229,6 +248,81 @@ body.verrou #viseur{display:block}
 #choix-perso u{width:14px;height:14px;border-radius:50%;text-decoration:none;display:inline-block}
 body.tactile #salon{bottom:auto;top:max(104px,env(safe-area-inset-top));padding:6px 8px;gap:6px}
 body.tactile #salon .btn,body.tactile #choix-perso button{min-height:40px;padding:5px 10px;font-size:13px}
+
+/* ===== Style « laque et or » (v2) : contours épais, boutons en relief, icônes peintes ===== */
+:root{--encre:#120a10;--laque:#a92a24;--laque2:#6e1512;--titre:"Lilita One",system-ui,sans-serif}
+.btn,.rond,#jouer,.monnaie,.profil b,.boite-haut h2,h3,.fermer,.petit,#chrono,.barre-oni span,#fin h2,.nom-perso b,.lore-titre,.arbre-titre,.pf-stats b,.recomp,.choix button,.menu-rapide button,#salon p{font-family:var(--titre);font-weight:400;letter-spacing:.02em}
+.ico{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 3px 0 #0007)}
+.ico-btn{width:26px;height:26px;object-fit:contain;vertical-align:-7px;margin-right:2px;filter:drop-shadow(0 2px 0 #0007)}
+.ico-barre{width:26px;height:26px;object-fit:contain;display:block;filter:drop-shadow(0 2px 0 #000a)}
+.ico-titre{width:30px;height:30px;vertical-align:-7px;object-fit:contain}
+/* boutons */
+.btn{border:3px solid var(--encre);border-radius:16px;background:linear-gradient(180deg,#ffe38f 0%,#f6c044 55%,#e0a024 100%);color:#3a2204;font-size:18px;box-shadow:inset 0 3px 0 #fff6,inset 0 -5px 0 #0003,0 4px 0 var(--encre);text-shadow:0 1px 0 #fff6;transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:inset 0 3px 0 #fff6,inset 0 -3px 0 #0003,0 1px 0 var(--encre)}
+.btn.second{background:linear-gradient(180deg,#4b3346,#2c1c2a);color:var(--txt);border:3px solid var(--encre);box-shadow:inset 0 2px 0 #ffffff26,inset 0 -4px 0 #0004,0 4px 0 var(--encre);text-shadow:0 2px 0 #000a}
+.btn[aria-pressed=true],#salon .btn[aria-pressed=true]{background:linear-gradient(180deg,#8fe39b,#3fae62);color:#0d2412;text-shadow:none}
+#b-veut-boss[aria-pressed=true]{background:linear-gradient(180deg,#ff7a62,#b8261c);color:#fff;text-shadow:0 2px 0 #0008}
+/* accueil : colonne de gauche en laque rouge */
+.rond{width:88px;min-height:92px;border-radius:20px;border:3px solid var(--encre);background:linear-gradient(180deg,#d4473c 0%,var(--laque) 45%,var(--laque2) 100%);box-shadow:inset 0 0 0 2px #f2c45a55,inset 0 3px 0 #ffffff40,0 5px 0 var(--encre),0 10px 20px #0007;color:#fff;font-size:15px;text-shadow:0 2px 0 var(--encre),0 0 3px var(--encre);padding:6px 4px 8px;gap:0;transition:transform .08s}
+.rond i{width:56px;height:56px;margin-bottom:2px}
+.rond:hover{border-color:var(--encre);filter:brightness(1.1)}
+.rond:active{transform:translateY(3px);box-shadow:inset 0 0 0 2px #f2c45a55,0 2px 0 var(--encre)}
+.rond em{border:3px solid var(--encre);background:#ff3b30;font-family:var(--titre);font-weight:400}
+/* monnaies et profil */
+.monnaie{position:relative;display:inline-flex;align-items:center;gap:6px;background:linear-gradient(180deg,#2e2130,#18101a);border:3px solid var(--encre);border-radius:999px;padding:4px 14px 4px 6px;font-size:18px;color:#fff;text-shadow:0 2px 0 #000;box-shadow:inset 0 2px 0 #ffffff1a,0 3px 0 var(--encre)}
+.monnaie .ico{width:30px;height:30px;margin:-6px 0 -6px -8px}
+.monnaie.engrenage{padding:4px 8px}.monnaie.engrenage .ico{margin:-6px}
+.mini-om{font-style:normal;font-family:serif;font-weight:900;font-size:15px;color:#f2c45a;background:linear-gradient(160deg,#c8372d,#7a1610);border:2px solid var(--encre);border-radius:6px 6px 9px 9px;width:24px;height:28px;display:grid;place-items:center;margin:-4px 0 -4px -4px}
+.roue.brille{border-color:var(--encre);box-shadow:0 0 0 3px #f2c45a,0 0 16px #f2c45acc}
+.profil{background:linear-gradient(180deg,#2e2130,#18101a);border:3px solid var(--encre);box-shadow:inset 0 2px 0 #ffffff1a,0 4px 0 var(--encre)}
+.profil .avatar{border:3px solid var(--encre);box-shadow:inset 0 2px 0 #fff5;font-family:var(--titre);font-weight:400}
+.profil b{font-size:17px;text-shadow:0 2px 0 #000}
+/* JOUER */
+#jouer{font-family:var(--titre);font-size:40px;font-weight:400;letter-spacing:.06em;color:#fff;border:4px solid var(--encre);border-radius:24px;background:linear-gradient(180deg,#ffe78f 0%,#ffc531 50%,#f09a12 100%);text-shadow:0 3px 0 #7a3c00,2px 0 0 #7a3c00,-2px 0 0 #7a3c00,0 -2px 0 #7a3c00;box-shadow:inset 0 4px 0 #fff8,inset 0 -7px 0 #0003,0 7px 0 var(--encre),0 14px 30px #000a;transition:transform .08s}
+#jouer:active{transform:translateY(5px);box-shadow:inset 0 4px 0 #fff8,0 2px 0 var(--encre)}
+.nom-perso b{font-size:36px;color:#fff;text-shadow:0 3px 0 var(--encre),2px 0 0 var(--encre),-2px 0 0 var(--encre),0 0 18px #000}
+/* fenêtres : laque sombre, liseré doré */
+.fenetre{background:radial-gradient(ellipse at center,#1a0f16bb,#06030599)}
+.boite{background:linear-gradient(180deg,#2b1d2b 0%,#1c131d 100%);border:3px solid var(--encre);border-radius:24px;box-shadow:inset 0 0 0 2px #c99a2e88,inset 0 0 0 5px #120a10,0 16px 50px #000c;padding:0 18px 18px}
+.boite-haut{margin:0 -18px 14px;padding:12px 14px 12px 20px;background:linear-gradient(180deg,#c13a30,#7c1914);border-bottom:3px solid var(--encre);border-radius:21px 21px 0 0;box-shadow:inset 0 3px 0 #ffffff33;position:sticky;top:0;z-index:2}
+.boite-haut h2{font-size:28px;color:#fff;text-shadow:0 3px 0 var(--encre),2px 0 0 var(--encre),-2px 0 0 var(--encre)}
+.fermer{background:linear-gradient(180deg,#4b3346,#2c1c2a);border:3px solid var(--encre);border-radius:14px;color:#fff;font-size:20px;box-shadow:inset 0 2px 0 #ffffff26,0 3px 0 var(--encre)}
+.boite[style*="center"]>.boite-haut{text-align:left}
+#fin .boite{padding-top:16px}
+h3{color:var(--or);text-shadow:0 2px 0 #000}
+.carte,.offre,.quete,.branche,.pf-stats div,.pf-succes div,.pf-rang,.fiche,.calendrier div,.recomp,.defi{border:2px solid #0009;box-shadow:inset 0 2px 0 #ffffff12,0 3px 0 #0006}
+.carte,.offre,.quete,.pf-stats div,.pf-succes div,.pf-rang,.fiche,.calendrier div,.recomp{background:linear-gradient(180deg,#34253a,#271b2c)}
+.quete.finie,.pf-succes div.ok,.calendrier .aujourdhui{border-color:var(--or)}
+.pf-stats b{font-size:26px;text-shadow:0 2px 0 #000}
+.niveaux span,.barre i,.quete i{border:2px solid #0009;height:12px}
+.choix button{border:3px solid var(--encre);background:linear-gradient(180deg,#4b3346,#2c1c2a);box-shadow:0 3px 0 var(--encre)}
+.choix button[aria-pressed=true]{background:linear-gradient(180deg,#ffe38f,#e0a024);color:#3a2204}
+.menu-rapide button{border:3px solid var(--encre);background:linear-gradient(180deg,#4b3346,#2c1c2a);box-shadow:0 3px 0 var(--encre)}
+/* lobby et partie */
+#salon{background:linear-gradient(180deg,#2b1d2bf2,#1c131df2);border:3px solid var(--encre);box-shadow:inset 0 0 0 2px #c99a2e88,0 10px 30px #000a;border-radius:22px}
+#salon p{font-size:17px;color:var(--or);text-shadow:0 2px 0 #000}
+.pastille-hud,.petit{background:linear-gradient(180deg,#2e2130e6,#18101ae6);border:3px solid var(--encre);box-shadow:0 3px 0 var(--encre)}
+.petit{font-family:var(--titre);font-weight:400;font-size:15px}
+#chrono{font-size:30px;border:3px solid var(--encre);background:linear-gradient(180deg,#2e2130,#18101a);box-shadow:0 3px 0 var(--encre);border-radius:14px}
+.barre-oni{grid-template-columns:auto 1fr}.barre-oni span{display:flex;align-items:center;gap:4px;font-size:18px;color:#ffb0a0;text-shadow:0 2px 0 #000}
+.barre-oni i{height:20px;border:3px solid var(--encre);border-radius:10px;box-shadow:0 2px 0 #0008}
+.barre-oni i s{background:linear-gradient(180deg,#ff6a4a,#c41e14 60%,#8a0f0a)}
+.ma-barre{grid-template-columns:auto 1fr}.ma-barre>span{display:flex;align-items:center;gap:3px}
+.ma-barre i{height:18px;border:3px solid var(--encre);border-radius:9px}
+.ma-barre i s{background:linear-gradient(180deg,#9ff0a8,#3fae62 60%,#2a8a4a)}
+.ma-barre.jauge i s{background:linear-gradient(180deg,#fff0a0,#f6c044 60%,#c98a12)}
+#frappe{border:4px solid var(--encre);background:url(img/katana.webp) center/62% no-repeat,radial-gradient(circle at 50% 35%,#ffe38f,#e0a024);box-shadow:inset 0 3px 0 #fff8,0 5px 0 var(--encre);font-size:0}
+.bouton-rond{border:4px solid var(--encre);background:radial-gradient(circle at 50% 35%,#5a3d55,#2c1c2a);box-shadow:inset 0 3px 0 #ffffff30,0 4px 0 var(--encre);font-family:var(--titre);font-weight:400;font-size:18px;text-shadow:0 2px 0 #000}
+#b-super{background:url(img/super.webp) center/58% no-repeat,radial-gradient(circle at 50% 35%,#5a3d55,#2c1c2a);color:#fff;font-size:15px;padding-top:34px}
+#b-super.pret{border-color:var(--encre);background:url(img/super.webp) center/66% no-repeat,radial-gradient(circle at 50% 35%,#ffe38f,#e0a024);box-shadow:0 0 0 3px #f2c45a,0 0 18px #f2c45a,0 4px 0 var(--encre)}
+#fin h2{font-size:52px;text-shadow:0 4px 0 var(--encre),3px 0 0 var(--encre),-3px 0 0 var(--encre)}
+@media (max-width:640px){
+ .rond,.gauche .rond{min-height:74px;font-size:12px;border-radius:16px;padding:4px 2px 6px}
+ .gauche .rond i{width:40px;height:40px}
+ .monnaie{font-size:15px;padding:3px 10px 3px 5px}.monnaie .ico{width:24px;height:24px}
+ #jouer{font-size:34px}
+ .boite-haut h2{font-size:23px}
+}
 </style>
 </head>
 <body>
@@ -246,14 +340,14 @@ body.tactile #salon .btn,body.tactile #choix-perso button{min-height:40px;paddin
    <span class="avatar" id="avatar">?</span>
    <span style="text-align:left"><b id="profil-nom">Samouraï</b><small id="profil-rang">Touche pour changer ton nom</small></span>
   </button>
-  <div class="monnaies"><span class="monnaie" title="Yens">¥ <span id="pieces">0</span></span><span class="monnaie">💎 <span id="gemmes">0</span></span><button class="monnaie roue" id="b-omamori" title="Tes Omamori">🧧 <span id="nb-omamori">0</span></button><button class="monnaie roue" id="b-reglages" aria-label="Réglages">⚙️</button></div>
+  <div class="monnaies"><span class="monnaie" title="Yens"><img class="ico" src="img/yen.webp" alt=""><span id="pieces">0</span></span><span class="monnaie" title="Gemmes"><img class="ico" src="img/gemme.webp" alt=""><span id="gemmes">0</span></span><button class="monnaie roue" id="b-omamori" title="Tes Omamori"><i class="mini-om">守</i><span id="nb-omamori">0</span></button><button class="monnaie roue engrenage" id="b-reglages" aria-label="Réglages"><img class="ico" src="img/reglages.webp" alt=""></button></div>
  </div>
  <div class="gauche">
-  <button class="rond" id="b-boutique"><i>🏮</i>Boutique</button>
-  <button class="rond" id="b-persos"><i>⚔️</i>Samouraï</button>
-  <button class="rond" id="b-quetes"><i>🎯</i>Quêtes<em id="pastille-quetes" class="cache">!</em></button>
-  <button class="rond" id="b-nouveautes"><i>📜</i>Histoire</button>
-  <button class="rond" id="b-inviter"><i>📨</i>Inviter</button>
+  <button class="rond" id="b-boutique"><i><img class="ico" src="img/boutique.webp" alt=""></i>Boutique</button>
+  <button class="rond" id="b-persos"><i><img class="ico" src="img/katana.webp" alt=""></i>Samouraï</button>
+  <button class="rond" id="b-quetes"><i><img class="ico" src="img/quetes.webp" alt=""></i>Quêtes<em id="pastille-quetes" class="cache">!</em></button>
+  <button class="rond" id="b-nouveautes"><i><img class="ico" src="img/histoire.webp" alt=""></i>Histoire</button>
+  <button class="rond" id="b-inviter"><i><img class="ico" src="img/inviter.webp" alt=""></i>Inviter</button>
  </div>
  <div class="nom-perso"><b id="accueil-perso">RONIN</b><span id="accueil-role"></span></div>
  <button id="jouer">JOUER</button>
@@ -316,7 +410,7 @@ body.tactile #salon .btn,body.tactile #choix-perso button{min-height:40px;paddin
   <div class="profil-haut"><span class="avatar grand-av" id="pf-avatar">S</span><div style="flex:1"><label for="pf-nom" style="margin-top:0">Ton pseudo</label><input id="pf-nom" maxlength="14" placeholder="Ton pseudo" autocomplete="off"></div></div>
   <div class="pf-rang" id="pf-rang"></div>
   <div class="pf-stats" id="pf-stats"></div>
-  <h3 style="margin:16px 0 8px">Succès 🏅 <small id="pf-nb-succes" style="color:var(--gris)"></small></h3>
+  <h3 style="margin:16px 0 8px"><img class="ico-titre" src="img/succes.webp" alt=""> Succès <small id="pf-nb-succes" style="color:var(--gris)"></small></h3>
   <div class="pf-succes" id="pf-succes"></div>
   <p class="note">Ta progression est gardée dans ce navigateur. Plus tard : un compte avec mot de passe, pour la retrouver partout.</p>
  </div>
@@ -388,17 +482,17 @@ body.tactile #salon .btn,body.tactile #choix-perso button{min-height:40px;paddin
  <div id="choix-perso" aria-label="Choisis ton personnage"></div>
  <div id="menu-emotes" class="menu-rapide cache"></div>
  <div id="menu-msg" class="menu-rapide cache"></div>
- <div class="ligne-btn"><button class="btn second" id="b-veut-boss" aria-pressed="false" title="Tu veux être tiré au sort pour être l'Oni ?">👹 Je veux être l’Oni</button><button class="btn second" id="b-geste" title="Emotes (touche E)">🙌 Emotes</button><button class="btn second" id="b-msg" title="Messages rapides (touche T)">💬</button><button class="btn second" id="pret" aria-pressed="false">✋ Prêt</button><button class="btn cache" id="lancer">▶ Lancer la partie</button><button class="btn second cache" id="retour">🏯 Retour au lobby</button></div>
+ <div class="ligne-btn"><button class="btn second" id="b-veut-boss" aria-pressed="false" title="Tu veux être tiré au sort pour être l'Oni ?"><img class="ico-btn" src="img/oni.webp" alt=""> Je veux être l’Oni</button><button class="btn second" id="b-geste" title="Emotes (touche E)">🙌 Emotes</button><button class="btn second" id="b-msg" title="Messages rapides (touche T)" aria-label="Messages rapides"><img class="ico-btn" src="img/message.webp" alt=""></button><button class="btn second" id="pret" aria-pressed="false">✋ Prêt</button><button class="btn cache" id="lancer">▶ Lancer la partie</button><button class="btn second cache" id="retour">🏯 Retour au lobby</button></div>
 </div>
 <!-- ===== LE COMBAT ===== -->
 <div id="combat" class="cache">
  <div class="combat-haut">
   <div id="chrono">3:00</div>
-  <div class="barre-oni"><span>👹 L’ONI</span><i><s id="vie-oni"></s></i><small id="vie-oni-txt"></small></div>
+  <div class="barre-oni"><span><img class="ico-barre" src="img/oni.webp" alt=""> L’ONI</span><i><s id="vie-oni"></s></i><small id="vie-oni-txt"></small></div>
  </div>
  <div class="combat-bas">
-  <div class="ma-barre"><span>❤</span><i><s id="ma-vie"></s></i><small id="ma-vie-txt"></small></div>
-  <div class="ma-barre jauge"><span class="pc-seul">✨ <kbd>R</kbd></span><span class="tel-seul">✨</span><i><s id="ma-jauge"></s></i></div>
+  <div class="ma-barre"><span><img class="ico-barre" src="img/vie.webp" alt=""></span><i><s id="ma-vie"></s></i><small id="ma-vie-txt"></small></div>
+  <div class="ma-barre jauge"><span class="pc-seul"><img class="ico-barre" src="img/super.webp" alt=""><kbd>R</kbd></span><span class="tel-seul"><img class="ico-barre" src="img/super.webp" alt=""></span><i><s id="ma-jauge"></s></i></div>
   <p class="combat-aide pc-seul" id="combat-aide"></p>
  </div>
  <div id="ko-txt"></div>
