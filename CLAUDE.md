@@ -21,9 +21,10 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
 - Le dépôt est PUBLIC : n'importe qui peut lire ce qui est dedans. Donc on n'y met JAMAIS un jeu lisible, seulement des jeux CHIFFRÉS.
 - Un jeu chiffré = un dossier avec `index.html` (la porte qui demande le code) + `jeu.bin` (le jeu chiffré, AES-GCM).
   On le fabrique avec `python3 outils/chiffrer.py SOURCE.html DOSSIER/ "Titre" LE_CODE` (le jeu doit tenir en UN fichier HTML).
-- L'accueil vérifie le code avec `commun/verif.bin` (`python3 outils/chiffrer.py --verif commun/verif.bin LE_CODE`).
-- LE CODE n'est écrit NULLE PART dans le dépôt (ni dans un fichier, ni dans un commit). Il le donne lui-même à ses amis.
-  Le même code ouvre tous les jeux ; il est gardé sur l'appareil après la 1re fois.
+- CHAQUE JEU A SON PROPRE CODE (sa demande). Le code de n'importe quel jeu ouvre l'accueil : pour chaque jeu chiffré, faire
+  `python3 outils/chiffrer.py --verif commun/verif/DOSSIER.bin LE_CODE` et ajouter DOSSIER dans la liste VERIF de index.html.
+- LES CODES ne sont écrits NULLE PART dans le dépôt (ni dans un fichier, ni dans un commit). Il les donne lui-même à ses amis.
+  Chaque code est gardé sur l'appareil après la 1re fois.
 - Les sources lisibles restent hors du dépôt (chez Claude). Avant de chiffrer, BROUILLER le code (sa demande : oui).
 - `samourais/` est encore lisible : à passer en jeu chiffré (tout regrouper en un seul HTML, puis chiffrer).
 - Jamais de prénom, d'âge ou d'e-mail sur le site.

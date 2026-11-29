@@ -23,9 +23,10 @@ button{margin-top:12px;width:100%;min-height:48px;border:0;border-radius:12px;ba
  <div id="msg"></div>
 </form>
 <script>
-// La porte : le jeu est CHIFFRÉ dans jeu.bin. Avec le bon code, il s'ouvre ici même (le code est gardé sur cet appareil).
+// La porte : le jeu est CHIFFRÉ dans jeu.bin. Avec le bon code, il s'ouvre ici même (le code de CE jeu est gardé sur cet appareil).
+ // (29/11, sa demande) chaque jeu a SON code.
 (function () {
- var ITER = 150000, octets = null, msg = document.getElementById('msg');
+ var ITER = 150000, octets = null, msg = document.getElementById('msg'), GARDE = 'code:' + location.pathname.replace(/index\.html$/, '');
  function dire(t, non) { msg.textContent = t; msg.className = non ? 'non' : ''; }
  async function ouvrir(code, auto) {
   try {
@@ -34,7 +35,7 @@ button{margin-top:12px;width:100%;min-height:48px;border:0;border-radius:12px;ba
    var base = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
    var cle = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: octets.slice(0, 16), iterations: ITER, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
    var page = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: octets.slice(16, 28) }, cle, octets.slice(28)));
-   try { localStorage.setItem('code_jeux', code); } catch (e) {}
+   try { localStorage.setItem(GARDE, code); } catch (e) {}
    document.open(); document.write(page); document.close();
   } catch (e) {
    if (e === 'reseau') dire('Le jeu ne se charge pas. Vérifie Internet et recharge la page.', true);
@@ -43,7 +44,7 @@ button{margin-top:12px;width:100%;min-height:48px;border:0;border-radius:12px;ba
   }
  }
  document.getElementById('porte').onsubmit = function (e) { e.preventDefault(); ouvrir(document.getElementById('code').value.trim(), false); };
- var garde = null; try { garde = localStorage.getItem('code_jeux'); } catch (e) {}
+ var garde = null; try { garde = localStorage.getItem(GARDE); } catch (e) {}
  if (garde) ouvrir(garde, true);
 })();
 </script>
