@@ -1,6 +1,7 @@
 // SAMOURAÏS — l'accueil (façon Brawl Stars), le lobby et l'arène
 // La caméra : la même que dans Post Aurum et The Last Torch (3e personne, derrière le héros).
 import * as THREE from 'three';
+import { creerHorreur } from './horreur.js';
 import * as Multi from '../commun/multijoueur.js';
 import { PERSOS as TOUS_PERSOS, ACTIFS, SKINS, PRIX_PERSO, parId, skinParId, construire, construireOni, animer, geste, emote } from './persos.js';
 const VERSION = '2026-11-29-style-touches'; // (change à chaque mise à jour : les nouveautés s'ouvrent toutes seules)
@@ -13,7 +14,7 @@ const skinDe = () => 'base'; // (29/11) pas de skins pour l'instant
 
 const $ = id => document.getElementById(id);
 // les réglages (gardés dans le navigateur)
-const REGLAGES_BASE = { qualite: null, sensi: 1, inverser: false, vibrations: true, fps: false, noms: true, musique: 0.5 };
+const REGLAGES_BASE = { qualite: null, sensi: 1, inverser: false, vibrations: true, fps: false, noms: true, musique: 0.5, horreur: true };
 let R = { ...REGLAGES_BASE }; try { R = Object.assign(R, JSON.parse(localStorage.getItem('samourais_reglages') || '{}')); } catch (e) {}
 const sauverR = () => { try { localStorage.setItem('samourais_reglages', JSON.stringify(R)); } catch (e) {} };
 // LES TOUCHES (réglables dans ⚙️) : on garde la touche PHYSIQUE (e.code), pareil en AZERTY et en QWERTY
@@ -56,6 +57,7 @@ function appliquerQualite() {
 }
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+const horreur = creerHorreur(renderer, !TACTILE); // le filtre « jeu d'horreur »
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 220);
 const ciel = new THREE.HemisphereLight('#fff1e0', '#5a6b3a', 1.1); scene.add(ciel);
@@ -397,12 +399,12 @@ new MutationObserver(() => { if (connexionApres && $('f-nouveautes').classList.c
 function dessinerReglages() {
   for (const b of $('r-qualite').children) b.setAttribute('aria-pressed', b.dataset.v === R.qualite);
   $('r-sensi').value = R.sensi; $('r-sensi-v').textContent = '×' + (+R.sensi).toFixed(1);
-  $('r-inverser').checked = R.inverser; $('r-vibrations').checked = R.vibrations; $('r-fps').checked = R.fps; $('r-noms').checked = R.noms;
+  $('r-inverser').checked = R.inverser; $('r-vibrations').checked = R.vibrations; $('r-fps').checked = R.fps; $('r-noms').checked = R.noms; $('r-horreur').checked = R.horreur;
   $('fps').classList.toggle('cache', !R.fps);
 }
 for (const b of $('r-qualite').children) b.onclick = () => { R.qualite = b.dataset.v; sauverR(); appliquerQualite(); dessinerReglages(); };
 $('r-sensi').oninput = () => { R.sensi = +$('r-sensi').value; sauverR(); dessinerReglages(); };
-for (const [id, k] of [['r-inverser', 'inverser'], ['r-vibrations', 'vibrations'], ['r-fps', 'fps'], ['r-noms', 'noms']]) $(id).onchange = () => { R[k] = $(id).checked; sauverR(); dessinerReglages(); };
+for (const [id, k] of [['r-inverser', 'inverser'], ['r-vibrations', 'vibrations'], ['r-fps', 'fps'], ['r-noms', 'noms'], ['r-horreur', 'horreur']]) $(id).onchange = () => { R[k] = $(id).checked; sauverR(); dessinerReglages(); };
 $('r-defaut').onclick = () => { R = { ...REGLAGES_BASE, qualite: TACTILE ? 'moyenne' : 'haute' }; sauverR(); appliquerQualite(); dessinerReglages(); };
 // les touches : on clique sur une touche, puis on appuie sur la nouvelle
 let enAttenteTouche = null;
@@ -439,7 +441,7 @@ $('b-reglages').onclick = ouvrirReglages; $('b-reglages2').onclick = ouvrirRegla
 
 // ----- les nouveautés -----
 const NOUVEAUTES = [
-  { titre: 'Nouveau style et touches réglables', date: '29 novembre', points: ['Une interface toute neuve : boutons en relief, fenêtres en laque et or, icônes peintes', 'Les vraies armes 3D : le katana du Ronin et le kanabō clouté de l’Oni', 'Tourne la caméra avec les flèches du clavier (plus besoin de la souris)', 'Change toutes tes touches dans ⚙️ Réglages → Les touches', 'La musique est retirée, en attendant de vraies musiques'] },
+  { titre: 'Nouveau style et touches réglables', date: '29 novembre', points: ['Une interface toute neuve : boutons en relief, fenêtres en laque et or, icônes peintes', 'Les vraies armes 3D : le katana du Ronin et le kanabō clouté de l’Oni', 'Tourne la caméra avec les flèches du clavier (plus besoin de la souris)', 'Change toutes tes touches dans ⚙️ Réglages → Les touches', 'La musique est retirée, en attendant de vraies musiques', 'Un filtre « jeu d’horreur » : grain de film, bords sombres, couleurs ternies, l’image qui tremble quand on est touché (se coupe dans ⚙️)'] },
   { titre: 'Un accueil vivant', date: '29 novembre', points: ['Ton profil complet (touche ton nom) avec tes stats et tes succès 🏅', 'Les 🧧 Omamori : des récompenses qu’on ouvre dès qu’on les gagne (on ne les achète jamais)', 'Les quêtes de la semaine et le défi du week-end', 'Le ciel de l’accueil suit l’heure réelle', 'Ton samouraï fête tes victoires', 'Gagner donne de l’honneur ; les yens et les Omamori viennent des quêtes, de la connexion, des rangs et des succès'] },
   { titre: 'Le vrai combat contre l’Oni', date: '29 novembre', points: ['Un joueur devient l’Oni géant (👹 « Je veux être l’Oni » dans le lobby), les autres l’affrontent pendant 3 minutes', 'Le samouraï de base, son attaque, son super et son arbre de stats', 'Les rangs (Ashigaru → Shōgun), la série de victoires 🔥, la récompense de connexion et les quêtes du jour', 'Les yens (¥) : à dépenser dans l’arbre de stats', 'L’histoire de la Lune Rouge', 'Les samouraïs ne peuvent pas se blesser entre eux'] },
   { titre: 'Sous pression', date: '29 novembre', points: ['Dans l’arène : bords sombres qui battent, cendres rouges qui montent, brume au sol', 'Des éclairs dans les nuages, et le tonnerre qui fait trembler la caméra', 'Quand tu as peu de vie : ton cœur bat et les couleurs s’éteignent', 'Quand on te touche : l’écran rougit et tremble'] },
@@ -1211,7 +1213,7 @@ function majCamera(dt) {
 // =====================================================================
 // LA BOUCLE
 // =====================================================================
-function redim() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 70 : 60; camera.updateProjectionMatrix(); }
+function redim() { renderer.setSize(innerWidth, innerHeight, false); horreur.redim(); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 70 : 60; camera.updateProjectionMatrix(); }
 addEventListener('resize', redim); redim();
 const proj = new THREE.Vector3();
 function placerEtiquette(div, x, z, pct, haut) {
@@ -1287,7 +1289,12 @@ function boucle(t) {
   if (GONG.t > 0 && GONG.m) { GONG.t = Math.max(0, GONG.t - dt * 0.6); GONG.m.rotation.z = Math.sin(GONG.t * 20) * 0.3 * GONG.t; GONG.m.material.emissiveIntensity = 0.5 + GONG.t * 1.5; }
   if (MANNEQUIN.t > 0 && MANNEQUIN.g) { MANNEQUIN.t = Math.max(0, MANNEQUIN.t - dt * 2); MANNEQUIN.g.rotation.x = Math.sin(MANNEQUIN.t * 18) * 0.15 * MANNEQUIN.t; }
   ciel3d.position.copy(camera.position); ciel3d.rotation.y = horloge * 0.004; // les nuages avancent doucement
-  renderer.render(scene, camera);
+  // le filtre d'horreur : fort dans l'arène, léger dans le lobby, rien à l'accueil
+  const cl = document.body.classList, voulu = !R.horreur ? 0 : cl.contains('arene') ? 1 : cl.contains('en-jeu') ? 0.45 : 0;
+  horreur.force += (voulu - horreur.force) * Math.min(1, dt * 1.5);
+  horreur.danger += ((R.horreur && cl.contains('danger') ? 1 : 0) - horreur.danger) * Math.min(1, dt * 3);
+  horreur.touche = R.horreur ? Math.max(0, Math.min(1, rougir / 0.25)) : 0;
+  horreur.rendre(scene, camera, horloge);
 }
 // (29/11) la musique faite par le code est retirée : Emmanuel cherchera de vraies musiques
 ambiance(heureAmbiance()); appliquerQualite();
