@@ -24,10 +24,13 @@ PORTE = r"""<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#14101a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>🔒 __TITRE__</title>
-<style>
+__MANIFESTE__<style>
 body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#14101a;color:#f5eee4;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 .p{background:#211a29;border:1px solid #3b3046;border-radius:20px;padding:26px 24px;width:min(360px,90vw);text-align:center}
 h1{margin:0 0 6px;font-size:24px}p{color:#b8aec4;margin:0 0 16px}
@@ -82,5 +85,5 @@ if __name__ == "__main__":
     source, dossier, titre, code = sys.argv[1:5]
     os.makedirs(dossier, exist_ok=True)
     open(os.path.join(dossier, "jeu.bin"), "wb").write(chiffrer(open(source, "rb").read(), code))
-    open(os.path.join(dossier, "index.html"), "w", encoding="utf-8").write(PORTE.replace("__TITRE__", html.escape(titre)).replace("__ITER__", str(ITER)))
+    open(os.path.join(dossier, "index.html"), "w", encoding="utf-8").write(PORTE.replace("__TITRE__", html.escape(titre)).replace("__ITER__", str(ITER)).replace("__MANIFESTE__", '<link rel="manifest" href="manifest.json">\n<link rel="apple-touch-icon" href="icone-192.png">\n' if os.path.exists(os.path.join(dossier, "manifest.json")) else ""))
     print(dossier, "->", os.path.getsize(os.path.join(dossier, "jeu.bin")), "octets chiffrés")
