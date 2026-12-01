@@ -19,8 +19,8 @@
 
 const PREFIXE = 'ptitsjeux-emmanuel-';   // pour que nos codes ne croisent pas ceux d'autres jeux
 const MAX_JOUEURS = 10;
-const CADENCE = 50;                       // ms entre deux envois d'état (20 par seconde)
-const DELAI = 110;                        // on montre les autres avec 0,11 s de retard : mouvements fluides
+const CADENCE = 33;                       // ms entre deux envois d'état (30 par seconde) — (01/12) moins de décalage entre les appareils
+const DELAI = 70;                         // on montre les autres avec 0,07 s de retard : fluide, et moins de décalage (01/12)
 const OPTIONS = { debug: 0, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }] } };
 
 const nettoyer = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8);
