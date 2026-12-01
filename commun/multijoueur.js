@@ -66,18 +66,16 @@ class Partie {
     this.id = peer.id; this.ping = hote ? 0 : null; this.fini = false;
     this.moi = { id: peer.id, nom: okNom(infos.nom), couleur: okCouleur(infos.couleur), depuis: Date.now() };
     this._etat = {}; this._infos = new Map(); this._hist = new Map(); this._joueurs = [];
-    this._fJ = []; this._fM = new Map(); this._fFin = []; this._conns = new Map();
+    this._fJ = []; this._fM = new Map(); this._fFin = []; this._fR = []; this._conns = new Map(); this._vu = performance.now(); this._reco = false;
     this._infos.set(this.id, this.moi);
     if (hote) {
       peer.on('connection', c => this._nouveauVenu(c));
       this._tic = setInterval(() => this._diffuser(), CADENCE);
     } else {
-      connHote.on('data', d => this._recuDeHote(d));
-      connHote.on('close', () => this._finir('hote_parti'));
-      connHote.on('error', () => this._finir('connexion_coupee'));
-      connHote.send({ t: 'salut', nom: this.moi.nom, couleur: this.moi.couleur });
-      this._tic = setInterval(() => { if (connHote.open) connHote.send({ t: 'e', e: this._etat }); }, CADENCE);
-      this._tPing = setInterval(() => { if (connHote.open) connHote.send({ t: 'p', h: performance.now() }); }, 2000);
+      this._brancher(connHote);
+      this._tic = setInterval(() => { const c = this.connHote; if (c && c.open && !this._sature(c)) c.send({ t: 'e', e: this._etat }); }, CADENCE);
+      // (01/12) on surveille la connexion : plus rien de l'hôte depuis 7 s → on essaie de se reconnecter
+      this._tPing = setInterval(() => { const c = this.connHote; if (c && c.open) c.send({ t: 'p', h: performance.now() }); if (!this._reco && performance.now() - this._vu > 7000) this._perdu(); }, 1000);
     }
     peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} }); // le serveur de contact a coupé : on se reconnecte (la partie continue)
     this._majJoueurs();
@@ -86,6 +84,7 @@ class Partie {
   // ---------- côté HÔTE ----------
   _nouveauVenu(c) {
     c.on('open', () => {
+      const ancien = this._conns.get(c.peer); if (ancien && ancien !== c) { this._conns.set(c.peer, c); try { ancien.close(); } catch (e) {} return; } // il revient après une coupure
       if (this._conns.size + 1 >= MAX_JOUEURS) { c.send({ t: 'plein' }); setTimeout(() => c.close(), 300); return; }
       this._conns.set(c.peer, c);
     });
@@ -97,17 +96,46 @@ class Partie {
       else if (d.t === 'm' && typeof d.k === 'string') this._moment(d.k.slice(0, 24), d.d, id, true);
       else if (d.t === 'p' && typeof d.h === 'number') c.send({ t: 'pp', h: d.h });
     });
-    const part = () => { this._conns.delete(c.peer); this._infos.delete(c.peer); this._hist.delete(c.peer); this._envoyerListe(); this._majJoueurs(); };
+    const part = () => { if (this._conns.get(c.peer) !== c) return; this._conns.delete(c.peer); this._infos.delete(c.peer); this._hist.delete(c.peer); this._envoyerListe(); this._majJoueurs(); }; // (01/12) un joueur qui revient (même id) garde sa place
     c.on('close', part); c.on('error', part);
   }
   _envoyerListe() { const j = [...this._infos.values()]; for (const c of this._conns.values()) if (c.open) c.send({ t: 'liste', j }); }
   _diffuser() {
     const s = { [this.id]: this._etat };
     for (const id of this._conns.keys()) { const h = this._hist.get(id); if (h && h.length) s[id] = h[h.length - 1].e; }
-    for (const c of this._conns.values()) if (c.open) c.send({ t: 'tous', s });
+    for (const c of this._conns.values()) if (c.open && !this._sature(c)) c.send({ t: 'tous', s });
   }
 
   // ---------- côté JOUEUR ----------
+  _brancher(c) {
+    this.connHote = c; this._vu = performance.now();
+    c.on('data', d => { if (c === this.connHote) { this._vu = performance.now(); this._recuDeHote(d); } });
+    c.on('close', () => { if (c === this.connHote) this._perdu(); });
+    c.on('error', () => { if (c === this.connHote) this._perdu(); });
+    c.send({ t: 'salut', nom: this.moi.nom, couleur: this.moi.couleur });
+  }
+  // (01/12) LA CONNEXION EST COUPÉE (téléphone en veille, wifi qui saute…) : on ne quitte pas tout de suite, on essaie de revenir pendant 25 s
+  async _perdu() {
+    if (this.fini || this._reco) return; this._reco = true;
+    for (const f of this._fR) try { f(true); } catch (e) {}
+    const hoteId = this.connHote && this.connHote.peer, fin = performance.now() + 25000;
+    try { this.connHote && this.connHote.close(); } catch (e) {}
+    while (!this.fini && performance.now() < fin) {
+      try {
+        if (this.peer.disconnected && !this.peer.destroyed) { try { this.peer.reconnect(); } catch (e) {} await new Promise(r => setTimeout(r, 1500)); }
+        const c = await new Promise((ok, non) => {
+          const c2 = this.peer.connect(hoteId, { serialization: 'json', reliable: true });
+          const t = setTimeout(() => { try { c2.close(); } catch (e) {} non(new Error('delai')); }, 6000);
+          c2.once('open', () => { clearTimeout(t); ok(c2); }); c2.once('error', e => { clearTimeout(t); non(e); });
+        });
+        this._brancher(c); this._reco = false;
+        for (const f of this._fR) try { f(false); } catch (e) {}
+        return;
+      } catch (e) { await new Promise(r => setTimeout(r, 1500)); }
+    }
+    this._reco = false; this._finir('connexion_coupee');
+  }
+  _sature(c) { const dc = c && c.dataChannel; return !!(dc && dc.bufferedAmount > 64000); } // le réseau n'arrive plus à suivre : on saute un envoi d'état (le suivant le remplace)
   _recuDeHote(d) {
     if (!d || typeof d !== 'object') return;
     if (d.t === 'tous' && d.s && typeof d.s === 'object') { for (const id in d.s) if (id !== this.id && d.s[id] && typeof d.s[id] === 'object') this._noterEtat(id, d.s[id]); }
@@ -120,6 +148,7 @@ class Partie {
     else if (d.t === 'm' && typeof d.k === 'string') this._moment(d.k, d.d, String(d.de), false);
     else if (d.t === 'pp' && typeof d.h === 'number') this.ping = Math.round(performance.now() - d.h);
     else if (d.t === 'plein') this._finir('partie_pleine');
+    else if (d.t === 'fin') this._finir('hote_parti'); // l'hôte a vraiment quitté
   }
 
   // ---------- commun ----------
@@ -151,6 +180,7 @@ class Partie {
   joueurs() { return this._joueurs; }
   estHote() { return this.hote; }
   quandJoueurs(f) { this._fJ.push(f); f(this._joueurs); return () => { this._fJ = this._fJ.filter(x => x !== f); }; }
+  quandReconnexion(f) { this._fR.push(f); } // (01/12) f(true) : la connexion est coupée, on essaie de revenir ; f(false) : c'est revenu
   quandFin(f) { this._fFin.push(f); return () => { this._fFin = this._fFin.filter(x => x !== f); }; }
   quand(k, f) { if (!this._fM.has(k)) this._fM.set(k, []); this._fM.get(k).push(f); return () => this._fM.set(k, (this._fM.get(k) || []).filter(x => x !== f)); }
   envoyer(k, d) {
@@ -175,7 +205,7 @@ class Partie {
     return h[h.length - 1].e;
   }
   async quitter() {
-    if (this.hote) for (const c of this._conns.values()) try { c.close(); } catch (e) {}
+    if (this.hote) for (const c of this._conns.values()) try { if (c.open) c.send({ t: 'fin' }); setTimeout(() => { try { c.close(); } catch (e) {} }, 150); } catch (e) {}
     else try { this.connHote.close(); } catch (e) {}
     this._fFin = []; this._finir('quitte');
   }
