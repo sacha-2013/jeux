@@ -38,7 +38,8 @@ function nouveauPeer(id) {
   });
 }
 
-export async function creerPartie(jeu, infos = {}) {
+export async function creerPartie(jeu, infos = {}, codeVoulu) {
+  if (codeVoulu) { const code = nettoyer(codeVoulu); const peer = await nouveauPeer(PREFIXE + nettoyer(jeu) + '-' + code); return new Partie(peer, code, infos, true, null); } // (01/12) une partie au code connu (les parties ouvertes) ; si le code est pris : erreur 'unavailable-id'
   for (let essai = 0; essai < 4; essai++) {
     const code = nouveauCode();
     try { const peer = await nouveauPeer(PREFIXE + nettoyer(jeu) + '-' + code); return new Partie(peer, code, infos, true, null); }
