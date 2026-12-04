@@ -15,6 +15,7 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
 
 ## Règles
 - Les jeux doivent marcher sans compte, sur ordinateur et téléphone, et rester fluides.
+  À la place d'un compte (sa décision du 04/12) : un CODE DE SAUVEGARDE dans les Réglages (la progression compressée en un code à copier/coller, sans serveur ni e-mail).
 - Écrire en français (textes du jeu, commentaires, messages de commit).
 
 ## ⚠ Le code des jeux ne doit pas être lisible (sa demande, 29/11)
