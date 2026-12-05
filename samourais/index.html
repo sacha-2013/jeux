@@ -48,7 +48,7 @@ button{margin-top:12px;width:100%;min-height:48px;border:0;border-radius:12px;ba
    var ch = document.getElementById('chargement'), barre = function (k, t) { document.getElementById('ch-barre').style.width = Math.round(k * 100) + '%'; if (t) document.getElementById('ch-txt').textContent = t; };
    ch.classList.add('on');
    if (!octets) { dire('Chargement du jeu…'); barre(0.02, 'Chargement du jeu… 0 %'); var r = await fetch('jeu.bin', { cache: 'no-cache' }); if (!r.ok) throw 'reseau';
-    var total = +r.headers.get('content-length') || 9198494, lu = 0, morceaux = [];
+    var total = +r.headers.get('content-length') || 9197978, lu = 0, morceaux = [];
     if (r.body && r.body.getReader) { var lec = r.body.getReader(); for (;;) { var m = await lec.read(); if (m.done) break; morceaux.push(m.value); lu += m.value.length; var k = Math.min(1, lu / total); barre(k * 0.7, 'Chargement du jeu… ' + Math.round(k * 100) + ' %'); }
      octets = new Uint8Array(lu); var o = 0; for (var q = 0; q < morceaux.length; q++) { octets.set(morceaux[q], o); o += morceaux[q].length; } }
     else octets = new Uint8Array(await r.arrayBuffer()); }
