@@ -34,6 +34,11 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
 - Jamais de prénom, d'âge ou d'e-mail sur le site.
 
 
+## Jeu d'horreur (`horreur/`, depuis le 05/12)
+- Sa décision (05/12) : en ligne SANS code d'accès pour l'instant (pas chiffré), mais le code est BROUILLÉ (javascript-obfuscator).
+- Sources lisibles hors du dépôt : zip « Horreur_sources.zip » (src/ en modules JS + build.sh). Pour y revenir : lui demander ce zip.
+- Étape en cours : les mouvements (partie 1 + partie 2) à valider. Ensuite : casque, gantelet gauche, gantelet droit.
+
 ## État de Samouraïs (05/12)
 - Le jeu est considéré comme TERMINÉ (sa décision) : plus d'hypercharge. Animations validées de l'Oni à ne plus toucher : Attente, Reçoit un coup, Dash, Main rouge, Bond.
 - Pour y revenir : lui demander le zip « Samourais_sources.zip » (mis à jour le 05/12 au soir, avec les outils du squelette de l'Oni en T-pose).
