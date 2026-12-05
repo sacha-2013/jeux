@@ -34,5 +34,9 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
 - Jamais de prénom, d'âge ou d'e-mail sur le site.
 
 
+## État de Samouraïs (05/12)
+- Le jeu est considéré comme TERMINÉ (sa décision) : plus d'hypercharge. Animations validées de l'Oni à ne plus toucher : Attente, Reçoit un coup, Dash, Main rouge, Bond.
+- Pour y revenir : lui demander le zip « Samourais_sources.zip » (mis à jour le 05/12 au soir, avec les outils du squelette de l'Oni en T-pose).
+
 ## Publier
 - Il veut que TOUT soit mis en ligne à chaque fois (29/11).
