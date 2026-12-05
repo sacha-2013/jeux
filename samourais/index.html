@@ -17,6 +17,15 @@ h1{margin:0 0 6px;font-size:24px}p{color:#b8aec4;margin:0 0 16px}
 input{width:100%;box-sizing:border-box;font-size:18px;padding:12px;border-radius:12px;border:2px solid #3b3046;background:#14101a;color:#fff;text-align:center}
 button{margin-top:12px;width:100%;min-height:48px;border:0;border-radius:12px;background:#f2c45a;color:#1a1208;font-weight:800;font-size:17px;cursor:pointer}
 #msg{min-height:22px;margin-top:10px;color:#b8aec4}#msg.non{color:#ff7a66}
+/* (05/12) l'écran de chargement (le jeu est gros : on voit qu'il arrive) */
+#chargement{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 38%,#3a0d12,#14101a 60%,#08060a)}
+#chargement.on{display:flex}
+#chargement .lune{width:min(34vw,150px);height:min(34vw,150px);border-radius:50%;background:radial-gradient(circle at 40% 38%,#ff7a5a,#c0101a 60%,#5a0508);box-shadow:0 0 60px 10px #ff2a1a88;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 90px 22px #ff2a1aaa;transform:scale(1.04)}}
+#chargement h2{margin:0;font-size:min(9vw,40px);letter-spacing:3px;text-shadow:0 0 20px #ff2a1a}
+#chargement .barre{width:min(70vw,340px);height:12px;border-radius:8px;background:#ffffff18;overflow:hidden;border:1px solid #ffffff22}
+#chargement .barre i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c0101a,#ff7a2a,#ffd36a);transition:width .2s}
+#chargement small{color:#b8aec4}
 </style>
 </head>
 <body>
@@ -27,6 +36,7 @@ button{margin-top:12px;width:100%;min-height:48px;border:0;border-radius:12px;ba
  <button>Entrer</button>
  <div id="msg"></div>
 </form>
+<div id="chargement"><div class="lune"></div><h2>Samouraïs</h2><div class="barre"><i id="ch-barre"></i></div><small id="ch-txt">Chargement…</small></div>
 <script>
 // La porte : le jeu est CHIFFRÉ dans jeu.bin. Avec le bon code, il s'ouvre ici même (le code de CE jeu est gardé sur cet appareil).
  // (29/11, sa demande) chaque jeu a SON code.
@@ -35,14 +45,22 @@ button{margin-top:12px;width:100%;min-height:48px;border:0;border-radius:12px;ba
  function dire(t, non) { msg.textContent = t; msg.className = non ? 'non' : ''; }
  async function ouvrir(code, auto) {
   try {
-   if (!octets) { dire('Chargement du jeu…'); var r = await fetch('jeu.bin', { cache: 'no-cache' }); if (!r.ok) throw 'reseau'; octets = new Uint8Array(await r.arrayBuffer()); }
-   dire('Ouverture…');
+   var ch = document.getElementById('chargement'), barre = function (k, t) { document.getElementById('ch-barre').style.width = Math.round(k * 100) + '%'; if (t) document.getElementById('ch-txt').textContent = t; };
+   ch.classList.add('on');
+   if (!octets) { dire('Chargement du jeu…'); barre(0.02, 'Chargement du jeu… 0 %'); var r = await fetch('jeu.bin', { cache: 'no-cache' }); if (!r.ok) throw 'reseau';
+    var total = +r.headers.get('content-length') || 8559038, lu = 0, morceaux = [];
+    if (r.body && r.body.getReader) { var lec = r.body.getReader(); for (;;) { var m = await lec.read(); if (m.done) break; morceaux.push(m.value); lu += m.value.length; var k = Math.min(1, lu / total); barre(k * 0.7, 'Chargement du jeu… ' + Math.round(k * 100) + ' %'); }
+     octets = new Uint8Array(lu); var o = 0; for (var q = 0; q < morceaux.length; q++) { octets.set(morceaux[q], o); o += morceaux[q].length; } }
+    else octets = new Uint8Array(await r.arrayBuffer()); }
+   dire('Ouverture…'); barre(0.75, 'Ouverture…');
    var base = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
    var cle = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: octets.slice(0, 16), iterations: ITER, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
    var page = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: octets.slice(16, 28) }, cle, octets.slice(28)));
    try { localStorage.setItem(GARDE, code); } catch (e) {}
+   try { sessionStorage.setItem('chargement', '0.8'); } catch (e) {} // le jeu continue la même barre
    document.open(); document.write(page); document.close();
   } catch (e) {
+   document.getElementById('chargement').classList.remove('on');
    if (e === 'reseau') dire('Le jeu ne se charge pas. Vérifie Internet et recharge la page.', true);
    else if (!auto) dire('Mauvais code', true);
    else dire('');
