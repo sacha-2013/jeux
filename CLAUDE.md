@@ -37,6 +37,9 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
 ## Jeu d'horreur (`horreur/`, depuis le 05/12)
 - Sa décision (05/12) : en ligne SANS code d'accès pour l'instant (pas chiffré), mais le code est BROUILLÉ (javascript-obfuscator).
 - Sources lisibles hors du dépôt : zip « Horreur_sources.zip » (src/ en modules JS + build.sh). Pour y revenir : lui demander ce zip.
+- Histoire (06/12) : l'équipage avait découvert le parasite (il vit dans l'Ysalium, qui flotte dans l'atmosphère de Kessar-38). Un membre déjà touché s'est libéré et a fait plonger le vaisseau dans cette atmosphère. Il n'y avait qu'UNE capsule qui protège de l'air : l'équipage y a mis le joueur (le seul qui sait utiliser le Lien) le temps de sortir de la zone. La capsule s'est ouverte trop tôt (coupure) → amnésique, danger toujours là. Chaque mécanique doit avoir une explication logique dans le jeu.
+- Mécaniques (06/12, à tester) : blessure ROUGE = membre inutilisable ; sas = checkpoint ; sphères de régénération (soignent tout, se rechargent) ; mort à 100 % d'infection ; prise de contrôle des mutants (F en vision, 8 s, empreinte, puis lien perdu) ; vue par les yeux = un œil (paupières, saccades), chaque mutant différent.
+- Carte : le 1er croquis (couloir + salles) NE LUI PLAÎT PAS. Il veut : au moins 1 h de jeu, salles sur plusieurs étages (réacteur très haut), escalators, vrai monde futuriste, salles logiques. Il a des idées (carte et mutants) : partir des siennes. src/carte.js = brouillon à refaire.
 - Mouvements validés (05/12). Casque fait (06/12). Gantelet gauche fait (06/12). Lobby + touches modifiables (06/12). Se pencher RETIRÉ (les mutants ne voient pas, sauf les plus mutés). Tir avec gravité fait (06/12, à tester). Ensuite : le contrôle des mutants (les nanomachines se répandent dans le corps, pas de poison à part), puis perfectionner la vision. L'asset du héros se fera À LA FIN (sa décision du 06/12).
 
 ## État de Samouraïs (05/12)
