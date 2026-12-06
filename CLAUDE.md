@@ -37,7 +37,7 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
 ## Jeu d'horreur (`horreur/`, depuis le 05/12)
 - Sa décision (05/12) : en ligne SANS code d'accès pour l'instant (pas chiffré), mais le code est BROUILLÉ (javascript-obfuscator).
 - Sources lisibles hors du dépôt : zip « Horreur_sources.zip » (src/ en modules JS + build.sh). Pour y revenir : lui demander ce zip.
-- Mouvements validés (05/12). Étape en cours : le casque (à tester). Ensuite : l'asset du héros (pour qu'il l'anime), puis gantelet gauche, gantelet droit.
+- Mouvements validés (05/12). Étape en cours : le casque (à tester). Ensuite : gantelet gauche, gantelet droit. L'asset du héros se fera À LA FIN (sa décision du 06/12).
 
 ## État de Samouraïs (05/12)
 - Le jeu est considéré comme TERMINÉ (sa décision) : plus d'hypercharge. Animations validées de l'Oni à ne plus toucher : Attente, Reçoit un coup, Dash, Main rouge, Bond.
