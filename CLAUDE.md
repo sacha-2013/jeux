@@ -67,3 +67,9 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
 
 ## Publier
 - Il veut que TOUT soit mis en ligne à chaque fois (29/11).
+
+## Assassin (`assassin/`, depuis le 11/12)
+- Nouveau jeu : on incarne une personne qui doit tuer tous les criminels de la ville (rue, mafias, prison en premier, marché noir plus tard), jeu long, farming, améliorations, plusieurs fins. Piliers : infiltration, combat, farming.
+- v1 (11/12) = prototype des déplacements : ville de nuit générée (îlots, ruelles, voitures, lampadaires) + cour d'entraînement au centre. Perso PROVISOIRE : mannequin « Xbot » (exemples three.js, animations Mixamo idle/walk/run/sneak_pose). À remplacer par son samouraï (samourai.glb, il doit renvoyer Samourais_sources.zip ou le .glb).
+- Mouvements : marche (X), course, sprint (endurance), saut avec élan, accroupi (C), glissade (C en sprint), escalade des rebords jusqu'à 2,35 m, enjambement des murets, réception (lourde au-delà de 4 m), inclinaisons, tête qui suit la caméra, pieds posés au sol. Vue 1re / 3e personne (V). Touches modifiables. Joystick + boutons au téléphone. Jauges bruit + endurance.
+- Pas de code d'accès (comme horreur), code BROUILLÉ (javascript-obfuscator). Sources lisibles hors du dépôt (chez Claude : assassin_src/ ; à lui renvoyer en zip si besoin).
