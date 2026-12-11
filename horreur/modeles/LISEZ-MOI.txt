@@ -1,0 +1,14 @@
+MODÈLES 3D PROVISOIRES trouvés sur internet
+Auteur : Quaternius (https://quaternius.com) — licence CC0 (domaine public : utilisables partout, gratuitement, sans obligation de citer).
+- Props_*, Details_*, Column_* : pack « Ultimate Modular Sci-Fi » (meubles, caisses, ordinateurs, tuyaux, grilles...)
+- Worker, Spacesuit : pack « Ultimate Modular Men » (personnages : servent de base aux MUTANTS provisoires, déformés par le code)
+Copie trouvée sur GitHub : trebeljahr/quaternius-showcase (public/glb).
+fabriquer_modeles.py range tous ces fichiers dans src/modeles_internet.js (en base64) pour que le jeu tienne en un seul fichier.
+Swat.glb : le HÉROS (modèle provisoire), Quaternius « Ultimate Modular Men » (CC0).
+
+AJOUTÉS LE 06/12 (les DÉTAILS : objets de l'équipage, matériel médical, câbles, tuyaux, plafonds) — tous de Quaternius, CC0 :
+- « Modular Sci-Fi » : RoofTile_* (plaques de plafond), Pipes, Details_* en plus.
+- « Survival Pack » : Backpack, Bandages, FirstAidKit(_Hard), WaterBottle_1, Can_*, Battery_*, Radio, Phone, Knife, GasCan, PropaneTank, Trashcan.
+- « Ultimate House Interior Pack » : Bed_Single, Chair_1, Chair_3, Stool, NightStand_1, Drawer_3, Kitchen_Fridge, Bathroom_Sink, Shelf_Small1, Trashcan_Small1, Light_Desk.
+- « Cyberpunk Game Kit » : AC, Cable_*, Computer, Computer_Large, Lever, Light_Square, Lootbox, Pipe_1, Pipe_Corner, Sign_Corner_Hazard, Sign_Small_1.
+(Copie utilisée : github.com/trebeljahr/quaternius-showcase. Certains sont mis à la bonne taille dans modeles.js : ECHELLES.)
