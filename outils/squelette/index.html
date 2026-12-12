@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Squelette du héros</title>
+<style>
+:root{--fond:#15171c;--panneau:#1e2128ee;--encre:#e9e6df;--doux:#9aa0aa;--jaune:#ffd23a;--rouge:#ff5a4a;--vert:#5ad17a;--bord:#ffffff22}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--fond);color:var(--encre);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+#vue{position:fixed;inset:0}
+#vue canvas{display:block;width:100%;height:100%}
+#haut{position:fixed;top:0;left:0;right:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:calc(8px + env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));background:linear-gradient(#15171cee,#15171c00);pointer-events:none}
+#haut>*{pointer-events:auto}
+h1{font-size:16px;margin:0 8px 0 0;font-weight:800;letter-spacing:-.01em}
+button,select{font:inherit;color:var(--encre);background:#2a2e37;border:1px solid var(--bord);border-radius:10px;padding:7px 11px;min-height:38px;cursor:pointer}
+button.on{background:var(--jaune);color:#1a1a1a;border-color:var(--jaune);font-weight:700}
+button.rouge{background:#4a2420;border-color:#ff5a4a66}
+.onglets{display:flex;gap:4px;background:#0d0f13aa;border-radius:12px;padding:3px}
+.onglets button{border:0;background:transparent;min-height:34px}
+.onglets button.on{background:var(--jaune)}
+#panneau{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));width:min(330px,calc(100vw - 20px));max-height:58vh;overflow:auto;background:var(--panneau);border:1px solid var(--bord);border-radius:14px;padding:12px;touch-action:pan-y}
+#panneau h2{font-size:14px;margin:0 0 8px}
+#panneau .ligne{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+#panneau label{display:block;font-size:13px;color:var(--doux);margin-top:8px}
+#panneau input[type=range]{width:100%;height:30px}
+#panneau .val{float:right;color:var(--encre)}
+#info{font-size:13px;color:var(--doux);margin:6px 0 0}
+#selection{font-weight:700;color:var(--jaune)}
+#attente{position:fixed;inset:0;display:grid;place-items:center;background:#15171ccc;font-size:17px;font-weight:700}
+#attente[hidden]{display:none}
+textarea{width:100%;height:120px;background:#0d0f13;color:var(--encre);border:1px solid var(--bord);border-radius:8px;font:12px ui-monospace,Menlo,monospace;user-select:text;-webkit-user-select:text}
+.cache{display:none!important}
+#replier{position:absolute;top:8px;right:8px;min-height:30px;padding:2px 9px}
+@media (max-width:600px){#panneau{max-height:46vh}h1{display:none}}
+</style>
+</head>
+<body>
+<div id="vue"></div>
+<div id="haut">
+  <h1>Squelette du héros</h1>
+  <div class="onglets"><button id="o-placer" class="on">Placer les points</button><button id="o-tester">Tester le pliage</button></div>
+  <button id="v-face">Face</button><button id="v-cote">Côté</button><button id="v-dos">Dos</button><button id="v-dessus">Dessus</button>
+</div>
+
+<div id="panneau">
+  <button id="replier">–</button>
+  <div id="p-placer">
+    <h2>Placer les points</h2>
+    <div id="info">Touche un <b style="color:var(--jaune)">point jaune</b> et fais-le glisser. Ailleurs : tourner la vue (1 doigt), zoomer (2 doigts / molette).</div>
+    <div class="ligne" style="margin-top:8px">Point choisi : <span id="selection">aucun</span></div>
+    <div class="ligne"><button id="b-sym" class="on">Symétrie gauche ↔ droite</button><button id="b-doigts">Doigts</button></div>
+    <label>Transparence du corps <span class="val" id="v-transp">50 %</span></label><input id="r-transp" type="range" min="0" max="90" value="50">
+    <div class="ligne"><button id="b-annuler">Annuler</button><button id="b-reset" class="rouge">Revenir au départ</button></div>
+  </div>
+  <div id="p-tester" class="cache">
+    <h2>Tester le pliage</h2>
+    <div class="ligne"><span style="color:var(--doux);font-size:13px">Côté :</span><button id="c-g" class="on">Gauche</button><button id="c-d">Droite</button><button id="c-2">Les deux</button></div>
+    <div id="curseurs"></div>
+    <div class="ligne"><button id="b-zero">Tout remettre droit</button></div>
+    <label>Animation (trouvées sur internet, Quaternius CC0)</label>
+    <div class="ligne"><select id="s-anim" style="flex:1"></select><button id="b-stop">Stop</button></div>
+  </div>
+  <hr style="border:0;border-top:1px solid var(--bord);margin:12px 0">
+  <div class="ligne"><button id="b-envoyer">Envoyer à Claude</button><button id="b-glb">Télécharger le héros (.glb)</button></div>
+  <div id="zone-envoi" class="cache"><label>Copie ce texte et colle-le à Claude :</label><textarea id="t-envoi" readonly></textarea>
+    <label>Ou colle ici un squelette reçu, puis « Charger » :</label><div class="ligne"><button id="b-charger">Charger le texte collé</button></div></div>
+</div>
+<div id="attente" hidden>Calcul du pliage…</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="outil.js"></script>
+</body>
+</html>
