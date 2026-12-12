@@ -56,7 +56,7 @@ textarea{width:100%;height:120px;background:#0d0f13;color:var(--encre);border:1p
   <div id="p-tester" class="cache">
     <h2>Tester le pliage</h2>
     <div class="ligne"><span style="color:var(--doux);font-size:13px">Côté :</span><button id="c-g" class="on">Gauche</button><button id="c-d">Droite</button><button id="c-2">Les deux</button></div>
-    <label>Taille de la zone de pliage (1 = pli net, 8 = pli large) <span class="val" id="v-zone">2</span></label><input id="r-zone" type="range" min="1" max="8" step="1" value="2">
+    <label>Taille de la zone de pliage autour de chaque articulation <span class="val" id="v-zone">4 cm</span></label><input id="r-zone" type="range" min="0" max="15" step="1" value="4">
     <div id="curseurs"></div>
     <div class="ligne"><button id="b-zero">Tout remettre droit</button></div>
     <label>Animation (trouvées sur internet, Quaternius CC0)</label>
@@ -70,6 +70,6 @@ textarea{width:100%;height:120px;background:#0d0f13;color:var(--encre);border:1p
 <div id="attente" hidden>Calcul du pliage…</div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
-<script type="module" src="outil.js"></script>
+<script type="module" src="outil.js?v=3"></script>
 </body>
 </html>
