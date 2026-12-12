@@ -29,6 +29,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* Interface */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
 #rouge{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#a00000cc 100%)}
+#focus{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,#000000b0 100%);}
 #ralenti{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 40%,#0a2a55aa 100%);}
 #indic{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}
 #indic i{position:absolute;left:-60px;top:-190px;width:120px;height:26px;border-radius:50% 50% 0 0;border-top:6px solid #ff3a2a;filter:drop-shadow(0 0 6px #f00)}
@@ -114,7 +115,7 @@ body.tel .case{width:36px!important;height:36px!important}body.tel #barre-inv .c
   <div id="astuce">Z Q S D bouger · Maj sprint · Espace sauter · F ou clic attaquer · G ou clic droit viser · E inventaire · 1-9 objets · V vue · flèches caméra</div>
   <div id="viseur" class="cache"></div>
   <div id="charge"></div>
-  <div id="rouge"></div><div id="ralenti"></div><div id="indic"><i></i></div>
+  <div id="rouge"></div><div id="focus"></div><div id="ralenti"></div><div id="indic"><i></i></div>
   <div id="mort" class="cache"><b>TU ES MORT</b><span>Une balle, un coup de couteau : ici, ça ne pardonne pas.</span></div>
   <div id="haut"><button id="b-touches">Touches</button></div>
   <div id="etat">
@@ -122,7 +123,7 @@ body.tel .case{width:36px!important;height:36px!important}body.tel #barre-inv .c
     <div><div class="lib"><span>Vie</span></div><div class="jauge" id="vie"><i style="background:#d9d9d9"></i></div></div>
     <div><div class="lib"><span>Bruit</span><span id="e-bruit">silencieux</span></div><div class="jauge" id="bruit"><i></i></div></div>
   </div>
-  <div id="version">prototype v7.3 · IA des criminels</div>
+  <div id="version">prototype v7.4 · focus du combat</div>
 </div>
 
 <div id="tactile" class="cache">
