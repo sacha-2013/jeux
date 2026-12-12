@@ -90,15 +90,6 @@ button{font:inherit;color:inherit;cursor:pointer}
 #t-recharge{right:calc(110px + env(safe-area-inset-right));bottom:calc(168px + env(safe-area-inset-bottom));width:50px!important;height:50px!important;font-size:11px!important}
 #t-poser{right:calc(166px + env(safe-area-inset-right));bottom:calc(168px + env(safe-area-inset-bottom));width:50px!important;height:50px!important;font-size:11px!important}
 #jauge-ralenti i{background:#6fb6ff;width:60%}#jauge-ralenti.actif i{background:#bfe1ff;box-shadow:0 0 8px #6fb6ff}
-#t-journal{right:calc(138px + env(safe-area-inset-right));bottom:calc(214px + env(safe-area-inset-bottom));width:52px!important;height:52px!important;font-size:10px!important}
-#journal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000a;z-index:60;padding:16px;pointer-events:auto}
-#journal.cache{display:none}
-#journal .papier{background:#efe9dc;color:#1b1a17;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:22px 26px;font-family:Georgia,'Times New Roman',serif;box-shadow:0 10px 40px #000}
-#journal h2{font:900 30px/1 Georgia,serif;text-align:center;margin:0 0 4px;letter-spacing:.02em;border-bottom:3px double #1b1a17;padding-bottom:8px}
-#journal .date{text-align:center;font-size:13px;margin:6px 0 14px;font-style:italic}
-#journal h3{font:800 19px/1.15 Georgia,serif;margin:14px 0 4px}
-#journal p{margin:0;font-size:15px;line-height:1.45}
-#journal .fermer{display:block;margin:18px auto 0;font:700 14px system-ui;padding:8px 18px;border:2px solid #1b1a17;background:none;color:#1b1a17;border-radius:6px}
 #t-ralenti{right:calc(80px + env(safe-area-inset-right));bottom:calc(214px + env(safe-area-inset-bottom));width:52px!important;height:52px!important;font-size:10px!important;background:#2a5a9a88!important;border-color:#8cc4ff!important}
 #t-sac{width:48px!important;height:48px!important;font-size:11px!important;bottom:calc(214px + env(safe-area-inset-bottom))}
 #t-sac{right:calc(22px + env(safe-area-inset-right))}
@@ -136,8 +127,7 @@ body.tel .case{width:36px!important;height:36px!important}body.tel #barre-inv .c
     <div><div class="lib"><span>Ralenti</span></div><div class="jauge" id="jauge-ralenti"><i></i></div></div>
     <div><div class="lib"><span>Bruit</span><span id="e-bruit">silencieux</span></div><div class="jauge" id="bruit"><i></i></div></div>
   </div>
-  <div id="horloge">21:00</div>
-  <div id="journal" class="cache"><div class="papier"><h2>LE JOURNAL DE LA VILLE</h2><div class="date"></div><div class="articles"></div><button class="fermer" id="journal-fermer">Fermer (J)</button></div></div><div id="version">prototype v7.9 · niveaux, tueur à gage, journal</div>
+  <div id="horloge">21:00</div><div id="version">prototype v7.9.1 · niveaux, tueur à gage</div>
 </div>
 
 <div id="tactile" class="cache">
@@ -146,7 +136,7 @@ body.tel .case{width:36px!important;height:36px!important}body.tel #barre-inv .c
   <div id="btns">
     <button id="t-attaque">Attaque</button><button id="t-saut">Saut</button><button id="t-glisse">Glisse</button>
     <button id="t-viser">Viser</button><button id="t-accroupi">Ramper</button><button id="t-recharge" class="cache">Recharger</button><button id="t-poser" class="cache">Poser</button><button id="t-ralenti">Ralenti</button>
-    <button id="t-sac">Sac</button><button id="t-journal">Journal</button>
+    <button id="t-sac">Sac</button>
   </div>
 </div>
 <div id="tourne"><div><div class="t">📱</div><p>Tourne ton téléphone</p><small>Le jeu se joue à l'horizontale.<br>Touche l'écran pour continuer quand même.</small></div></div>
