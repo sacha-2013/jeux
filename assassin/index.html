@@ -28,6 +28,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* Interface */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#rouge{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#a00000cc 100%)}
+#ralenti{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 40%,#0a2a55aa 100%);backdrop-filter:saturate(.35) contrast(1.15);-webkit-backdrop-filter:saturate(.35) contrast(1.15)}
+#indic{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}
+#indic i{position:absolute;left:-60px;top:-190px;width:120px;height:26px;border-radius:50% 50% 0 0;border-top:6px solid #ff3a2a;filter:drop-shadow(0 0 6px #f00)}
+#mort{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#000a;color:#fff;text-align:center;padding:0 16px}
+#mort b{font-size:44px;letter-spacing:.08em;color:#ff4a3a}#mort span{color:#ddd}
+#mort.cache{display:none}
+#charge{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;opacity:0;--k:0;background:conic-gradient(#ffd27a calc(var(--k)*360deg),#ffffff22 0);-webkit-mask:radial-gradient(circle,transparent 12px,#000 13px);mask:radial-gradient(circle,transparent 12px,#000 13px);transition:opacity .1s}
+#charge.plein{background:#ff7a3a;box-shadow:0 0 12px #ff7a3a}
 #etat{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));display:grid;gap:8px;min-width:190px}
 #etat .nom{font-weight:700;font-size:18px;text-shadow:0 1px 3px #000}
 .jauge{height:6px;background:#ffffff22;border-radius:3px;overflow:hidden}
@@ -98,12 +107,16 @@ body.tel .case{width:36px!important;height:36px!important}body.tel #barre-inv .c
 <div id="hud" class="cache">
   <div id="astuce">Z Q S D bouger · Maj sprint · Espace sauter · F ou clic attaquer · G ou clic droit viser · E inventaire · 1-9 objets · V vue · flèches caméra</div>
   <div id="viseur" class="cache"></div>
+  <div id="charge"></div>
+  <div id="rouge"></div><div id="ralenti"></div><div id="indic"><i></i></div>
+  <div id="mort" class="cache"><b>TU ES MORT</b><span>Une balle, un coup de couteau : ici, ça ne pardonne pas.</span></div>
   <div id="haut"><button id="b-touches">Touches</button></div>
   <div id="etat">
     <div class="nom" id="e-nom">Debout</div>
+    <div><div class="lib"><span>Vie</span></div><div class="jauge" id="vie"><i style="background:#d9d9d9"></i></div></div>
     <div><div class="lib"><span>Bruit</span><span id="e-bruit">silencieux</span></div><div class="jauge" id="bruit"><i></i></div></div>
   </div>
-  <div id="version">prototype v6.5 · perso provisoire</div>
+  <div id="version">prototype v7.0 · combat (essai)</div>
 </div>
 
 <div id="tactile" class="cache">
