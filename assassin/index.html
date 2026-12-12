@@ -29,6 +29,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* Interface */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
 #rouge{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#a00000cc 100%)}
+#horloge{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:800 15px/1 system-ui,sans-serif;color:#e8e6df;background:#0b0d12a0;padding:6px 12px;border-radius:14px;letter-spacing:.06em;pointer-events:none;z-index:6}
 #focus{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,#000000b0 100%);}
 #ralenti{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 40%,#0a2a55aa 100%);}
 #indic{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}
@@ -126,7 +127,7 @@ body.tel .case{width:36px!important;height:36px!important}body.tel #barre-inv .c
     <div><div class="lib"><span>Ralenti</span></div><div class="jauge" id="jauge-ralenti"><i></i></div></div>
     <div><div class="lib"><span>Bruit</span><span id="e-bruit">silencieux</span></div><div class="jauge" id="bruit"><i></i></div></div>
   </div>
-  <div id="version">prototype v7.7 · IA : secours, braquages, encerclement</div>
+  <div id="horloge">21:00</div><div id="version">prototype v7.8 · la vie des criminels</div>
 </div>
 
 <div id="tactile" class="cache">
