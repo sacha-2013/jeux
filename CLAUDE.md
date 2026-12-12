@@ -138,3 +138,4 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
 - SA DÉCISION (12/12) : 2 VERSIONS du jeu : V1 = le minimum, SANS histoire ; V2 (s'il continue) = histoire, vrai système de police, etc. Puis on enverra le jeu à ChatGPT pour les visuels quand les mécaniques seront finies.
 - HISTOIRE : son « DOCUMENT DE RÉFÉRENCE OFFICIEL » fait avec ChatGPT (12/12) est gardé chez Claude (/home/claude/assassin_histoire/DOCUMENT_REFERENCE_12-12.md, hors dépôt). Il fait foi pour l'histoire (V2). Ne rien inventer sans son accord. 2 points qui ne collent plus : 3e personne (retirée) et les 18 objets (farfelus retirés) → signalés.
 - À SURVEILLER (fluidité) : le 1er coup de couteau fige le test sans carte graphique ~5 s (préparation d'un programme graphique la 1re fois) → précompiler au chargement.
+- SA DÉCISION (12/12, 16h56) : on ne fait PAS tout de suite les autres immeubles (« plusieurs immeubles » de l'étape 2 reporté).
