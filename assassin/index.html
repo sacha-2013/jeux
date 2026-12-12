@@ -54,12 +54,38 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* Téléphone */
 #tactile{position:fixed;inset:0;z-index:6;pointer-events:none}
-#joy{position:absolute;left:calc(28px + env(safe-area-inset-left));bottom:calc(90px + env(safe-area-inset-bottom));width:130px;height:130px;border-radius:50%;background:#ffffff12;border:1px solid #ffffff30;pointer-events:auto}
-#joy i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#ffffff40}
-#btns{position:absolute;right:calc(20px + env(safe-area-inset-right));bottom:calc(70px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,64px);gap:12px;pointer-events:auto}
-#btns button{width:64px;height:64px;border-radius:50%;background:#0b0d12a0;border:1px solid #ffffff40;font-size:12px;font-weight:700}
+#joy{position:absolute;left:calc(70px + env(safe-area-inset-left));bottom:calc(70px + env(safe-area-inset-bottom));width:136px;height:136px;margin:0 0 -68px -68px;border-radius:50%;background:#ffffff10;border:2px solid #ffffff38;opacity:.55;transition:opacity .2s,border-color .15s;pointer-events:none}
+#joy.actif{opacity:1;transition:border-color .15s}
+#joy.sprint{border-color:var(--rouge);box-shadow:0 0 0 4px #e0443a40}
+#joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:#ffffff48;box-shadow:0 2px 8px #0007}
+#joy b{position:absolute;left:50%;top:-24px;transform:translateX(-50%);font-size:11px;font-weight:800;color:#fff;opacity:0;transition:opacity .15s;white-space:nowrap;text-shadow:0 1px 3px #000}
+#joy.sprint b{opacity:1}
+#btns{position:absolute;right:0;bottom:0;width:1px;height:1px}
+#btns button{position:absolute;width:56px;height:56px;margin:0;border-radius:50%;background:#0b0d12a8;border:2px solid #ffffff45;font-size:12px;font-weight:800;color:#fff;pointer-events:auto;-webkit-touch-callout:none;touch-action:none;padding:0}
 #btns button.on{background:var(--rouge);border-color:var(--rouge)}
-body.tel #etat{bottom:calc(240px + env(safe-area-inset-bottom))}
+#btns button.appui{transform:scale(.9);filter:brightness(1.4)}
+#btns button.cache{display:none}
+#t-attaque{right:calc(22px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:88px!important;height:88px!important;font-size:14px!important;background:#e0443a55!important;border-color:#ff8a80aa!important}
+#t-saut{right:calc(124px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:68px!important;height:68px!important;font-size:13px!important}
+#t-glisse{right:calc(128px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom))}
+#t-viser{right:calc(36px + env(safe-area-inset-right));bottom:calc(132px + env(safe-area-inset-bottom));width:62px!important;height:62px!important}
+#t-accroupi{right:calc(196px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));width:52px!important;height:52px!important;font-size:11px!important}
+#t-recharge{right:calc(110px + env(safe-area-inset-right));bottom:calc(168px + env(safe-area-inset-bottom));width:50px!important;height:50px!important;font-size:11px!important}
+#t-sprint,#t-marche,#t-sac{width:48px!important;height:48px!important;font-size:11px!important;bottom:calc(214px + env(safe-area-inset-bottom))}
+#t-sprint{right:calc(22px + env(safe-area-inset-right))}#t-marche{right:calc(78px + env(safe-area-inset-right))}#t-sac{right:calc(134px + env(safe-area-inset-right))}
+#t-ouvrir{position:absolute;left:50%;top:60%;transform:translateX(-50%);height:48px;border-radius:24px;padding:0 22px;background:#e0443ad0;border:2px solid #fff8;font-size:15px;font-weight:800;color:#fff;pointer-events:auto;touch-action:none}
+#t-ouvrir.cache{display:none}
+body.tel #invite{display:none}
+body.tel #etat{top:calc(56px + env(safe-area-inset-top));bottom:auto;left:max(14px,env(safe-area-inset-left));min-width:150px;transform:scale(.85);transform-origin:top left}
+body.tel #astuce{display:none}
+body.tel #version{display:none}
+body.tel #munitions{bottom:calc(270px + env(safe-area-inset-bottom))!important}
+body.tel .case{width:36px!important;height:36px!important}body.tel #barre-inv .case img{width:30px;height:30px}
+#tourne{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:#07080bf2;text-align:center;padding:24px}
+#tourne .t{font-size:56px;line-height:1;display:inline-block;animation:tourne 1.8s ease-in-out infinite}
+@keyframes tourne{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+#tourne p{font-size:17px;font-weight:700;margin:18px 0 6px}#tourne small{color:var(--doux)}
+@media (orientation:portrait){body.tel:not(.portrait-ok) #tourne{display:grid}}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -76,16 +102,19 @@ body.tel #etat{bottom:calc(240px + env(safe-area-inset-bottom))}
     <div class="nom" id="e-nom">Debout</div>
     <div><div class="lib"><span>Bruit</span><span id="e-bruit">silencieux</span></div><div class="jauge" id="bruit"><i></i></div></div>
   </div>
-  <div id="version">prototype v5.5 · perso provisoire</div>
+  <div id="version">prototype v5.6 · perso provisoire</div>
 </div>
 
 <div id="tactile" class="cache">
-  <div id="joy"><i></i></div>
+  <div id="joy"><i></i><b>SPRINT</b></div>
+  <button id="t-ouvrir" class="cache">Ouvrir le coffre</button>
   <div id="btns">
-    <button id="t-glisse">Glisse</button><button id="t-accroupi">Ramper</button><button id="t-saut">Saut</button>
-    <button id="t-marche">Marche</button><button id="t-sprint">Sprint</button>
+    <button id="t-attaque">Attaque</button><button id="t-saut">Saut</button><button id="t-glisse">Glisse</button>
+    <button id="t-viser">Viser</button><button id="t-accroupi">Ramper</button><button id="t-recharge" class="cache">Recharger</button>
+    <button id="t-sprint">Sprint</button><button id="t-marche">Marche</button><button id="t-sac">Sac</button>
   </div>
 </div>
+<div id="tourne"><div><div class="t">📱</div><p>Tourne ton téléphone</p><small>Le jeu se joue à l'horizontale.<br>Touche l'écran pour continuer quand même.</small></div></div>
 
 <div id="panneau" class="cache">
   <div class="boite">
