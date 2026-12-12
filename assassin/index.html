@@ -82,17 +82,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 #btns button.on{background:var(--rouge);border-color:var(--rouge)}
 #btns button.appui{transform:scale(.9);filter:brightness(1.4)}
 #btns button.cache{display:none}
-#t-attaque{right:calc(22px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:88px!important;height:88px!important;font-size:14px!important;background:#e0443a55!important;border-color:#ff8a80aa!important}
-#t-saut{right:calc(124px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:68px!important;height:68px!important;font-size:13px!important}
-#t-glisse{right:calc(128px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom))}
-#t-viser{right:calc(36px + env(safe-area-inset-right));bottom:calc(132px + env(safe-area-inset-bottom));width:62px!important;height:62px!important}
-#t-accroupi{right:calc(196px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));width:52px!important;height:52px!important;font-size:11px!important}
-#t-recharge{right:calc(110px + env(safe-area-inset-right));bottom:calc(168px + env(safe-area-inset-bottom));width:50px!important;height:50px!important;font-size:11px!important}
-#t-poser{right:calc(166px + env(safe-area-inset-right));bottom:calc(168px + env(safe-area-inset-bottom));width:50px!important;height:50px!important;font-size:11px!important}
-#jauge-ralenti i{background:#6fb6ff;width:60%}#jauge-ralenti.actif i{background:#bfe1ff;box-shadow:0 0 8px #6fb6ff}
-#t-ralenti{right:calc(80px + env(safe-area-inset-right));bottom:calc(214px + env(safe-area-inset-bottom));width:52px!important;height:52px!important;font-size:10px!important;background:#2a5a9a88!important;border-color:#8cc4ff!important}
-#t-sac{width:48px!important;height:48px!important;font-size:11px!important;bottom:calc(214px + env(safe-area-inset-bottom))}
-#t-sac{right:calc(22px + env(safe-area-inset-right))}
+#t-attaque{right:calc(20px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));width:92px!important;height:92px!important;font-size:14px!important;background:#e0443a55!important;border-color:#ff8a80!important}
+#t-saut{right:calc(124px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:66px!important;height:66px!important;font-size:13px!important}
+#t-glisse{right:calc(122px + env(safe-area-inset-right));bottom:calc(92px + env(safe-area-inset-bottom))}
+#t-viser{right:calc(32px + env(safe-area-inset-right));bottom:calc(126px + env(safe-area-inset-bottom));width:60px!important;height:60px!important}
+#t-accroupi{right:calc(202px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:50px!important;height:50px!important;font-size:11px!important}
+#t-recharge{right:calc(190px + env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));width:50px!important;height:50px!important;font-size:10px!important}
+#t-poser{right:calc(108px + env(safe-area-inset-right));bottom:calc(160px + env(safe-area-inset-bottom));width:48px!important;height:48px!important;font-size:11px!important}
+
+#t-sac{position:fixed!important;right:calc(118px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));bottom:auto;width:58px!important;height:36px!important;border-radius:10px!important;font-size:12px!important}
 #t-ouvrir{position:absolute;left:50%;top:60%;transform:translateX(-50%);height:48px;border-radius:24px;padding:0 22px;background:#e0443ad0;border:2px solid #fff8;font-size:15px;font-weight:800;color:#fff;pointer-events:auto;touch-action:none}
 #t-ouvrir.cache{display:none}
 body.tel #invite{display:none}
@@ -100,7 +98,8 @@ body.tel #etat{top:calc(56px + env(safe-area-inset-top));bottom:auto;left:max(14
 body.tel #astuce{display:none}
 body.tel #version{display:none}
 body.tel #munitions{bottom:calc(270px + env(safe-area-inset-bottom))!important}
-body.tel .case{width:36px!important;height:36px!important}body.tel #barre-inv .case img{width:30px;height:30px}
+body.tel .case{width:32px!important;height:32px!important}body.tel #barre-inv .case img{width:26px;height:26px}
+body.tel #barre-inv{left:calc(46% - 20px)!important;bottom:calc(6px + env(safe-area-inset-bottom))!important;padding:2px!important}
 #tourne{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:#07080bf2;text-align:center;padding:24px}
 #tourne .t{font-size:56px;line-height:1;display:inline-block;animation:tourne 1.8s ease-in-out infinite}
 @keyframes tourne{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
@@ -124,10 +123,9 @@ body.tel .case{width:36px!important;height:36px!important}body.tel #barre-inv .c
   <div id="etat">
     <div class="nom" id="e-nom">Debout</div>
     <div><div class="lib"><span>Vie</span></div><div class="jauge" id="vie"><i style="background:#d9d9d9"></i></div></div>
-    <div><div class="lib"><span>Ralenti</span></div><div class="jauge" id="jauge-ralenti"><i></i></div></div>
     <div><div class="lib"><span>Bruit</span><span id="e-bruit">silencieux</span></div><div class="jauge" id="bruit"><i></i></div></div>
   </div>
-  <div id="horloge">21:00</div><div id="version">prototype v7.9.1 · niveaux, tueur à gage</div>
+  <div id="horloge">21:00</div><div id="version">prototype v8.0 · des vies toutes différentes</div>
 </div>
 
 <div id="tactile" class="cache">
@@ -135,7 +133,7 @@ body.tel .case{width:36px!important;height:36px!important}body.tel #barre-inv .c
   <button id="t-ouvrir" class="cache">Ouvrir le coffre</button>
   <div id="btns">
     <button id="t-attaque">Attaque</button><button id="t-saut">Saut</button><button id="t-glisse">Glisse</button>
-    <button id="t-viser">Viser</button><button id="t-accroupi">Ramper</button><button id="t-recharge" class="cache">Recharger</button><button id="t-poser" class="cache">Poser</button><button id="t-ralenti">Ralenti</button>
+    <button id="t-viser">Viser</button><button id="t-accroupi">Ramper</button><button id="t-recharge" class="cache">Recharger</button><button id="t-poser" class="cache">Poser</button>
     <button id="t-sac">Sac</button>
   </div>
 </div>
