@@ -88,8 +88,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 #t-accroupi{right:calc(196px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));width:52px!important;height:52px!important;font-size:11px!important}
 #t-recharge{right:calc(110px + env(safe-area-inset-right));bottom:calc(168px + env(safe-area-inset-bottom));width:50px!important;height:50px!important;font-size:11px!important}
 #t-poser{right:calc(166px + env(safe-area-inset-right));bottom:calc(168px + env(safe-area-inset-bottom));width:50px!important;height:50px!important;font-size:11px!important}
-#t-sprint,#t-marche,#t-sac{width:48px!important;height:48px!important;font-size:11px!important;bottom:calc(214px + env(safe-area-inset-bottom))}
-#t-sprint{right:calc(22px + env(safe-area-inset-right))}#t-marche{right:calc(78px + env(safe-area-inset-right))}#t-sac{right:calc(134px + env(safe-area-inset-right))}
+#jauge-ralenti i{background:#6fb6ff;width:60%}#jauge-ralenti.actif i{background:#bfe1ff;box-shadow:0 0 8px #6fb6ff}
+#t-ralenti{right:calc(80px + env(safe-area-inset-right));bottom:calc(214px + env(safe-area-inset-bottom));width:52px!important;height:52px!important;font-size:10px!important;background:#2a5a9a88!important;border-color:#8cc4ff!important}
+#t-sac{width:48px!important;height:48px!important;font-size:11px!important;bottom:calc(214px + env(safe-area-inset-bottom))}
+#t-sac{right:calc(22px + env(safe-area-inset-right))}
 #t-ouvrir{position:absolute;left:50%;top:60%;transform:translateX(-50%);height:48px;border-radius:24px;padding:0 22px;background:#e0443ad0;border:2px solid #fff8;font-size:15px;font-weight:800;color:#fff;pointer-events:auto;touch-action:none}
 #t-ouvrir.cache{display:none}
 body.tel #invite{display:none}
@@ -121,9 +123,10 @@ body.tel .case{width:36px!important;height:36px!important}body.tel #barre-inv .c
   <div id="etat">
     <div class="nom" id="e-nom">Debout</div>
     <div><div class="lib"><span>Vie</span></div><div class="jauge" id="vie"><i style="background:#d9d9d9"></i></div></div>
+    <div><div class="lib"><span>Ralenti</span></div><div class="jauge" id="jauge-ralenti"><i></i></div></div>
     <div><div class="lib"><span>Bruit</span><span id="e-bruit">silencieux</span></div><div class="jauge" id="bruit"><i></i></div></div>
   </div>
-  <div id="version">prototype v7.4 · focus du combat</div>
+  <div id="version">prototype v7.5 · ralenti, redditions, caractères</div>
 </div>
 
 <div id="tactile" class="cache">
@@ -131,8 +134,8 @@ body.tel .case{width:36px!important;height:36px!important}body.tel #barre-inv .c
   <button id="t-ouvrir" class="cache">Ouvrir le coffre</button>
   <div id="btns">
     <button id="t-attaque">Attaque</button><button id="t-saut">Saut</button><button id="t-glisse">Glisse</button>
-    <button id="t-viser">Viser</button><button id="t-accroupi">Ramper</button><button id="t-recharge" class="cache">Recharger</button><button id="t-poser" class="cache">Poser</button>
-    <button id="t-sprint">Sprint</button><button id="t-marche">Marche</button><button id="t-sac">Sac</button>
+    <button id="t-viser">Viser</button><button id="t-accroupi">Ramper</button><button id="t-recharge" class="cache">Recharger</button><button id="t-poser" class="cache">Poser</button><button id="t-ralenti">Ralenti</button>
+    <button id="t-sac">Sac</button>
   </div>
 </div>
 <div id="tourne"><div><div class="t">📱</div><p>Tourne ton téléphone</p><small>Le jeu se joue à l'horizontale.<br>Touche l'écran pour continuer quand même.</small></div></div>
