@@ -30,6 +30,23 @@ button{font:inherit;color:inherit;cursor:pointer}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
 #rouge{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#a00000cc 100%)}
 #horloge{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:800 15px/1 system-ui,sans-serif;color:#e8e6df;background:#0b0d12a0;padding:6px 12px;border-radius:14px;letter-spacing:.06em;pointer-events:none;z-index:6}
+#noir{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:70}
+#boutique{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:#0008;padding:14px;pointer-events:auto}
+#boutique.cache{display:none}
+#boutique .fenetre{width:min(560px,100%);max-height:92vh;display:flex;flex-direction:column;background:#10141b;border:1px solid #6fd0ff55;border-radius:12px;box-shadow:0 10px 40px #000;color:#e8eef5;font:15px/1.35 system-ui,sans-serif;overflow:hidden}
+#boutique .tete{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #ffffff18}
+#boutique .tete b{flex:1;font-size:16px}
+#boutique .tete .argent{font-weight:800;color:#9fe3a8;font-variant-numeric:tabular-nums}
+#boutique button{font:700 14px system-ui;color:#e8eef5;background:#1d2533;border:1px solid #ffffff2a;border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+#boutique button:disabled{opacity:.45;cursor:default}
+#boutique .onglets{display:flex;gap:6px;padding:10px 14px}
+#boutique .onglets button.on{background:#6fd0ff;color:#0b1016;border-color:#6fd0ff}
+#boutique .liste{overflow:auto;padding:4px 14px 14px;display:grid;gap:8px}
+#boutique .article{display:flex;align-items:center;gap:12px;padding:10px 12px;background:#161c27;border-radius:10px}
+#boutique .article div{flex:1;min-width:0}#boutique .article b{display:block}#boutique .article small{display:block;color:#aab6c4}
+#boutique .article button{white-space:nowrap;background:#24442a;border-color:#9fe3a866}
+#boutique .reserve{font-size:13px;color:#ffd27a;padding:2px 2px 6px}
+#etat .argent{font-weight:700}#e-argent{color:#9fe3a8;font-variant-numeric:tabular-nums}
 #focus{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,#000000b0 100%);}
 #ralenti{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 40%,#0a2a55aa 100%);}
 #indic{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}
@@ -123,9 +140,12 @@ body.tel #barre-inv{left:calc(46% - 20px)!important;bottom:calc(6px + env(safe-a
   <div id="etat">
     <div class="nom" id="e-nom">Debout</div>
     <div><div class="lib"><span>Vie</span></div><div class="jauge" id="vie"><i style="background:#d9d9d9"></i></div></div>
+    <div class="lib argent"><span>Argent</span><span id="e-argent">150 €</span></div>
     <div><div class="lib"><span>Bruit</span><span id="e-bruit">silencieux</span></div><div class="jauge" id="bruit"><i></i></div></div>
   </div>
-  <div id="horloge">21:00</div><div id="version">prototype v8.2 · rangs, criminels dans la ville</div>
+  <div id="horloge">21:00</div>
+  <div id="noir"></div>
+  <div id="boutique" class="cache"><div class="fenetre"><div class="tete"><b>L'ordinateur de chez toi</b><span class="argent">0 €</span><button id="boutique-fermer">Fermer</button></div><div class="onglets"><button data-o="balles">Balles</button><button data-o="armes">Armes</button><button data-o="ameliorations">Améliorations</button></div><div class="liste"></div></div></div><div id="version">prototype v8.3 · chez toi, argent, balles</div>
 </div>
 
 <div id="tactile" class="cache">
