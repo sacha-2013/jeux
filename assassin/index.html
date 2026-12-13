@@ -122,6 +122,69 @@ body.tel #barre-inv{left:calc(46% - 20px)!important;bottom:calc(6px + env(safe-a
 @keyframes tourne{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 #tourne p{font-size:17px;font-weight:700;margin:18px 0 6px}#tourne small{color:var(--doux)}
 @media (orientation:portrait){body.tel:not(.portrait-ok) #tourne{display:grid}}
+
+/* ---------- le téléphone du héros (V2) ---------- */
+#telephone{position:fixed;left:max(16px,env(safe-area-inset-left));top:64px;height:min(470px,calc(100vh - 214px));aspect-ratio:0.5;z-index:16;pointer-events:auto;background:#050608;border:2px solid #2a2d33;border-radius:26px;padding:7px;box-shadow:0 10px 30px #000a;font-family:system-ui,sans-serif;color:#e9ecf1;user-select:none;-webkit-user-select:none}
+#telephone.cache{display:none}
+.tel-ecran{position:relative;height:100%;border-radius:20px;overflow:hidden;background:linear-gradient(170deg,#1b2230,#0c0f15 70%);display:flex;flex-direction:column}
+.tel-barre{display:flex;justify-content:space-between;padding:6px 14px 2px;font:600 12px system-ui;color:#fff}
+.tel-res{letter-spacing:-1px;font-size:8px;opacity:.8}
+#tel-contenu{flex:1;min-height:0;display:flex;flex-direction:column}
+.tel-bas{display:flex;justify-content:center;padding:5px 0 7px}
+#tel-maison{width:38%;height:5px;border-radius:3px;border:0;background:#ffffffaa;cursor:pointer;padding:0}
+.tel-apps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 4px;padding:16px 8px}
+.tel-app{background:none;border:0;color:#e9ecf1;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font:500 10.5px system-ui;padding:0}
+.tel-app i{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;box-shadow:inset 0 1px 0 #ffffff30}
+.tel-app svg,.case-tel svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tel-app:active i{transform:scale(.92)}
+.tel-tete{display:flex;align-items:center;gap:4px;padding:2px 8px 6px;border-bottom:1px solid #ffffff14}
+.tel-tete b{font:700 14px system-ui}
+.tel-retour{background:none;border:0;color:#7fb2ff;font:400 26px/1 system-ui;width:28px;height:30px;cursor:pointer;padding:0}
+.tel-defile{flex:1;min-height:0;overflow-y:auto;padding:8px 10px;-webkit-overflow-scrolling:touch}
+.tel-vide{color:#8b93a1;text-align:center;padding:30px 6px;font:500 13px system-ui}
+.tel-objectif i{display:block;width:70px;height:52px;margin:10px auto;border:2px solid #ffffff40;border-radius:6px}
+.tel-journal h3{font:800 13px/1.2 Georgia,serif;margin:10px 0 4px;color:#fff}
+.tel-journal p{font:400 12px/1.4 Georgia,serif;color:#c7ccd5;margin:0}
+.tel-date{font:600 11px system-ui;color:#8b93a1}
+.tel-fiche{font-size:12px}
+.tel-cliche{display:block;width:100%;border-radius:8px;margin-bottom:8px;aspect-ratio:4/3;object-fit:cover;background:#000}
+.tel-nom{font:700 15px system-ui}.tel-nom span{font-weight:600;color:#ff8b7a}
+.tel-sous{color:#9aa2af;margin:2px 0 8px}
+.st-crim{color:#ff6b5c}.st-mort{color:#8b93a1;text-decoration:line-through}.st-ok{color:#7fd49a}
+.tel-fiche dl{display:grid;grid-template-columns:1fr;gap:0;margin:0 0 8px}
+.tel-fiche dt{color:#8b93a1;font-size:10.5px;margin-top:5px}.tel-fiche dd{margin:0}
+.tel-casier{background:#ffffff0d;border-radius:8px;padding:7px 9px}
+.tel-casier b{display:block;font-size:11px;color:#ffb3a8;margin-bottom:3px}
+.tel-casier ul{margin:0;padding-left:16px}.tel-casier p{margin:0;color:#7fd49a}
+.tel-vu{color:#8b93a1;margin-top:7px;font-size:11px}
+.tel-ligne{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;border-bottom:1px solid #ffffff10;padding:6px 0;color:#e9ecf1;text-align:left;cursor:pointer}
+.tel-ligne img,.tel-ligne i{width:44px;height:33px;border-radius:5px;object-fit:cover;background:#ffffff14;flex:none}
+.tel-ligne span{display:flex;flex-direction:column;min-width:0}.tel-ligne b{font:600 13px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tel-ligne small{font-size:11px}
+.tel-btn{display:flex;justify-content:space-between;align-items:center;width:100%;margin:6px 0;padding:11px 12px;border-radius:10px;border:0;background:#ffffff12;color:#e9ecf1;font:500 13px system-ui;cursor:pointer;text-align:left}
+.tel-reglage span{width:36px;height:21px;border-radius:11px;background:#3a3f48;position:relative;transition:.15s}
+.tel-reglage span::after{content:'';position:absolute;left:2px;top:2px;width:17px;height:17px;border-radius:50%;background:#fff;transition:.15s}
+.tel-reglage span.on{background:#3fb760}.tel-reglage span.on::after{left:17px}
+.tel-oublier{justify-content:center;color:#ff8b7a;margin-top:12px}
+.tel-notes{flex:1;margin:8px;resize:none;border:0;border-radius:10px;background:#f4efd8;color:#222;font:16px/1.4 system-ui;padding:10px;user-select:text;-webkit-user-select:text}
+.tel-carte-z{flex:1;position:relative;min-height:0}
+#tel-carte{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.tel-quartier{position:absolute;left:8px;top:6px;font:700 12px system-ui;text-shadow:0 1px 3px #000}
+.tel-zoom{position:absolute;right:6px;bottom:8px;display:flex;flex-direction:column;gap:5px}
+.tel-zoom button{width:32px;height:32px;border-radius:9px;border:0;background:#0c0f15d9;color:#fff;font:600 17px system-ui;cursor:pointer}
+.case-tel{display:grid;place-items:center;background:#ffffff10!important}
+.case-tel.sel{background:#3a74c955!important}
+#viseur-photo{position:fixed;left:50%;top:50%;width:min(46vh,300px);aspect-ratio:4/3;transform:translate(-50%,-50%);z-index:6;pointer-events:none}
+#viseur-photo.cache{display:none}
+#viseur-photo i{position:absolute;width:22px;height:22px;border:0 solid #ffffffcc}
+#viseur-photo i:nth-child(1){left:0;top:0;border-width:2px 0 0 2px}#viseur-photo i:nth-child(2){right:0;top:0;border-width:2px 2px 0 0}
+#viseur-photo i:nth-child(3){left:0;bottom:0;border-width:0 0 2px 2px}#viseur-photo i:nth-child(4){right:0;bottom:0;border-width:0 2px 2px 0}
+#viseur-photo.vu i{border-color:#5ff08a}
+#flash-photo{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:30}
+#flash-photo.go{animation:flashPhoto .35s ease-out}
+@keyframes flashPhoto{0%{opacity:.85}100%{opacity:0}}
+body.tel #telephone{top:calc(8px + env(safe-area-inset-top));height:calc(100vh - 62px - env(safe-area-inset-top) - env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left))}
+body.tel-ouvert #joy:not(.actif){opacity:0}
+body.tel .tel-apps{gap:8px 2px;padding:10px 4px}body.tel .tel-app i{width:38px;height:38px}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -145,7 +208,7 @@ body.tel #barre-inv{left:calc(46% - 20px)!important;bottom:calc(6px + env(safe-a
   </div>
   <div id="horloge">21:00</div>
   <div id="noir"></div>
-  <div id="boutique" class="cache"><div class="fenetre"><div class="tete"><b>L'ordinateur de chez toi</b><span class="argent">0 €</span><button id="boutique-fermer">Fermer</button></div><div class="onglets"><button data-o="balles">Balles</button><button data-o="armes">Armes</button><button data-o="ameliorations">Améliorations</button></div><div class="liste"></div></div></div><div id="version">v9.0</div>
+  <div id="boutique" class="cache"><div class="fenetre"><div class="tete"><b>L'ordinateur de chez toi</b><span class="argent">0 €</span><button id="boutique-fermer">Fermer</button></div><div class="onglets"><button data-o="balles">Balles</button><button data-o="armes">Armes</button><button data-o="ameliorations">Améliorations</button></div><div class="liste"></div></div></div><div id="telephone" class="cache"><div class="tel-ecran"><div class="tel-barre"><span id="tel-heure">21:00</span><span class="tel-res">▂▄▆█</span></div><div id="tel-contenu"></div><div class="tel-bas"><button id="tel-maison" aria-label="Accueil"></button></div></div></div><div id="viseur-photo" class="cache"><i></i><i></i><i></i><i></i></div><div id="flash-photo"></div><div id="version">v9.1</div>
 </div>
 
 <div id="tactile" class="cache">
