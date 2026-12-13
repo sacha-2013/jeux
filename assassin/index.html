@@ -185,6 +185,15 @@ body.tel #barre-inv{left:calc(46% - 20px)!important;bottom:calc(6px + env(safe-a
 body.tel #telephone{top:calc(8px + env(safe-area-inset-top));height:calc(100vh - 62px - env(safe-area-inset-top) - env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left))}
 body.tel-ouvert #joy:not(.actif){opacity:0}
 body.tel .tel-apps{gap:8px 2px;padding:10px 4px}body.tel .tel-app i{width:38px;height:38px}
+
+/* (13/12) les blessures du héros : silhouette à côté de la vie */
+#corps-bless{position:absolute;left:calc(100% + 10px);bottom:-4px;height:74px;width:36px;pointer-events:none}
+#corps-bless.cache{display:none}
+#corps-bless rect{fill:#ffffff30;stroke:#0008;stroke-width:.6;transition:fill .3s}
+#corps-bless .saigne{animation:saigneHud .8s ease-in-out infinite}
+@keyframes saigneHud{50%{fill:#ff1a1a;filter:drop-shadow(0 0 3px #f00)}}
+#corps-bless.interne [data-z="torse"],#corps-bless.interne [data-z="ventre"]{stroke:#c46bff;stroke-width:1.6}
+#charge.soin{background:conic-gradient(#7fd49a calc(var(--k)*360deg),#ffffff22 0)}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -202,13 +211,13 @@ body.tel .tel-apps{gap:8px 2px;padding:10px 4px}body.tel .tel-app i{width:38px;h
   <div id="haut"><button id="b-touches">Touches</button></div>
   <div id="etat">
     <div class="nom" id="e-nom">Debout</div>
-    <div><div class="lib"><span>Vie</span></div><div class="jauge" id="vie"><i style="background:#d9d9d9"></i></div></div>
+    <div style="position:relative"><svg id="corps-bless" class="cache" viewBox="0 0 40 84" aria-hidden="true"><circle cx="20" cy="8" r="6" fill="#ffffff30"/><rect data-z="torse" x="12" y="16" width="16" height="16" rx="3"/><rect data-z="ventre" x="12.5" y="33" width="15" height="11" rx="3"/><rect data-z="brasG" x="4" y="17" width="6.5" height="28" rx="3"/><rect data-z="brasD" x="29.5" y="17" width="6.5" height="28" rx="3"/><rect data-z="jambeG" x="12.5" y="45" width="7" height="36" rx="3"/><rect data-z="jambeD" x="20.5" y="45" width="7" height="36" rx="3"/></svg><div class="lib"><span>Vie</span></div><div class="jauge" id="vie"><i style="background:#d9d9d9"></i></div></div>
     <div class="lib argent"><span>Argent</span><span id="e-argent">150 €</span></div>
     <div><div class="lib"><span>Bruit</span><span id="e-bruit">silencieux</span></div><div class="jauge" id="bruit"><i></i></div></div>
   </div>
   <div id="horloge">21:00</div>
   <div id="noir"></div>
-  <div id="boutique" class="cache"><div class="fenetre"><div class="tete"><b>L'ordinateur de chez toi</b><span class="argent">0 €</span><button id="boutique-fermer">Fermer</button></div><div class="onglets"><button data-o="balles">Balles</button><button data-o="armes">Armes</button><button data-o="ameliorations">Améliorations</button></div><div class="liste"></div></div></div><div id="telephone" class="cache"><div class="tel-ecran"><div class="tel-barre"><span id="tel-heure">21:00</span><span class="tel-res">▂▄▆█</span></div><div id="tel-contenu"></div><div class="tel-bas"><button id="tel-maison" aria-label="Accueil"></button></div></div></div><div id="viseur-photo" class="cache"><i></i><i></i><i></i><i></i></div><div id="flash-photo"></div><div id="version">v9.3</div>
+  <div id="boutique" class="cache"><div class="fenetre"><div class="tete"><b>L'ordinateur de chez toi</b><span class="argent">0 €</span><button id="boutique-fermer">Fermer</button></div><div class="onglets"><button data-o="balles">Balles</button><button data-o="armes">Armes</button><button data-o="soins">Soins</button><button data-o="ameliorations">Améliorations</button></div><div class="liste"></div></div></div><div id="telephone" class="cache"><div class="tel-ecran"><div class="tel-barre"><span id="tel-heure">21:00</span><span class="tel-res">▂▄▆█</span></div><div id="tel-contenu"></div><div class="tel-bas"><button id="tel-maison" aria-label="Accueil"></button></div></div></div><div id="viseur-photo" class="cache"><i></i><i></i><i></i><i></i></div><div id="flash-photo"></div><div id="version">v9.4</div>
 </div>
 
 <div id="tactile" class="cache">
