@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Assassin — prototype</title>
+<style>
+:root{--encre:#f2ede4;--doux:#a9a6a0;--rouge:#d23a2c;--fond:#0b0d12}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--fond);color:var(--encre);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+#scene{position:fixed;inset:0}
+#scene canvas{display:block;width:100%;height:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+.cache{display:none!important}
+
+/* Chargement / départ */
+#accueil{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 100%,#2a1416 0%,#0b0d12 60%);z-index:20;padding:20px}
+#accueil .boite{max-width:460px;width:100%}
+#accueil h1{font-size:44px;line-height:1.02;letter-spacing:-.02em;margin:0 0 6px;font-weight:800}
+#accueil p{margin:0 0 18px;color:var(--doux)}
+#barre{height:4px;background:#ffffff1a;border-radius:2px;overflow:hidden;margin-bottom:18px}
+#barre i{display:block;height:100%;width:0;background:var(--rouge);transition:width .2s}
+#jouer{background:var(--rouge);border:0;border-radius:10px;padding:14px 28px;font-weight:700;font-size:17px}
+#jouer:disabled{opacity:.4}
+#aide-touches{margin-top:20px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;color:var(--doux);font-size:14px}
+#aide-touches b{color:var(--encre);font-weight:600;white-space:nowrap}
+
+/* Interface */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#rouge{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#a00000cc 100%)}
+#horloge{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:800 15px/1 system-ui,sans-serif;color:#e8e6df;background:#0b0d12a0;padding:6px 12px;border-radius:14px;letter-spacing:.06em;pointer-events:none;z-index:6}
+#noir{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:70}
+#boutique{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:#0008;padding:14px;pointer-events:auto}
+#boutique.cache{display:none}
+#boutique .fenetre{width:min(560px,100%);max-height:92vh;display:flex;flex-direction:column;background:#10141b;border:1px solid #6fd0ff55;border-radius:12px;box-shadow:0 10px 40px #000;color:#e8eef5;font:15px/1.35 system-ui,sans-serif;overflow:hidden}
+#boutique .tete{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #ffffff18}
+#boutique .tete b{flex:1;font-size:16px}
+#boutique .tete .argent{font-weight:800;color:#9fe3a8;font-variant-numeric:tabular-nums}
+#boutique button{font:700 14px system-ui;color:#e8eef5;background:#1d2533;border:1px solid #ffffff2a;border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+#boutique button:disabled{opacity:.45;cursor:default}
+#boutique .onglets{display:flex;gap:6px;padding:10px 14px}
+#boutique .onglets button.on{background:#6fd0ff;color:#0b1016;border-color:#6fd0ff}
+#boutique .liste{overflow:auto;padding:4px 14px 14px;display:grid;gap:8px}
+#boutique .article{display:flex;align-items:center;gap:12px;padding:10px 12px;background:#161c27;border-radius:10px}
+#boutique .article div{flex:1;min-width:0}#boutique .article b{display:block}#boutique .article small{display:block;color:#aab6c4}
+#boutique .article button{white-space:nowrap;background:#24442a;border-color:#9fe3a866}
+#boutique .reserve{font-size:13px;color:#ffd27a;padding:2px 2px 6px}
+#etat .argent{font-weight:700}#e-argent{color:#9fe3a8;font-variant-numeric:tabular-nums}
+#focus{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,#000000b0 100%);}
+#ralenti{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 30%,#0a2a55cc 85%,#04122add 100%);box-shadow:inset 0 0 0 3px #7fb6ff66;}
+#indic{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}
+#indic i{position:absolute;left:-60px;top:-190px;width:120px;height:26px;border-radius:50% 50% 0 0;border-top:6px solid #ff3a2a;filter:drop-shadow(0 0 6px #f00)}
+#mort{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#000a;color:#fff;text-align:center;padding:0 16px}
+#mort b{font-size:44px;letter-spacing:.08em;color:#ff4a3a}#mort span{color:#ddd}
+#mort.cache{display:none}
+#charge{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;opacity:0;--k:0;background:conic-gradient(#ffd27a calc(var(--k)*360deg),#ffffff22 0);-webkit-mask:radial-gradient(circle,transparent 12px,#000 13px);mask:radial-gradient(circle,transparent 12px,#000 13px);transition:opacity .1s}
+/* la jauge d'éveil des criminels (au-dessus de leur tête) */
+.eveil{position:fixed;left:0;top:0;width:44px;height:6px;margin:-14px 0 0 -22px;background:#0008;border-radius:3px;pointer-events:none;z-index:4}
+.eveil i{display:block;height:100%;width:0;border-radius:3px;background:#ffd23f}
+.eveil[data-etat=alerte] i,.eveil[data-etat=perdu] i{background:#ff8a3a}
+.eveil b{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font:900 20px system-ui,sans-serif;color:#ffd23f;text-shadow:0 2px 3px #000}
+.eveil.cache{display:none}
+#charge.plein{background:#ff7a3a;box-shadow:0 0 12px #ff7a3a}
+#etat{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));display:grid;gap:8px;min-width:190px}
+#etat .nom{font-weight:700;font-size:18px;text-shadow:0 1px 3px #000}
+.jauge{height:6px;background:#ffffff22;border-radius:3px;overflow:hidden}
+.jauge i{display:block;height:100%;width:100%;border-radius:3px}
+#bruit i{background:linear-gradient(90deg,#7fc77f,#e0c04e 55%,#e0533d)}
+#endu i{background:#e9e4da}
+.lib{font-size:12px;color:var(--doux);display:flex;justify-content:space-between;text-shadow:0 1px 2px #000}
+#haut{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:8px;pointer-events:auto}
+#haut button{background:#0b0d12b0;border:1px solid #ffffff30;border-radius:8px;padding:8px 12px;font-size:14px}
+#viseur{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #0008}
+#astuce{position:absolute;left:max(18px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));font-size:13px;color:var(--doux);text-shadow:0 1px 2px #000;max-width:60vw;transition:opacity 1s}
+#version{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font-size:11px;color:#ffffff55}
+
+/* Touches */
+#panneau{position:fixed;inset:0;display:grid;place-items:center;background:#000a;z-index:30;padding:16px}
+#panneau .boite{background:#15181f;border:1px solid #ffffff22;border-radius:14px;padding:20px;width:min(420px,100%);max-height:90vh;overflow:auto}
+#panneau h2{margin:0 0 12px;font-size:22px}
+#liste{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
+#liste button{min-width:110px;background:#0b0d12;border:1px solid #ffffff30;border-radius:8px;padding:7px 10px}
+#liste button.attend{border-color:var(--rouge);color:var(--rouge)}
+#panneau .bas{display:flex;gap:8px;justify-content:space-between;margin-top:16px}
+#panneau .bas button{background:#0b0d12;border:1px solid #ffffff30;border-radius:8px;padding:9px 14px}
+#panneau .bas button.ok{background:var(--rouge);border-color:var(--rouge)}
+
+/* Téléphone */
+#tactile{position:fixed;inset:0;z-index:6;pointer-events:none}
+#joy{position:absolute;left:calc(70px + env(safe-area-inset-left));bottom:calc(70px + env(safe-area-inset-bottom));width:136px;height:136px;margin:0 0 -68px -68px;border-radius:50%;background:#ffffff10;border:2px solid #ffffff38;opacity:.55;transition:opacity .2s,border-color .15s;pointer-events:none}
+#joy.actif{opacity:1;transition:border-color .15s}
+#joy.sprint{border-color:var(--rouge);box-shadow:0 0 0 4px #e0443a40}
+#joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:#ffffff48;box-shadow:0 2px 8px #0007}
+#joy b{position:absolute;left:50%;top:-24px;transform:translateX(-50%);font-size:11px;font-weight:800;color:#fff;opacity:0;transition:opacity .15s;white-space:nowrap;text-shadow:0 1px 3px #000}
+#joy.sprint b{opacity:1}
+#btns{position:absolute;right:0;bottom:0;width:1px;height:1px}
+#btns button{position:absolute;width:56px;height:56px;margin:0;border-radius:50%;background:#0b0d12a8;border:2px solid #ffffff45;font-size:12px;font-weight:800;color:#fff;pointer-events:auto;-webkit-touch-callout:none;touch-action:none;padding:0}
+#btns button.on{background:var(--rouge);border-color:var(--rouge)}
+#btns button.appui{transform:scale(.9);filter:brightness(1.4)}
+#btns button.cache{display:none}
+#t-attaque{right:calc(20px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));width:92px!important;height:92px!important;font-size:14px!important;background:#e0443a55!important;border-color:#ff8a80!important}
+#t-saut{right:calc(124px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:66px!important;height:66px!important;font-size:13px!important}
+#t-glisse{right:calc(122px + env(safe-area-inset-right));bottom:calc(92px + env(safe-area-inset-bottom))}
+#t-viser{right:calc(32px + env(safe-area-inset-right));bottom:calc(126px + env(safe-area-inset-bottom));width:60px!important;height:60px!important}
+#t-accroupi{right:calc(202px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:50px!important;height:50px!important;font-size:11px!important}
+#t-recharge{right:calc(190px + env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));width:50px!important;height:50px!important;font-size:10px!important}
+#t-lancer{right:calc(108px + env(safe-area-inset-right));bottom:calc(160px + env(safe-area-inset-bottom));width:48px!important;height:48px!important;font-size:11px!important}
+
+#t-sac{position:fixed!important;right:calc(118px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));bottom:auto;width:58px!important;height:36px!important;border-radius:10px!important;font-size:12px!important}
+#t-ouvrir{position:absolute;left:50%;top:60%;transform:translateX(-50%);height:48px;border-radius:24px;padding:0 22px;background:#e0443ad0;border:2px solid #fff8;font-size:15px;font-weight:800;color:#fff;pointer-events:auto;touch-action:none}
+#t-ouvrir.cache{display:none}
+body.tel #invite{display:none}
+body.tel #etat{top:calc(56px + env(safe-area-inset-top));bottom:auto;left:max(14px,env(safe-area-inset-left));min-width:150px;transform:scale(.85);transform-origin:top left}
+#astuce{display:none!important}
+body.tel #version{display:none}
+body.tel #munitions{bottom:calc(270px + env(safe-area-inset-bottom))!important}
+body.tel #barre-inv .case{width:32px!important;height:32px!important}body.tel #barre-inv .case img{width:26px;height:26px}
+body.tel #barre-inv{left:calc(46% - 20px)!important;bottom:calc(6px + env(safe-area-inset-bottom))!important;padding:2px!important}
+#tourne{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:#07080bf2;text-align:center;padding:24px}
+#tourne .t{font-size:56px;line-height:1;display:inline-block;animation:tourne 1.8s ease-in-out infinite}
+@keyframes tourne{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+#tourne p{font-size:17px;font-weight:700;margin:18px 0 6px}#tourne small{color:var(--doux)}
+@media (orientation:portrait){body.tel:not(.portrait-ok) #tourne{display:grid}}
+
+/* ---------- le téléphone du héros (V2) ---------- */
+#telephone{position:fixed;left:max(16px,env(safe-area-inset-left));top:64px;height:min(470px,calc(100vh - 214px));aspect-ratio:0.5;z-index:16;pointer-events:auto;background:#050608;border:2px solid #2a2d33;border-radius:26px;padding:7px;box-shadow:0 10px 30px #000a;font-family:system-ui,sans-serif;color:#e9ecf1;user-select:none;-webkit-user-select:none}
+#telephone.cache{display:none}
+.tel-ecran{position:relative;height:100%;border-radius:20px;overflow:hidden;background:linear-gradient(170deg,#1b2230,#0c0f15 70%);display:flex;flex-direction:column}
+.tel-barre{display:flex;justify-content:space-between;padding:6px 14px 2px;font:600 12px system-ui;color:#fff}
+.tel-res{letter-spacing:-1px;font-size:8px;opacity:.8}
+#tel-contenu{flex:1;min-height:0;display:flex;flex-direction:column}
+.tel-bas{display:flex;justify-content:center;padding:5px 0 7px}
+#tel-maison{width:38%;height:5px;border-radius:3px;border:0;background:#ffffffaa;cursor:pointer;padding:0}
+.tel-apps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 4px;padding:16px 8px}
+.tel-app{background:none;border:0;color:#e9ecf1;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font:500 10.5px system-ui;padding:0}
+.tel-app i{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;box-shadow:inset 0 1px 0 #ffffff30}
+.tel-app svg,.case-tel svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tel-app:active i{transform:scale(.92)}
+.tel-tete{display:flex;align-items:center;gap:4px;padding:2px 8px 6px;border-bottom:1px solid #ffffff14}
+.tel-tete b{font:700 14px system-ui}
+.tel-retour{background:none;border:0;color:#7fb2ff;font:400 26px/1 system-ui;width:28px;height:30px;cursor:pointer;padding:0}
+.tel-defile{flex:1;min-height:0;overflow-y:auto;padding:8px 10px;-webkit-overflow-scrolling:touch}
+.tel-vide{color:#8b93a1;text-align:center;padding:30px 6px;font:500 13px system-ui}
+.tel-objectif i{display:block;width:70px;height:52px;margin:10px auto;border:2px solid #ffffff40;border-radius:6px}
+.tel-journal h3{font:800 13px/1.2 Georgia,serif;margin:10px 0 4px;color:#fff}
+.tel-journal p{font:400 12px/1.4 Georgia,serif;color:#c7ccd5;margin:0}
+.tel-date{font:600 11px system-ui;color:#8b93a1}
+.tel-fiche{font-size:12px}
+.tel-cliche{display:block;width:100%;border-radius:8px;margin-bottom:8px;aspect-ratio:4/3;object-fit:cover;background:#000}
+.tel-nom{font:700 15px system-ui}.tel-nom span{font-weight:600;color:#ff8b7a}
+.tel-sous{color:#9aa2af;margin:2px 0 8px}
+.st-crim{color:#ff6b5c}.st-mort{color:#8b93a1;text-decoration:line-through}.st-ok{color:#7fd49a}
+.tel-fiche dl{display:grid;grid-template-columns:1fr;gap:0;margin:0 0 8px}
+.tel-fiche dt{color:#8b93a1;font-size:10.5px;margin-top:5px}.tel-fiche dd{margin:0}
+.tel-casier{background:#ffffff0d;border-radius:8px;padding:7px 9px}
+.tel-casier b{display:block;font-size:11px;color:#ffb3a8;margin-bottom:3px}
+.tel-casier ul{margin:0;padding-left:16px}.tel-casier p{margin:0;color:#7fd49a}
+.tel-vu{color:#8b93a1;margin-top:7px;font-size:11px}
+.tel-ligne{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;border-bottom:1px solid #ffffff10;padding:6px 0;color:#e9ecf1;text-align:left;cursor:pointer}
+.tel-ligne img,.tel-ligne i{width:44px;height:33px;border-radius:5px;object-fit:cover;background:#ffffff14;flex:none}
+.tel-ligne span{display:flex;flex-direction:column;min-width:0}.tel-ligne b{font:600 13px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tel-ligne small{font-size:11px}
+.tel-btn{display:flex;justify-content:space-between;align-items:center;width:100%;margin:6px 0;padding:11px 12px;border-radius:10px;border:0;background:#ffffff12;color:#e9ecf1;font:500 13px system-ui;cursor:pointer;text-align:left}
+.tel-reglage span{width:36px;height:21px;border-radius:11px;background:#3a3f48;position:relative;transition:.15s}
+.tel-reglage span::after{content:'';position:absolute;left:2px;top:2px;width:17px;height:17px;border-radius:50%;background:#fff;transition:.15s}
+.tel-reglage span.on{background:#3fb760}.tel-reglage span.on::after{left:17px}
+.tel-oublier{justify-content:center;color:#ff8b7a;margin-top:12px}
+.tel-notes{flex:1;margin:8px;resize:none;border:0;border-radius:10px;background:#f4efd8;color:#222;font:16px/1.4 system-ui;padding:10px;user-select:text;-webkit-user-select:text}
+.tel-carte-z{flex:1;position:relative;min-height:0}
+#tel-carte{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.tel-quartier{position:absolute;left:8px;top:6px;font:700 12px system-ui;text-shadow:0 1px 3px #000}
+.tel-zoom{position:absolute;right:6px;bottom:8px;display:flex;flex-direction:column;gap:5px}
+.tel-zoom button{width:32px;height:32px;border-radius:9px;border:0;background:#0c0f15d9;color:#fff;font:600 17px system-ui;cursor:pointer}
+.case-tel{display:grid;place-items:center;background:#ffffff10!important}
+.case-tel.sel{background:#3a74c955!important}
+#viseur-photo{position:fixed;left:50%;top:50%;width:min(46vh,300px);aspect-ratio:4/3;transform:translate(-50%,-50%);z-index:6;pointer-events:none}
+#viseur-photo.cache{display:none}
+#viseur-photo i{position:absolute;width:22px;height:22px;border:0 solid #ffffffcc}
+#viseur-photo i:nth-child(1){left:0;top:0;border-width:2px 0 0 2px}#viseur-photo i:nth-child(2){right:0;top:0;border-width:2px 2px 0 0}
+#viseur-photo i:nth-child(3){left:0;bottom:0;border-width:0 0 2px 2px}#viseur-photo i:nth-child(4){right:0;bottom:0;border-width:0 2px 2px 0}
+#viseur-photo.vu i{border-color:#5ff08a}
+#flash-photo{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:30}
+#flash-photo.go{animation:flashPhoto .35s ease-out}
+@keyframes flashPhoto{0%{opacity:.85}100%{opacity:0}}
+body.tel #telephone{top:calc(8px + env(safe-area-inset-top));height:calc(100vh - 62px - env(safe-area-inset-top) - env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left))}
+body.tel-ouvert #joy:not(.actif){opacity:0}
+body.tel .tel-apps{gap:8px 2px;padding:10px 4px}body.tel .tel-app i{width:38px;height:38px}
+
+/* (13/12) les blessures du héros : silhouette à côté de la vie */
+#corps-bless{position:absolute;left:calc(100% + 10px);bottom:-4px;height:74px;width:36px;pointer-events:none}
+#corps-bless.cache{display:none}
+#corps-bless rect{fill:#ffffff30;stroke:#0008;stroke-width:.6;transition:fill .3s}
+#corps-bless .saigne{animation:saigneHud .8s ease-in-out infinite}
+@keyframes saigneHud{50%{fill:#ff1a1a;filter:drop-shadow(0 0 3px #f00)}}
+#corps-bless.interne [data-z="torse"],#corps-bless.interne [data-z="ventre"]{stroke:#c46bff;stroke-width:1.6}
+#charge.soin{background:conic-gradient(#7fd49a calc(var(--k)*360deg),#ffffff22 0)}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="scene"></div>
+
+<div id="hud" class="cache">
+  <div id="astuce">Z Q S D bouger · Maj sprint · Espace sauter · F ou clic attaquer · G ou clic droit viser · E inventaire · 1-9 objets · V vue · flèches caméra</div>
+  <div id="viseur" class="cache"></div>
+  <div id="charge"></div>
+  <div id="rouge"></div><div id="focus"></div><div id="ralenti"></div><div id="indic"><i></i></div>
+  <div id="mort" class="cache"><b>TU ES MORT</b><span>Une balle, un coup de couteau : ici, ça ne pardonne pas.</span></div>
+  <div id="haut"><button id="b-touches">Touches</button></div>
+  <div id="etat">
+    <div class="nom" id="e-nom">Debout</div>
+    <div style="position:relative"><svg id="corps-bless" class="cache" viewBox="0 0 40 84" aria-hidden="true"><circle cx="20" cy="8" r="6" fill="#ffffff30"/><rect data-z="torse" x="12" y="16" width="16" height="16" rx="3"/><rect data-z="ventre" x="12.5" y="33" width="15" height="11" rx="3"/><rect data-z="brasG" x="4" y="17" width="6.5" height="28" rx="3"/><rect data-z="brasD" x="29.5" y="17" width="6.5" height="28" rx="3"/><rect data-z="jambeG" x="12.5" y="45" width="7" height="36" rx="3"/><rect data-z="jambeD" x="20.5" y="45" width="7" height="36" rx="3"/></svg><div class="lib"><span>Vie</span></div><div class="jauge" id="vie"><i style="background:#d9d9d9"></i></div></div>
+    <div class="lib argent"><span>Argent</span><span id="e-argent">150 €</span></div>
+    <div><div class="lib"><span>Bruit</span><span id="e-bruit">silencieux</span></div><div class="jauge" id="bruit"><i></i></div></div>
+  </div>
+  <div id="horloge">21:00</div>
+  <div id="noir"></div>
+  <div id="boutique" class="cache"><div class="fenetre"><div class="tete"><b>L'ordinateur de chez toi</b><span class="argent">0 €</span><button id="boutique-fermer">Fermer</button></div><div class="onglets"><button data-o="balles">Balles</button><button data-o="armes">Armes</button><button data-o="soins">Soins</button><button data-o="ameliorations">Améliorations</button></div><div class="liste"></div></div></div><div id="telephone" class="cache"><div class="tel-ecran"><div class="tel-barre"><span id="tel-heure">21:00</span><span class="tel-res">▂▄▆█</span></div><div id="tel-contenu"></div><div class="tel-bas"><button id="tel-maison" aria-label="Accueil"></button></div></div></div><div id="viseur-photo" class="cache"><i></i><i></i><i></i><i></i></div><div id="flash-photo"></div><div id="version">v9.9.8</div>
+</div>
+
+<div id="tactile" class="cache">
+  <div id="joy"><i></i><b>SPRINT</b></div>
+  <button id="t-ouvrir" class="cache">Ouvrir le coffre</button>
+  <div id="btns">
+    <button id="t-attaque">Attaque</button><button id="t-saut">Saut</button><button id="t-glisse">Esquive</button>
+    <button id="t-viser">Viser</button><button id="t-accroupi">Ramper</button><button id="t-recharge" class="cache">Recharger</button><button id="t-lancer" class="cache">Lancer</button>
+    <button id="t-sac">Sac</button>
+  </div>
+</div>
+<div id="tourne"><div><div class="t">📱</div><p>Tourne ton téléphone</p><small>Le jeu se joue à l'horizontale.<br>Touche l'écran pour continuer quand même.</small></div></div>
+
+<div id="panneau" class="cache">
+  <div class="boite">
+    <h2>Touches</h2>
+    <div id="liste"></div>
+    <div class="bas"><button id="p-defaut">Par défaut</button><button id="p-ok" class="ok">OK</button></div>
+  </div>
+</div>
+
+<div id="accueil">
+  <div class="boite">
+    <h1>Assassin</h1>
+    <p>Prototype : une ville de nuit, ses toits et ses passants, une cour pour s'entraîner et, juste en face, un immeuble à visiter (la Résidence des Tilleuls). Mets le son.</p>
+    <div id="barre"><i></i></div>
+    <button id="jouer" disabled>Chargement…</button>
+    <div id="aide-touches"></div>
+    <p style="margin-top:14px;font-size:12px">Sons de pas et de chocs : Kenney (CC0). Animations et mannequin des criminels : Quaternius (CC0).</p>
+  </div>
+</div>
+
+<script type="module" src="jeu.js"></script>
+</body>
+</html>
