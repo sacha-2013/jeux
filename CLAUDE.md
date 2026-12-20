@@ -300,4 +300,4 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
   - La police ne CROIT le justicier que s'il a une RÉPUTATION ≥ 5 OU s'il envoie la PHOTO D'UN MORT (photo prise quand la personne est morte : champ mort) → s.police.connu = true, article dans le journal. Inconnu sans preuve : « Vous avez une preuve ? », puis elle raccroche. Connue : chaque moquerie l'énerve (colère) ; donner sa VRAIE position = « Merci pour l'adresse. On arrive. » (dossier urgent là où tu es).
   - Remplace les 2 boutons de la v12.8 (« Signaler quelque chose ici », « Les narguer »).
   - SA DEMANDE (20/12, 18h37) : CE MÊME SYSTÈME de phrases à construire servira AUSSI pour les PNJ, les MESSAGES et les DIALOGUES (à faire après qu'il a validé l'appel).
-  - Idée à lui proposer (pas faite) : la police qui te LOCALISE si tu restes trop longtemps en ligne quand elle te connaît.
+  - SA DÉCISION (20/12, 20h27) : PAS de localisation par la police pendant l'appel : c'est la SPÉCIALITÉ du téléphone du justicier (intraçable). Il testera l'appel plus tard (« je vérifierai après ») ; on passe à la suite.
