@@ -1,0 +1,4 @@
+import fs from 'fs';import {MeshoptSimplifier as S} from 'meshoptimizer';await S.ready;S.useExperimentalFeatures=true;
+const d=JSON.parse(fs.readFileSync('/tmp/lod.json')),f=n=>{const b=fs.readFileSync(n);return new Float32Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length))};const P=f('/tmp/p.bin'),A=f('/tmp/a.bin'),R=[];
+for(const L of d.lods){const o=[];for(const [i,but] of L){const I=Uint32Array.from(d.parts[i]);if(!but)continue;if(I.length/3<=but){o.push(...I);continue}let [r]=S.simplifyWithAttributes(I,P,3,A,5,[.25,.25,.25,.7,.7],null,but*3,.12,[]);if(r.length/3>but*1.25)[r]=S.simplifyWithAttributes(I,P,3,A,5,[.05,.05,.05,.1,.1],null,but*3,1,['Prune']);if(r.length/3>but*1.6&&S.simplifySloppy)[r]=S.simplifySloppy(I,P,3,null,but*3,1);o.push(...r)}R.push(o);console.log(o.length/3)}
+fs.writeFileSync('/tmp/lod_r.json',JSON.stringify(R));
