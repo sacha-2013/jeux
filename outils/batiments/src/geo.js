@@ -109,7 +109,7 @@ export function murs(v, els, matDe, tailleDe) {
   }
   const wt = relief(v, haut0), P0 = xy(v), P = wt ? decaler(P0, wt) : P0;
   if (plat) {
-    trianguler(S, 'goudron', P, H + 0.06, [0, 1, 0], 3); const I = decaler(P, -0.26), E = decaler(P, 0.05), J = decaler(P, -0.31);
+    { const kt = v.terr ? 'toit:' + v.terr : 'goudron'; trianguler(S, kt, P, H + 0.06, [0, 1, 0], v.terr ? tailleDe(kt) : 3); } const I = decaler(P, -0.26), E = decaler(P, 0.05), J = decaler(P, -0.31);
     for (let i = 0; i < P.length; i++) { const j = (i + 1) % P.length, f = F[i], n = [-f.nx, 0, -f.nz], k = matDe(f.g, haut0), t = tailleDe(k), q = (p, y) => [p[0], y, p[1]], L = f.L;
       S.quad(k, q(I[i], H), q(I[j], H), q(I[j], top), q(I[i], top), n, [0, 0], [L / t, 0], [L / t, PARAPET / t], [0, PARAPET / t]);
       const y = top + 0.07, c = 'c:moulure'; S.quad(c, q(E[i], y), q(E[j], y), q(J[j], y), q(J[i], y), [0, 1, 0], [0, 0], [L / 2, 0], [L / 2, .18], [0, .18]); S.quad(c, q(E[i], top), q(E[j], top), q(E[j], y), q(E[i], y), [f.nx, 0, f.nz], [0, 0], [L / 2, 0], [L / 2, .04], [0, .04]); S.quad(c, q(J[i], top), q(J[j], top), q(J[j], y), q(J[i], y), n, [0, 0], [L / 2, 0], [L / 2, .04], [0, .04]); S.quad(c, q(E[i], top), q(E[j], top), q(P[j], top), q(P[i], top), [0, -1, 0], [0, 0], [L / 2, 0], [L / 2, .02], [0, .02]); }

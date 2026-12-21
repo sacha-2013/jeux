@@ -16,6 +16,21 @@ export function hasard(n) { let a = Math.imul(n | 0, 2654435761) >>> 0; return (
 export function toile(w, h, fn, alpha) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (!alpha) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.userData.mimeType = alpha ? 'image/png' : 'image/jpeg'; return t; }
 const S = (o) => new THREE.MeshStandardMaterial({ roughness: 0.9, ...o });
 
+// Les textures de l'utilisateur (murs, sols, toits)
+export const TEX = new Map();
+export function ajouterTexture(id, c, n, m, nom) { const f = (q, srgb) => { const t = new THREE.CanvasTexture(q); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.userData.mimeType = 'image/jpeg'; return t; }; TEX.set(id, { t: f(c, 1), n: n ? f(n) : null, m, nom, im: c }); oublierTexture(id); }
+export function oublierTexture(id) { for (const k of [...cache.keys()]) if (k.split(':')[1] === id) cache.delete(k); }
+// ---------- les sols et les murs de l'intérieur : [nom, taille en m, sol ou mur, dessin, brillance] ----------
+const bruit = (g, w, r, n, a) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${r() < .5 ? '0,0,0' : '255,255,255'},${r() * a})`; g.fillRect(r() * w, r() * w, 1 + r() * 2, 1 + r() * 2); } };
+const lames = (h, s, l, n = 9) => (g, w, r) => { for (let j = 0; j < n; j++) { const o = r() * w; for (let i = 0; i < 3; i++) for (const d of [0, -w]) { const x = (o + i * w / 3) % w + d, q = hasard(j * 31 + i * 7 + h); g.fillStyle = `hsl(${h + q() * 7},${s + q() * 9}%,${l + q() * 10}%)`; g.fillRect(x, j * w / n, w / 3, w / n); for (let k = 0; k < 9; k++) { g.fillStyle = `rgba(40,20,5,${q() * .13})`; g.fillRect(x, j * w / n + q() * w / n, w / 3, 1 + q() * 2); } g.fillStyle = 'rgba(20,10,0,.45)'; g.fillRect(x, j * w / n, 1.5, w / n); } g.fillStyle = 'rgba(20,10,0,.45)'; g.fillRect(0, j * w / n, w, 1.5); } };
+const carreaux = (n, c, joint, m = n, v = .06) => (g, w, r) => { g.fillStyle = joint; g.fillRect(0, 0, w, w); const a = w / n, b = w / m; for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { g.fillStyle = typeof c === 'string' ? c : c[(i + j) % c.length]; g.fillRect(i * a + 2, j * b + 2, a - 4, b - 4); g.fillStyle = `rgba(0,0,0,${r() * v})`; g.fillRect(i * a + 2, j * b + 2, a - 4, b - 4); g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(i * a + 2, j * b + 2, a - 4, 2); } };
+export const INTS = {
+  parquetc: ['Parquet clair', 1.8, 'sol', lames(33, 42, 54), .55], parquets: ['Parquet sombre', 1.8, 'sol', lames(22, 38, 23), .5], carrelage: ['Carrelage blanc', 1.2, 'sol', carreaux(3, '#ecebe6', '#a9a8a2'), .3], cuisine: ['Carrelage gris', 1.2, 'sol', carreaux(4, '#8f9698', '#5e6466'), .35], damier: ['Damier', 1.2, 'sol', carreaux(4, ['#f0eee6', '#23262a'], '#6a6a66'), .3], tomette: ['Tomettes', 1, 'sol', carreaux(5, '#a8573a', '#6e4a3a', 5, .2), .6],
+  moquette: ['Moquette', 1, 'sol', (g, w, r) => { g.fillStyle = '#b5b2ac'; g.fillRect(0, 0, w, w); bruit(g, w, r, 26000, .28); }, 1], betonl: ['Béton lisse', 3, 'sol', (g, w, r) => { g.fillStyle = '#a5a6a4'; g.fillRect(0, 0, w, w); for (let i = 0; i < 50; i++) flou(g, r() * w, r() * w, 30 + r() * 80, r() < .5 ? '70,72,72' : '215,215,210', .09); bruit(g, w, r, 5000, .1); }, .6],
+  peinture: ['Peinture', 2, 'mur', (g, w, r) => { g.fillStyle = '#f6f5f1'; g.fillRect(0, 0, w, w); bruit(g, w, r, 5000, .035); }, .9], faience: ['Carreaux', .9, 'mur', carreaux(3, '#f1f3f2', '#b9bdbb', 6), .2], rayures: ['Rayures', 1.2, 'mur', (g, w, r) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#f4f1e8' : '#d5cfc0'; g.fillRect(i * w / 8, 0, w / 8, w); } bruit(g, w, r, 4000, .04); }, .95],
+  motifs: ['Motifs', 1, 'mur', (g, w, r) => { g.fillStyle = '#efeadd'; g.fillRect(0, 0, w, w); g.strokeStyle = '#b8ab90'; g.fillStyle = '#b8ab90'; g.lineWidth = 4; for (let j = -1; j < 5; j++) for (let i = -1; i < 5; i++) { const x = (i + (j % 2 ? .5 : 0)) * w / 4 + w / 8, y = j * w / 4 + w / 8; for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.beginPath(); g.ellipse(x + Math.cos(a) * 22, y + Math.sin(a) * 22, 17, 7, a, 0, 7); g.stroke(); } g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); } bruit(g, w, r, 3000, .04); }, .95],
+  lambris: ['Lambris', 1, 'mur', (g, w, r) => { lames(29, 40, 42, 9)(g, w, r); const c = document.createElement('canvas'); c.width = c.height = w; const k = c.getContext('2d'); k.translate(w, 0); k.rotate(Math.PI / 2); k.drawImage(g.canvas, 0, 0); g.drawImage(c, 0, 0); }, .6], prison: ['Béton peint', 2, 'mur', (g, w, r) => { g.fillStyle = '#d9d8d0'; g.fillRect(0, 0, w, w); g.strokeStyle = 'rgba(40,40,36,.3)'; g.lineWidth = 3; for (let j = 0; j < 10; j++) { g.strokeRect(-3, j * w / 10, w + 6, w / 10); for (let i = 0; i < 5; i++) { const x = (i + (j % 2) / 2) * w / 5; g.beginPath(); g.moveTo(x, j * w / 10); g.lineTo(x, (j + 1) * w / 10); g.stroke(); } } for (let i = 0; i < 30; i++) flou(g, r() * w, r() * w, 20 + r() * 50, '60,54,40', .08); }, .8],
+};
 // Ce qu'on voit derrière une vitre : 0-1 rideaux, 2 voilage, 3 store, 4 sombre, 5 allumé, 6 magasin
 function dedans(n) {
   return toile(n === 6 ? 512 : 192, 256, (g, w, h) => {
@@ -30,23 +45,26 @@ function dedans(n) {
 }
 export function matiere(k) {
   if (cache.has(k)) return cache.get(k); const [t, a, b] = k.split(':'); let m;
-  if (t === 'mur') m = S({ map: photo(a, 1), normalMap: photo((a === 'brune' ? 'brique' : a === 'claire' ? 'neuve' : a) + '_n'), color: b }); 
+  if ((t === 'mur' || t === 'toit') && TEX.has(a)) { const x = TEX.get(a); m = S({ map: x.t, normalMap: x.n || null, color: b || '#ffffff' }); }
+  else if (t === 'mur') m = S({ map: photo(a, 1), normalMap: photo((a === 'brune' ? 'brique' : a === 'claire' ? 'neuve' : a) + '_n'), color: b }); 
   else if (t === 'toit' && a !== 'zinc') m = S({ map: photo(a, 1), normalMap: photo(a + '_n') });
   else if (t === 'toit') m = S({ map: toile(256, 256, (g, w) => { g.fillStyle = '#8d959b'; g.fillRect(0, 0, w, w); const r = hasard(4); for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(${r() < .5 ? '40,45,50' : '220,225,230'},.05)`; g.fillRect(r() * w, r() * w, 4 + r() * 30, 3 + r() * 9); } for (let i = 0; i < 4; i++) { g.fillStyle = '#5d646a'; g.fillRect(i * 64, 0, 3, w); g.fillStyle = '#b9c0c5'; g.fillRect(i * 64 + 3, 0, 3, w); } }), metalness: .35, roughness: .5 });
   else if (t === 'goudron') m = S({ map: toile(256, 256, (g, w) => { g.fillStyle = '#55575a'; g.fillRect(0, 0, w, w); const r = hasard(9); for (let i = 0; i < 9000; i++) { const v = 50 + r() * 90; g.fillStyle = `rgba(${v},${v},${v},.5)`; g.fillRect(r() * w, r() * w, 1.5, 1.5); } }) });
-  else if (t === 'c' && a === 'moulure') m = S({ map: photo('moulure', 1), color: '#dcd3c2' });
+  else if (t === 'c' && a === 'moulure') m = S({ map: photo('moulure', 1), color: b || '#dcd3c2' });
   else if (t === 'rideau') m = S({ map: photo('rideau', 1), color: b || '#fff', metalness: .3, roughness: .6 });
   else if (t === 'verre') m = new THREE.MeshPhysicalMaterial({ map: dedans(+a), roughness: 0.04, ior: 2.1, envMapIntensity: 1.25, ...(a === '5' ? { emissive: 0xffc27a, emissiveIntensity: .22 } : a === '6' ? { emissive: 0xffd9a0, emissiveIntensity: .1 } : {}) });
   else if (t === 'metal') m = S({ color: a, metalness: .55, roughness: .45 });
   else if (t === 'lum') m = S({ color: a, emissive: a, emissiveIntensity: .9 });
   else if (t === 'tissu') m = S({ map: toile(128, 16, (g, w, h) => { g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = '#f3eee2'; g.fillRect(w / 2, 0, w / 2, h); }), side: THREE.DoubleSide }), m.map.wrapS = m.map.wrapT = THREE.RepeatWrapping;
+  else if (t === 'miroir') m = S({ color: '#dfe6ea', metalness: 1, roughness: .03 });
+  else if (t === 'int') { const d = INTS[a]; m = S({ map: toile(512, 512, (g, w) => d[3](g, w, hasard(a.length * 7 + 5))), color: b || '#ffffff', roughness: d[4] ?? .8 }); }
   else if (t === 'glace') m = S({ color: '#b9d2d6', transparent: true, opacity: .32, roughness: .05, metalness: .2, depthWrite: false });
   else if (t === 'feuille') m = S({ color: '#4d6e35' });
   else m = S({ color: a, roughness: +b || .55 });
   for (const q of ['map', 'normalMap']) if (m[q]) m[q].needsUpdate = m[q].image?.complete || !!m[q].image?.getContext; m.name = k; cache.set(k, m); return m;
 }
 for (const v of [MURS, COUVS]) Object.freeze(v);
-export const tailleMat = k => { const [t, a] = k.split(':'); return t === 'mur' ? MURS[a][1] : t === 'toit' ? COUVS[a][1] : 2; };
+export const tailleMat = k => { const [t, a] = k.split(':'); if (TEX.has(a)) return TEX.get(a).m; if (t === 'int') return INTS[a][1]; return t === 'mur' ? MURS[a][1] : t === 'toit' ? COUVS[a][1] : 2; };
 
 // ---------- les taches ----------
 export const TACHES = { coulure: ['Coulures', 1.4, 2.2], bas: ['Bas de mur sale', 3, 1.1], humide: ['Humidité', 1.8, 1.5], fissure: ['Fissure', 1.1, 1.8], mousse: ['Mousse', 2, 1], rouille: ['Rouille', .7, 1.6], tombe: ['Enduit tombé', 1.4, 1.1], suie: ['Suie', 1.3, 1.6], tag: ['Tag', 2.4, 1.1], affiche: ['Affiches', 1.9, 1.3] };

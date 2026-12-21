@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { hasard } from './matieres.js';
 
-class Atelier {
+export class Atelier {
   constructor() { this.m = new Map(); }
   add(k, g) { if (g.index) g = g.toNonIndexed(); for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a); if (!this.m.has(k)) this.m.set(k, []); this.m.get(k).push(g); return g; }
   b(k, x0, x1, y0, y1, z0, z1) { if (x1 - x0 < .002 || y1 - y0 < .002 || z1 - z0 < .002) return; const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0); g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { const a = Math.abs(n.getX(i)) > .5, c = Math.abs(n.getY(i)) > .5; u.setXY(i, (a ? p.getZ(i) : p.getX(i)) / 2, (c ? p.getZ(i) : p.getY(i)) / 2); } this.add(k, g); }
@@ -23,7 +23,7 @@ class Atelier {
 }
 
 export const PIECES = {}, CATS = ['Fenêtres', 'Portes', 'Boutiques', 'Balcons', 'Décor', 'Équipements', 'Toit'];
-const def = (cat, id, nom, l, h, p, o, f) => { PIECES[id] = { id, nom, cat, l, h, p, dy: 0, col: '#f4f3ef', sur: cat === 'Toit' ? 'toit' : 'mur', ...o, f }; };
+export const def = (cat, id, nom, l, h, p, o, f) => { PIECES[id] = { id, nom, cat, l, h, p, dy: 0, col: '#f4f3ef', sur: cat === 'Toit' ? 'toit' : 'mur', ...o, f }; };
 const PI = 'c:moulure', FER = 'metal:#24282b', ACIER = 'metal:#8d9498';
 
 // ---------- fenêtres ----------

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Créateur de bâtiments</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%232f4152' d='M5 30V9l11-6 11 6v21z'/><path fill='%23ffc53d' d='M10 12h4v5h-4zm8 0h4v5h-4zm-8 9h4v5h-4zm8 0h4v9h-4z'/></svg>">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div id="vue"></div>
@@ -13,16 +13,22 @@
 <header id="haut">
   <button id="nom" title="Changer le nom"></button>
   <span class="grp"><button id="annuler" class="ic" title="Annuler (Ctrl+Z)" aria-label="Annuler"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3"/></svg></button><button id="retablir" class="ic" title="Rétablir (Ctrl+Y)" aria-label="Rétablir"><svg viewBox="0 0 24 24"><path d="m15 5 5 5-5 5M20 10H10a6 6 0 0 0 0 12h3"/></svg></button></span>
+  <button id="aide" title="Comment ça marche ?" aria-label="Aide">?</button>
   <span class="grp" id="vues"><button data-v="angle">Angle</button><button data-v="face">Face</button><button data-v="pieton">Piéton</button></span>
 </header>
 <div id="bulle" role="status" aria-live="polite"></div>
 <div id="outil" hidden></div>
 <section id="panneau"><div id="contenu"></div></section>
 <nav id="onglets"></nav>
+<button id="quitter">Sortir de la visite</button>
+<div id="manette" aria-label="Marcher"><i></i></div>
+<p id="astuce"></p>
+<aside id="guide" hidden></aside>
+<canvas id="fete"></canvas>
 <div id="fond" hidden><div id="boite" role="dialog" aria-modal="true"></div></div>
 <input type="file" id="fichier" hidden>
 <div id="attente">Chargement…</div>
 <script>addEventListener("error",e=>{const a=document.getElementById("attente");if(a&&a.textContent.startsWith("Charg"))a.textContent="Erreur : "+(e.message||"fichier manquant")})</script>
-<script src="outil.js?v=2"></script>
+<script src="outil.js?v=3"></script>
 </body>
 </html>

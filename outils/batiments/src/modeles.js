@@ -25,7 +25,7 @@ export async function lireGlb(buf) { // → morceaux par matière, dans le repè
 export function boiteDe(parts, rot = 0) { const b = new THREE.Box3(), R = new THREE.Matrix4().makeRotationY(rot * Math.PI / 2); for (const p of parts) { p.geo.computeBoundingBox(); b.union(p.geo.boundingBox.clone().applyMatrix4(R)); } return b; }
 // Une fenêtre se cale dans l'épaisseur du mur, un climatiseur contre le mur, une cheminée sur le toit
 export function caler(brut, d) {
-  const b = boiteDe(brut, d.rot), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), kx = d.l / (s.x || 1), ky = d.h / (s.y || 1), kz = d.p / (s.z || 1), z0 = d.trou ? -c.z * kz - .1 : d.sur === 'toit' ? -c.z * kz : -b.min.z * kz;
+  const b = boiteDe(brut, d.rot), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), kx = d.l / (s.x || 1), ky = d.h / (s.y || 1), kz = d.p / (s.z || 1), z0 = d.trou ? -c.z * kz - .1 : d.sur === 'toit' || d.sur === 'dedans' ? -c.z * kz : -b.min.z * kz;
   const M = new THREE.Matrix4().makeTranslation(-c.x * kx, -b.min.y * ky, z0 + (d.av || 0)).multiply(new THREE.Matrix4().makeScale(kx, ky, kz)).multiply(new THREE.Matrix4().makeRotationY((d.rot || 0) * Math.PI / 2));
   return brut.map(p => { const g = p.geo.clone().applyMatrix4(M); return { mat: p.mat, geo: g }; });
 }
