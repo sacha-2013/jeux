@@ -31,6 +31,8 @@ class Tete:
     def d(s,p):return nd.map_coordinates(s.S,((p-s.o)/s.h).T,order=1,mode='nearest')
     def n(s,p):q=((p-s.o)/s.h).T;return unit(np.stack([nd.map_coordinates(s.G[...,i],q,order=1,mode='nearest') for i in range(3)],-1))
 T_={}
+def souple(q,tot): # racine : fidèle au crâne ; la suite : une courbe souple
+    t=np.linspace(0,tot,80);l=lambda s:nd.gaussian_filter1d(q,s,axis=0,mode='nearest');m=(liss((t-.05)/.05)*liss((tot-t)/.05))[:,None];return l(1.6)*(1-m)+l(max(1.6,.022/tot*80))*m
 def pousser(ref,nb,bout,raie=.0,frange=None,onde=(0,.1),vol=.017,larg=.019,lignes=12,graine=3,serre=1.0,cote=0,tube=None,recul=.55,pointe=.985,lmax=9):
     """nb : combien de mèches ; bout : hauteur de la pointe (+ hasard) ; raie : où est la raie ; frange : hauteur de la frange"""
     T=T_.setdefault(ref,Tete(ref));g=np.random.default_rng(graine);V,N,U,F=T.cap[:4];ar=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1)
@@ -49,7 +51,7 @@ def pousser(ref,nb,bout,raie=.0,frange=None,onde=(0,.1),vol=.017,larg=.019,ligne
     yb=bout+dy+g.normal(0,1,n)*(.012 if tube is None else .02)+(cote*np.abs(R[:,0])/.08);yb[fr]=(frange or 0)+dy+g.normal(0,.004,fr.sum())+.10*np.abs(R[fr,0])**1.0*-.12
     ds=.0045;p=R+nn*.001;Q=[p.copy()];L=np.zeros(n);fini=np.zeros(n,bool);LF=np.zeros(n)
     for i in range(170):
-        nn=T.n(p);dist=T.d(p);g_=np.tile([0.,-1.,0.],(n,1));cotes=(~fr)&(p[:,2]>.050);g_[:,2]-=.75*cotes*liss((p[:,2]-.050)/.05);g_[:,0]-=.30*np.sign(p[:,0])*(~fr)*liss((1.50+dy-p[:,1])/.05)*liss((np.abs(p[:,0])-.075)/.03)
+        nn=T.n(p);dist=T.d(p);g_=np.tile([0.,-1.,0.],(n,1));cotes=(~fr)&(p[:,2]>.050);g_[:,2]-=.75*cotes*liss((p[:,2]-.050)/.05);g_[:,0]-=.55*np.sign(p[:,0])*(~fr)*liss((1.545+dy-p[:,1])/.05)*liss((np.abs(p[:,0])-.062)/.03)*liss((p[:,1]-1.43-dy)/.04)
         ep_=(~fr)*liss((1.52+dy-p[:,1])/.06)*liss((np.abs(p[:,0])-.045)/.03);g_[:,2]+=ep_*np.where(p[:,2]>.035,.9*liss((.125-p[:,2])/.05),-.9*liss((p[:,2]+.075)/.05))   # devant ou derrière l'épaule, jamais dessus
         k=.05+.16*liss(L/.09);pres=dist<ep+.006;gt=np.where(pres[:,None],g_-np.minimum((g_*nn).sum(1),0)[:,None]*nn,g_);d=unit(d*(1-k)[:,None]+gt*k[:,None]);d=np.where(pres[:,None],unit(d-np.minimum((d*nn).sum(1),0)[:,None]*nn),d);p=p+d*ds*(~fini)[:,None]
         L+=ds*~fini;e=.0062+.0026*couche+np.where(fr,.002*couche,vol*couche*liss((L-.045)/.09)*liss((T.C[1]+.045-p[:,1])/.09));e=.0045+(e-.0045)*liss(L/.010);   # la racine est plaquée sur le crâne ; le relief ne vient qu'après
@@ -63,7 +65,7 @@ def pousser(ref,nb,bout,raie=.0,frange=None,onde=(0,.1),vol=.017,larg=.019,ligne
     for i in range(n):
         q=Q[i];l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))];tot=l[-1]
         if tot<.03:OK.append(0);Pt.append(np.zeros((lignes,3)));continue
-        q=np.stack([nd.gaussian_filter1d(np.interp(np.linspace(0,tot,80),l,q[:,j]),2.2,mode='nearest') for j in range(3)],1);Pt.append(np.stack([np.interp(np.linspace(0,79,lignes),np.arange(80),q[:,j]) for j in range(3)],1));OK.append(1)
+        q=souple(np.stack([np.interp(np.linspace(0,tot,80),l,q[:,j]) for j in range(3)],1),tot);Pt.append(np.stack([np.interp(np.linspace(0,79,lignes),np.arange(80),q[:,j]) for j in range(3)],1));OK.append(1)
     for i in range(n):
         q=Pt[i]
         if OK[i] and not fr[i] and ((q[:,1]<T.C[1]+.030)&(q[:,1]>1.45+dy)&(q[:,2]>.085)&(np.abs(q[:,0])<xm-.008)).any():OK[i]=0
