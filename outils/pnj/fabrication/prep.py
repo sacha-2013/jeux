@@ -70,7 +70,22 @@ OS=['hips','spine.001','spine.002','spine.003','neck','head']+[a+c for c in('.L'
 P=np.zeros((N,len(OS)))
 for b,L in W.items():
     o=OS.index(os_de(b))
+    if b.startswith('shoulder01'): # le deltoïde suit à moitié le bras : pas de creux quand le bras se lève
+        a=OS.index('upper_arm'+b[-2:])
+        for i,w in L: P[i,o]+=w*.45; P[i,a]+=w*.55
+        continue
     for i,w in L: P[i,o]+=w
+# plis adoucis autour de l'épaule et du coude (la peau se partage sur une zone plus large)
+BF=[[v for v,_ in f] for f in F['body']]; VO=[set() for _ in range(N)]
+for f in BF:
+    for i in range(len(f)): VO[f[i]].add(f[i-1]); VO[f[i-1]].add(f[i])
+P/=np.maximum(P.sum(1,keepdims=True),1e-9)
+for noms,tours in((['upper_arm.L','upper_arm.R'],9),(['forearm.L','forearm.R'],3)):
+    k=[OS.index(n) for n in noms]; m=P[:,k].max(1); z=[i for i in range(N) if VO[i] and .01<m[i]<.985 and P[i,[OS.index('hand.L'),OS.index('hand.R')]].sum()<.01]
+    for _ in range(tours):
+        Q=P.copy()
+        for i in z: Q[i]=.5*P[i]+.5*P[list(VO[i])].mean(0)
+        P=Q
 P=P[utiles]; vide=P.sum(1)<1e-6; P[vide,OS.index('head')]=1
 idx=np.argsort(-P,1)[:,:4]; w=np.take_along_axis(P,idx,1); w/=w.sum(1,keepdims=True); w8=np.round(w*255).astype(int); w8[:,0]+=255-w8.sum(1)
 # --- les morphologies

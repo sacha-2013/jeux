@@ -7,7 +7,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as C from './corps.js'; import * as Q from './pnj.js'; import { fabriquerGlb } from './export.js';
 import { creerGuide } from './guide.js'; import { son, sonActif, reglerSon } from './sons.js'; import * as stock from './stock.js';
 
-const V = '?v=1', $ = i => document.getElementById(i), mobile = matchMedia('(pointer:coarse)').matches, copie = o => JSON.parse(JSON.stringify(o)), essai = new URLSearchParams(location.search);
+const V = '?v=2', $ = i => document.getElementById(i), mobile = matchMedia('(pointer:coarse)').matches, copie = o => JSON.parse(JSON.stringify(o)), essai = new URLSearchParams(location.search);
 const E = (t, p = {}, ...c) => { const e = document.createElement(t); for (const [k, v] of Object.entries(p)) if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v); e.append(...c.flat(9).filter(x => x || x === 0)); return e; };
 const nouvelId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 let bulleT; const dire = t => { const b = $('bulle'); b.textContent = t; b.classList.add('vu'); clearTimeout(bulleT); bulleT = setTimeout(() => b.classList.remove('vu'), 2600); };
