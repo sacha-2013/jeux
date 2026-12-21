@@ -22,6 +22,7 @@
 <div id="fond" hidden><div id="boite" role="dialog" aria-modal="true"></div></div>
 <input type="file" id="fichier" hidden>
 <div id="attente">Chargement…</div>
-<script src="outil.js?v=1"></script>
+<script>addEventListener("error",e=>{const a=document.getElementById("attente");if(a&&a.textContent.startsWith("Charg"))a.textContent="Erreur : "+(e.message||"fichier manquant")})</script>
+<script src="outil.js?v=2"></script>
 </body>
 </html>
