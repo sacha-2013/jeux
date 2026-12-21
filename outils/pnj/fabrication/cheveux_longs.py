@@ -25,7 +25,9 @@ class Tete:
         s.dy=0 if not ref else .118;s.h=.004;s.o=np.array([-.26,1.16+s.dy,-.24]);d=(130,145,128);f=f'sdf_t{ref}.npy'
         if not os.path.exists(f):np.save(f,sdf(['femme.obj','homme.obj'][ref],s.o,s.h,d)[0])
         s.S=nd.gaussian_filter(np.load(f),1.0);s.G=np.stack(np.gradient(nd.gaussian_filter(s.S,2.2),s.h),-1)
-        V,N,U,F,t,_=[p for p in lire('homme_mi_longs' if ref else 'femme_chignon') if not p[5]][0];s.cap=(V,N,U,F,t,0);s.C=np.array([0,1.585+s.dy,.045])
+        V,N,U,F,t,_=[p for p in lire('homme_mi_longs' if ref else 'femme_chignon') if not p[5]][0];V=V.copy()
+        for _ in range(4):V=V+s.n(V)*(.0032-s.d(V))[:,None]   # le dessous : collé au crâne, sous les mèches
+        s.cap=(V,N,U,F,t,0);s.C=np.array([0,1.585+s.dy,.045])
     def d(s,p):return nd.map_coordinates(s.S,((p-s.o)/s.h).T,order=1,mode='nearest')
     def n(s,p):q=((p-s.o)/s.h).T;return unit(np.stack([nd.map_coordinates(s.G[...,i],q,order=1,mode='nearest') for i in range(3)],-1))
 T_={}
@@ -50,7 +52,8 @@ def pousser(ref,nb,bout,raie=.0,frange=None,onde=(0,.1),vol=.017,larg=.019,ligne
         nn=T.n(p);dist=T.d(p);g_=np.tile([0.,-1.,0.],(n,1));cotes=(~fr)&(p[:,2]>.050);g_[:,2]-=.75*cotes*liss((p[:,2]-.050)/.05);g_[:,0]-=.30*np.sign(p[:,0])*(~fr)*liss((1.50+dy-p[:,1])/.05)*liss((np.abs(p[:,0])-.075)/.03)
         ep_=(~fr)*liss((1.52+dy-p[:,1])/.06)*liss((np.abs(p[:,0])-.045)/.03);g_[:,2]+=ep_*np.where(p[:,2]>.035,.9*liss((.125-p[:,2])/.05),-.9*liss((p[:,2]+.075)/.05))   # devant ou derrière l'épaule, jamais dessus
         k=.05+.16*liss(L/.09);pres=dist<ep+.006;gt=np.where(pres[:,None],g_-np.minimum((g_*nn).sum(1),0)[:,None]*nn,g_);d=unit(d*(1-k)[:,None]+gt*k[:,None]);d=np.where(pres[:,None],unit(d-np.minimum((d*nn).sum(1),0)[:,None]*nn),d);p=p+d*ds*(~fini)[:,None]
-        L+=ds*~fini;e=.0068+np.where(fr,.003*couche,vol*couche*(.22+.78*liss((T.C[1]+.075-p[:,1])/.13)));e=.002+(e-.002)*liss(L/.018);m=T.d(p);p=p+T.n(p)*np.clip(e-m,0,.006)[:,None]*(~fini)[:,None]
+        L+=ds*~fini;e=.0062+.0026*couche+np.where(fr,.002*couche,vol*couche*liss((L-.045)/.09)*liss((T.C[1]+.045-p[:,1])/.09));e=.0045+(e-.0045)*liss(L/.010);   # la racine est plaquée sur le crâne ; le relief ne vient qu'après
+        m=T.d(p);p=p+T.n(p)*np.clip(e-m,0,.006)[:,None]*(~fini)[:,None]
         # sur le crâne, la mèche épouse la courbe de la tête ; elle ne s'en détache que sous l'endroit le plus large
         m=T.d(p);colle=liss((p[:,1]-(T.C[1]-.045))/.07);p=p-T.n(p)*(np.clip(m-e,0,.0045)*colle*(~fini))[:,None]
         # jamais devant le visage
@@ -74,9 +77,9 @@ def pousser(ref,nb,bout,raie=.0,frange=None,onde=(0,.1),vol=.017,larg=.019,ligne
     VV,NN_,UU,FF=[],[],[],[];o=0
     if tube is None:
         for i in g.permutation(n):
-            W=larg*(.8+.45*g.random())*(1 if not fr[i] else .8);w=W*(.62+.38*liss(t/.25))*(1-.35*serre*liss((t-.6)/.4));tw=g.normal(0,.22);S_=sd[i]*np.cos(tw)+nm[i]*np.sin(tw);c=g.integers(8);u0=(c+.07)/8;u1=(c+.93)/8;inv=g.random()<.5
+            W=larg*(.8+.45*g.random())*(1 if not fr[i] else .8);w=W*(.62+.38*liss(t/.25))*(1-.35*serre*liss((t-.6)/.4));tw=(g.normal(0,.22)*liss((sl[i]-.05)/.08))[:,None];S_=sd[i]*np.cos(tw)+nm[i]*np.sin(tw);c=g.integers(8);u0=(c+.07)/8;u1=(c+.93)/8;inv=g.random()<.5
             for j,x in enumerate((-.5,0,.5)):
-                VV.append(Pt[i]+S_*(w*x)[:,None]+nm[i]*((.16 if j==1 else 0)*w)[:,None]);NN_.append(unit(nm[i]+S_*x*.7));UU.append(np.c_[np.full(lignes,(u1-(u1-u0)*(x+.5)) if inv else u0+(u1-u0)*(x+.5)),.03+t*(pointe-.03)])
+                q=Pt[i]+S_*(w*x)[:,None]+nm[i]*((.16 if j==1 else 0)*w*liss((sl[i]-.03)/.08))[:,None];q=q+T.n(q)*((T.d(Pt[i])-T.d(q))*(T.d(Pt[i])<.03)*(1-liss((sl[i]-.06)/.08)))[:,None];VV.append(q);NN_.append(unit(nm[i]+S_*x*.7));UU.append(np.c_[np.full(lignes,(u1-(u1-u0)*(x+.5)) if inv else u0+(u1-u0)*(x+.5)),.03+t*(pointe-.03)])
             for a in range(2):
                 for r in range(lignes-1):A=o+a*lignes+r;b=A+lignes;FF+=[(A,A+1,b),(b,A+1,b+1)]
             o+=3*lignes
