@@ -118,3 +118,6 @@ h3{font-size:17px;margin:20px 0 8px;font-weight:700}
 #b-enr:disabled{opacity:.6}
 @media (max-width:760px){#onglets button{font-size:10.5px;padding:0;letter-spacing:-.2px}}
 #boite h2{display:block;margin-top:0}
+
+.gal{grid-auto-rows:auto;max-height:none}.gal .im{background-size:cover}.gal .im.peau{background:#d9a88a center/80% no-repeat}.gal .carte.on{border-color:var(--t2);background:var(--t);color:#fff!important}
+.repli{width:100%;text-align:left;margin:6px 0;position:relative}.repli::after{content:'';position:absolute;right:18px;top:50%;width:9px;height:9px;border:solid currentColor;border-width:0 3px 3px 0;transform:translateY(-70%) rotate(45deg)}.repli.ouvert::after{transform:translateY(-30%) rotate(-135deg)}
