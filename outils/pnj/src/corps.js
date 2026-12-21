@@ -24,10 +24,9 @@ export function ajouter(P, nom, w) { // additionne une morphologie
 const trois = x => ({ min: Math.max(0, 1 - 2 * x), average: 1 - Math.abs(2 * x - 1), max: Math.max(0, 2 * x - 1) });
 const hauteurDe = P => { let a = 1e9, b = -1e9; for (let i = 0; i < H.nv; i++) { const y = P[i * 3 + 1]; if (y < a) a = y; if (y > b) b = y; } return [a, b]; };
 export function modeler(p) { // réglages → points en mètres, pieds au sol
-  const S = { male: p.genre, female: 1 - p.genre }, vieux = Math.min(1, Math.max(0, (p.age - 25) / 55)), G = { young: 1 - vieux, old: vieux }, mu = trois(Math.max(0, Math.min(1, p.muscle))), gros = Math.max(0, (Math.min(1, p.poids) - .58) / .42) + Math.max(0, p.poids - 1) * .7, po = trois(p.poids <= .5 ? Math.max(0, p.poids) : Math.min(1, .5 + (p.poids - .5) * 2.5)), P = new Float32Array(BASE), t = p.origine[0] + p.origine[1] + p.origine[2] || 1, E = { caucasian: p.origine[0] / t, african: p.origine[1] / t, asian: p.origine[2] / t };
+  const S = { male: p.genre, female: 1 - p.genre }, vieux = Math.min(1, Math.max(0, (p.age - 25) / 55)), G = { young: 1 - vieux, old: vieux }, mu = trois(p.muscle), gros = Math.max(0, (p.poids - .58) / .42), po = trois(p.poids <= .5 ? p.poids : Math.min(1, .5 + (p.poids - .5) * 2.5)), P = new Float32Array(BASE), t = p.origine[0] + p.origine[1] + p.origine[2] || 1, E = { caucasian: p.origine[0] / t, african: p.origine[1] / t, asian: p.origine[2] / t };
   for (const s in S) for (const a in G) { for (const e in E) ajouter(P, `e:${e}:${s}:${a}`, E[e] * S[s] * G[a]); for (const m in mu) for (const w in po) ajouter(P, `u:${s}:${a}:${m}:${w}`, S[s] * G[a] * mu[m] * po[w]); }
-  ajouter(P, 'o:gros', gros * 1.15); ajouter(P, 'o:maigre', Math.max(0, 1 - Math.max(0, p.poids) / .4) * .8 + Math.max(0, -p.poids) * .5); ajouter(P, 'o:muscle', Math.max(0, (Math.min(1, p.muscle) - .6) / .4) + Math.max(0, p.muscle - 1) * .9);
-  { const plus = Math.max(0, p.poids - 1), moins = Math.max(0, -p.poids), fort = Math.max(0, p.muscle - 1), fin = Math.max(0, -p.muscle), z = (L, s, w) => { if (w) for (const [k, q] of L) ajouter(P, 'r:' + k + ':' + s, q * w); }; z([['gVentre', 1.3], ['gBras', .7], ['gJambes', .45], ['gFesses', .9]], '+', plus); z([['gVentre', .8], ['gBras', .3], ['gJambes', .3], ['gFesses', .5]], '-', moins); z([['mBras', .5], ['mEpaules', 1], ['mPecs', 1.2], ['mDos', 1.4], ['mJambes', .35]], '+', fort); z([['mBras', .5], ['mEpaules', .8], ['mPecs', 1], ['mDos', 1], ['mJambes', .4]], '-', fin); } // au-delà de 0 et 100 : les extrêmes
+  ajouter(P, 'o:gros', gros * 1.15); ajouter(P, 'o:maigre', Math.max(0, 1 - p.poids / .4) * .8); ajouter(P, 'o:muscle', Math.max(0, (p.muscle - .6) / .4));
   ajouter(P, 'r:yeuxO:+', .02 + .26 * p.genre);
   for (const [k, v] of Object.entries(p.r || {})) if (v) ajouter(P, `r:${k}:${v < 0 ? '-' : '+'}`, Math.abs(v));
   let [bas, haut] = hauteurDe(P); const veut = p.taille / 10, dh = Math.max(-1, Math.min(1, (veut - (haut - bas)) / (veut > haut - bas ? 3.2 : 2.6))); // les jambes et les bras s'allongent, puis on ajuste au centimètre
@@ -69,11 +68,24 @@ export function placer(sq, P) {
 }
 // ---------- les animations ----------
 export const clips = () => A.clips;
+// un avant-bras ne tourne pas d'un bloc dans le coude : au-delà de 40°, la torsion se partage entre l'épaule, le coude et le poignet. Les mains, les coudes et les épaules restent exactement à leur place.
+function detordre(T, sq, f, temps) {
+  const Qt = THREE.Quaternion, doux = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, tour = (ax, a) => new Qt().setFromAxisAngle(ax, a);
+  for (const c of ['.L', '.R']) {
+    const [u, a, m] = ['DEF-upper_arm', 'DEF-forearm', 'DEF-hand'].map(n => { const o = sq.os[n + c], i = T.findIndex(t => t.name === n + c + '.quaternion'), v = i < 0 ? null : T[i].values, r = o.userData.repos, L = []; for (let k = 0; k < f; k++) L.push(v ? new Qt().fromArray(v, v.length === 4 ? 0 : k * 4) : r.q.clone()); return { n: n + c, i, L, r0: r.q.clone().invert(), p: r.p }; });
+    const au = a.p.clone().normalize(), aa = m.p.clone().normalize(), torsion = (o, k, ax, avant) => { const e = o.r0.clone().multiply(o.L[k]); let t = 2 * Math.atan2(e.x * ax.x + e.y * ax.y + e.z * ax.z, e.w); while (t - avant > Math.PI) t -= 2 * Math.PI; while (t - avant < -Math.PI) t += 2 * Math.PI; return t; };
+    let v = 0, w = 0, fait = false; const S = 40 * Math.PI / 180;
+    for (let k = 0; k < f; k++) { v = torsion(a, k, aa, v); w = torsion(m, k, aa, w); const trop = Math.max(0, Math.abs(v) - S); if (!trop) continue; fait = true; const x = Math.sign(v) * trop * .35, g = doux(trop / .9);
+      u.L[k].multiply(tour(au, x)); a.L[k].premultiply(tour(au, -x)); const y = -(torsion(a, k, aa, v) - w) / 2 * g; a.L[k].multiply(tour(aa, y)); m.L[k].premultiply(tour(aa, -y)); }
+    if (fait) for (const o of [u, a, m]) { const V = new Float32Array(f * 4); o.L.forEach((q, k) => { if (k && q.dot(o.L[k - 1]) < 0) q.set(-q.x, -q.y, -q.z, -q.w); q.toArray(V, k * 4); }); const t = new THREE.QuaternionKeyframeTrack(o.n + '.quaternion', temps, V); if (o.i < 0) T.push(t); else T[o.i] = t; }
+  }
+}
 export function clip(k, sq, ecart = 0) { // ecart = bras plus loin du corps (gros, obèse, musclé), en radians
   const c = A.clips.find(c => c.k === k), T = [], temps = Float32Array.from({ length: c.f }, (_, i) => i / (c.f - 1) * c.d), un = new Float32Array([0]), noms = A.os.map(o => o.n), q = new THREE.Quaternion(), s = new THREE.Quaternion(), Q = qos();
   for (const [b, n, o] of c.r) { const I = new Int16Array(ablob, o, n * 4), v = new Float32Array(n * 4); for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) v[i * 4 + j] = (n === 1 ? I[j] : I[j * n + i]) / 32767;
     const nom = noms[b]; if (ecart && nom.startsWith('DEF-upper_arm')) { const g = nom.endsWith('.L') ? 1 : -1, W = Q[Q[nom].p].R; s.setFromAxisAngle(new V3(0, 0, g).applyQuaternion(W.clone().invert()), ecart); for (let i = 0; i < n; i++) { q.fromArray(v, i * 4).premultiply(s).toArray(v, i * 4); } }
     T.push(new THREE.QuaternionKeyframeTrack(nom + '.quaternion', n === 1 ? un : temps, v)); }
+  detordre(T, sq, c.f, temps);
   const h = new Float32Array(ablob, c.h, c.f * 3).slice(); for (let i = 0; i < c.f; i++) { h[i * 3] *= sq.jambe; h[i * 3 + 1] = h[i * 3 + 1] * sq.jambe; h[i * 3 + 2] = (h[i * 3 + 2] + sq.bassin) * sq.jambe; } // le repère de « root » est couché : sa hauteur est z
   T.push(new THREE.VectorKeyframeTrack('DEF-hips.position', temps, h)); const r = new THREE.AnimationClip(c.n, c.d, T); r.k = k; return r;
 }
