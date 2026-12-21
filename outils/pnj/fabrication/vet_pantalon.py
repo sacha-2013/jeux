@@ -15,16 +15,20 @@ def rayon(p,c,ph): # distance du bord de l'enveloppe convexe dans chaque directi
     return np.array(R)
 # hauteur de l'entrejambe
 ye=min(y for y in np.arange(.70,.95,.002) if (np.abs(coupe(y)[:,0])<.004).any());print('entrejambe',ye)
-CE,BAS=float(1.02),.022;YC=ye-.012;PAS=.0125
+CE,BAS=float(1.045),.022;YC=ye-.012;PAS=.0125
 NO,NI=48,16;hautR=np.linspace(CE,YC,int(round((CE-YC)/PAS))+1);basR=np.linspace(YC,BAS,int(round((YC-BAS)/PAS))+1)[1:]
 def reg(P,n): # points régulièrement espacés
     d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))];t=np.linspace(0,d[-1],n);return np.stack([np.interp(t,d,P[:,i]) for i in range(P.shape[1])],1)
 # bassin : demi-anneau, du milieu devant au milieu derrière par le côté
 T=np.linspace(0,np.pi,181);Rb=[]
 zc=.01
-for y in hautR: p=coupe(y);p=p[np.abs(p[:,0])<.235];p=np.vstack([p,p*[-1,1]]);Rb.append(rayon(p,np.array([0,zc]),T))
-Rb=np.array(Rb);Rb=nd.gaussian_filter(Rb,(1.2,3),mode='nearest');Rb=Rb+np.interp(hautR,[YC,.95,CE],[.012,.010,.006])[:,None]
-H=[reg(np.c_[r*np.sin(T),np.full(len(T),y),zc+r*np.cos(T)],NO+1) for r,y in zip(Rb,hautR)]
+# la taille monte derrière (comme un vrai pantalon) : elle couvre les fesses, même accroupi ou assis
+MONTE=.040;mt=lambda y:MONTE*np.clip((y-YC)/(CE-YC),0,1)[...,None]*(lambda u:u*u*(3-2*u))(T/np.pi)
+yy=np.arange(YC-.004,CE+MONTE+.008,.004);Rt=[]
+for y in yy: p=coupe(y);p=p[np.abs(p[:,0])<.235];p=np.vstack([p,p*[-1,1]]);Rt.append(rayon(p,np.array([0,zc]),T))
+Rt=np.array(Rt);Yh=hautR[:,None]+mt(hautR);Rb=np.stack([np.interp(Yh[:,k],yy,Rt[:,k]) for k in range(len(T))],1)
+Rb=nd.gaussian_filter(Rb,(1.2,3),mode='nearest');Rb=Rb+np.interp(hautR,[YC,.95,1.02,CE],[.012,.010,.008,.006])[:,None]
+H=[reg(np.c_[r*np.sin(T),y,zc+r*np.cos(T)],NO+1) for r,y in zip(Rb,Yh)]
 # anneau de jambe à l'entrejambe : le demi-anneau + la couture du milieu
 A0=H[-1];zf,zb=A0[0,2],A0[-1,2];cr=np.c_[np.zeros(NI+1),YC-.006*np.sin(np.linspace(0,np.pi,NI+1)),np.linspace(zb,zf,NI+1)][1:-1];an0=np.vstack([A0,cr])  # NO+1+NI-1 points
 n=len(an0)
