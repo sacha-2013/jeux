@@ -20,7 +20,8 @@ br=cv2.GaussianBlur(R.normal(0,1,(S,S)).astype('f4'),(0,0),7); br=br/br.std()*.0
 m=masque(pos,br)*(1-np.clip(cv2.GaussianBlur(ore,(0,0),4)*1.3,0,1))*vu
 po=cv2.GaussianBlur((R.random((S,S))>.8).astype('f4'),(0,0),.75); po=np.clip(po*2.6,0,1); dd=lisse(.004,.03,pos[...,1]-e[1]-np.interp(np.abs(np.arctan2(pos[...,0],pos[...,2]-.035)),A,HL)); al=m*np.maximum(.45+.55*po,.45+.55*dd)
 plein=cv2.dilate(al.astype('f4'),np.ones((5,5))); al=np.where(vu,al,plein)
-cv2.imwrite(D+'crane.webp',np.dstack([np.full((S,S,3),255,'u1'),(np.clip(al,0,1)*255).astype('u1')]),[cv2.IMWRITE_WEBP_QUALITY,78])
+al_=al[::-1] # dans l'image, le haut est en v = 1
+cv2.imwrite(D+'crane.webp',np.dstack([np.full((S,S,3),255,'u1'),(np.clip(al_,0,1)*255).astype('u1')]),[cv2.IMWRITE_WEBP_QUALITY,78])
 q=np.clip(np.round(uv).astype(int),0,S-1); cv=np.zeros(nv); np.maximum.at(cv,rv,cv2.dilate(m.astype('f4'),np.ones((9,9)))[q[:,1],q[:,0]])
 H=json.load(open(D+'corps.json')); blob=bytearray(gzip.open(D+'corps.bin').read())
 def met(o,a):

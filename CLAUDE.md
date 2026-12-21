@@ -390,3 +390,12 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
   - VISAGE D'HOMME : réglages HOMME (mâchoire, menton, cou, sourcils bas, yeux moins ouverts, lèvres plus fines) ajoutés à tous les hommes.
   - LIGNE DES CHEVEUX trop haute → 1 cm plus bas devant pour toutes les coiffures (poils.js descendre()) ; coupes simples et cheveux peints refaits par fabrication/ligne_cheveux.py (à lancer EN DERNIER ; dump_mannequin.mjs donne son d.json).
   - Le corps des femmes n'a pas changé. À TESTER PAR LUI.
+- PNJ v16 (21/12, 18h45) : SA REMARQUE « le t-shirt est trop réactif au mouvement » → tissu lourd et calme (CALME dans tissu.js : l'élan s'éteint vite, il voyage avec le corps, les secousses sont gommées) : 3 à 4 fois moins de mouvement.
+- VALIDÉ par lui (21/12, 18h44) : les visages et le torse des hommes (« c'est beaucoup mieux ») → ne plus y toucher sauf demande.
+- PNJ v17 (21/12, 19h30), SES DEMANDES :
+  - HABITS DU JEU DANS L'OUTIL (« la cagoule… il manque ce côté racaille ») : 13 nouveaux, refaits en mieux (ceux d'Assassin sont juste le corps gonflé) : sweat à capuche, capuche sur la tête, veste de survêtement, doudoune, sweat, jogging, cagoule, cagoule 3 trous, bonnet, casquette, baskets, rangers, gants. Rangés par endroit (CATS), un seul par endroit, chargés seulement quand on les met. Bouton « Tenue de rue ». Fabriqués par fabrication/vet_rue.py + vet_rue_modeles.py (il faut homme.obj ; apt libopengl0). Bandes et fermetures = calque vet_<id>_d.webp ; pièces de couleur fixe = matière « fixe_… » ; col cousu au cou = `col: 1`.
+  - Sous une cagoule / capuche : pas de cheveux ; bonnet / casquette : seulement ce qui dépasse (poils.js coiffer()).
+  - PANTALONS LARGES : ils PENDENT (vetements.js, classe Ballant : le tissu en trop tombe sous la cuisse et suit avec un petit retard ; très léger) ; le bas suit la jambe, plus le pied. « J'adore les nouveaux pantalons » (19h13, dit AVANT la mise en ligne de la v17 : il parlait de la version en ligne à ce moment-là).
+  - JAMBES D'HOMME : cuisse un peu plus forte, vrai mollet, cheville plus fine.
+  - BUG de la v15 corrigé : crane.webp était enregistré à l'envers (tache noire sur l'avant-bras).
+  - PAS FAIT : chemise, veste en cuir et veste kaki du jeu ; plusieurs hauts l'un sur l'autre ; dans l'export .glb, pas de tissu en direct, et une tenue complète fait 27 000 triangles (à alléger avant d'en mettre beaucoup dans le jeu). À TESTER PAR LUI.
