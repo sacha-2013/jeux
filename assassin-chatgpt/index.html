@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Assassin ChatGPT — V12.38</title>
+<style>
+:root{--encre:#f2ede4;--doux:#a9a6a0;--rouge:#d23a2c;--fond:#0b0d12}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--fond);color:var(--encre);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+#scene{position:fixed;inset:0}
+#scene canvas{display:block;width:100%;height:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+.cache{display:none!important}
+
+/* Chargement / départ */
+#accueil{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 100%,#2a1416 0%,#0b0d12 60%);z-index:20;padding:20px}
+#accueil .boite{max-width:460px;width:100%}
+#accueil h1{font-size:44px;line-height:1.02;letter-spacing:-.02em;margin:0 0 6px;font-weight:800}
+#accueil p{margin:0 0 18px;color:var(--doux)}
+#barre{height:4px;background:#ffffff1a;border-radius:2px;overflow:hidden;margin-bottom:18px}
+#barre i{display:block;height:100%;width:0;background:var(--rouge);transition:width .2s}
+#jouer{background:var(--rouge);border:0;border-radius:10px;padding:14px 28px;font-weight:700;font-size:17px}
+#jouer:disabled{opacity:.4}
+#aide-touches{margin-top:20px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;color:var(--doux);font-size:14px}
+#aide-touches b{color:var(--encre);font-weight:600;white-space:nowrap}
+
+/* Interface */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#rouge{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#a00000cc 100%)}
+#horloge{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:800 15px/1 system-ui,sans-serif;color:#e8e6df;background:#0b0d12a0;padding:6px 12px;border-radius:14px;letter-spacing:.06em;pointer-events:none;z-index:6}
+#noir{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:70}
+#boutique{position:fixed;inset:0;z-index:600;display:flex;align-items:center;justify-content:center;background:#0008;padding:6px;pointer-events:auto}
+#boutique.cache{display:none}
+#boutique .fenetre{width:min(560px,100%);max-height:min(92vh,calc(100dvh - 12px));display:flex;flex-direction:column;background:#10141b;border:1px solid #6fd0ff55;border-radius:12px;box-shadow:0 10px 40px #000;color:#e8eef5;font:15px/1.35 system-ui,sans-serif;overflow:hidden}
+#boutique .tete{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #ffffff18}
+#boutique .tete b{flex:1;font-size:16px}
+#boutique .tete .argent{font-weight:800;color:#9fe3a8;font-variant-numeric:tabular-nums}
+#boutique button{font:700 14px system-ui;color:#e8eef5;background:#1d2533;border:1px solid #ffffff2a;border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer}
+#boutique button:disabled{opacity:.45;cursor:default}
+#boutique .onglets{display:flex;gap:6px;padding:10px 14px}
+#boutique .onglets button.on{background:#6fd0ff;color:#0b1016;border-color:#6fd0ff}
+#boutique .liste{overflow:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:4px 14px 14px;display:grid;gap:8px}
+#boutique .article{display:flex;align-items:center;gap:12px;padding:10px 12px;background:#161c27;border-radius:10px}
+#boutique .article div{flex:1;min-width:0}#boutique .article b{display:block}#boutique .article small{display:block;color:#aab6c4}
+#boutique .article button{white-space:nowrap;background:#24442a;border-color:#9fe3a866}
+#boutique .reserve{font-size:13px;color:#ffd27a;padding:2px 2px 6px}
+#etat .argent{font-weight:700}#e-argent{color:#9fe3a8;font-variant-numeric:tabular-nums}
+#focus{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 52%,#000000b0 100%);}
+#ralenti{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 30%,#0a2a55cc 85%,#04122add 100%);box-shadow:inset 0 0 0 3px #7fb6ff66;}
+#indic{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}
+#indic i{position:absolute;left:-60px;top:-190px;width:120px;height:26px;border-radius:50% 50% 0 0;border-top:6px solid #ff3a2a;filter:drop-shadow(0 0 6px #f00)}
+#mort{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#000a;color:#fff;text-align:center;padding:0 16px}
+#mort b{font-size:44px;letter-spacing:.08em;color:#ff4a3a}#mort span{color:#ddd}
+#mort.cache{display:none}
+#charge{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;opacity:0;--k:0;background:conic-gradient(#ffd27a calc(var(--k)*360deg),#ffffff22 0);-webkit-mask:radial-gradient(circle,transparent 12px,#000 13px);mask:radial-gradient(circle,transparent 12px,#000 13px);transition:opacity .1s}
+/* la jauge d'éveil des criminels (au-dessus de leur tête) */
+.eveil{position:fixed;left:0;top:0;width:44px;height:6px;margin:-14px 0 0 -22px;background:#0008;border-radius:3px;pointer-events:none;z-index:4}
+.eveil i{display:block;height:100%;width:0;border-radius:3px;background:#ffd23f}
+.eveil[data-etat=alerte] i,.eveil[data-etat=perdu] i{background:#ff8a3a}
+.eveil b{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font:900 20px system-ui,sans-serif;color:#ffd23f;text-shadow:0 2px 3px #000}
+.eveil.cache{display:none}
+#charge.plein{background:#ff7a3a;box-shadow:0 0 12px #ff7a3a}
+#etat{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));display:grid;gap:8px;min-width:190px}
+#etat .nom{font-weight:700;font-size:18px;text-shadow:0 1px 3px #000}
+.jauge{height:6px;background:#ffffff22;border-radius:3px;overflow:hidden}
+.jauge i{display:block;height:100%;width:100%;border-radius:3px}
+#bruit i{background:linear-gradient(90deg,#7fc77f,#e0c04e 55%,#e0533d)}
+#endu i{background:#e9e4da}
+.lib{font-size:12px;color:var(--doux);display:flex;justify-content:space-between;text-shadow:0 1px 2px #000}
+#haut{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:8px;pointer-events:auto}
+#haut button{background:#0b0d12b0;border:1px solid #ffffff30;border-radius:8px;padding:8px 12px;font-size:14px}
+#viseur{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #0008}
+#astuce{position:absolute;left:max(18px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));font-size:13px;color:var(--doux);text-shadow:0 1px 2px #000;max-width:60vw;transition:opacity 1s}
+#version{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));font-size:11px;color:#ffffff55}
+
+/* Touches */
+#panneau{position:fixed;inset:0;display:grid;place-items:center;background:#000a;z-index:30;padding:16px}
+#panneau .boite{touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;max-height:calc(100dvh - 16px)!important;background:#15181f;border:1px solid #ffffff22;border-radius:14px;padding:20px;width:min(420px,100%);max-height:90vh;overflow:auto}
+#panneau h2{margin:0 0 12px;font-size:22px}
+#liste{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
+#liste button{min-width:110px;background:#0b0d12;border:1px solid #ffffff30;border-radius:8px;padding:7px 10px}
+#liste button.attend{border-color:var(--rouge);color:var(--rouge)}
+#panneau .bas{display:flex;gap:8px;justify-content:space-between;margin-top:16px}
+#panneau .bas button{background:#0b0d12;border:1px solid #ffffff30;border-radius:8px;padding:9px 14px}
+#panneau .bas button.ok{background:var(--rouge);border-color:var(--rouge)}
+
+/* Téléphone */
+#tactile{position:fixed;inset:0;z-index:6;pointer-events:none}
+#joy{position:absolute;left:calc(70px + env(safe-area-inset-left));bottom:calc(70px + env(safe-area-inset-bottom));width:136px;height:136px;margin:0 0 -68px -68px;border-radius:50%;background:#ffffff10;border:2px solid #ffffff38;opacity:.55;transition:opacity .2s,border-color .15s;pointer-events:none}
+#joy.actif{opacity:1;transition:border-color .15s}
+#joy.sprint{border-color:var(--rouge);box-shadow:0 0 0 4px #e0443a40}
+#joy i{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:#ffffff48;box-shadow:0 2px 8px #0007}
+#joy b{position:absolute;left:50%;top:-24px;transform:translateX(-50%);font-size:11px;font-weight:800;color:#fff;opacity:0;transition:opacity .15s;white-space:nowrap;text-shadow:0 1px 3px #000}
+#joy.sprint b{opacity:1}
+#btns{position:absolute;right:0;bottom:0;width:1px;height:1px}
+#btns button{position:absolute;width:56px;height:56px;margin:0;border-radius:50%;background:#0b0d12a8;border:2px solid #ffffff45;font-size:12px;font-weight:800;color:#fff;pointer-events:auto;-webkit-touch-callout:none;touch-action:none;padding:0}
+#btns button.on{background:var(--rouge);border-color:var(--rouge)}
+#btns button.appui{transform:scale(.9);filter:brightness(1.4)}
+#btns button.cache{display:none}
+#t-attaque{right:calc(20px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));width:92px!important;height:92px!important;font-size:14px!important;background:#e0443a55!important;border-color:#ff8a80!important}
+#t-saut{right:calc(124px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:66px!important;height:66px!important;font-size:13px!important}
+#t-glisse{right:calc(122px + env(safe-area-inset-right));bottom:calc(92px + env(safe-area-inset-bottom))}
+#t-viser{right:calc(32px + env(safe-area-inset-right));bottom:calc(126px + env(safe-area-inset-bottom));width:60px!important;height:60px!important}
+#t-accroupi{right:calc(202px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:50px!important;height:50px!important;font-size:11px!important}
+#t-recharge{right:calc(190px + env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));width:50px!important;height:50px!important;font-size:10px!important}
+#t-lancer{right:calc(108px + env(safe-area-inset-right));bottom:calc(160px + env(safe-area-inset-bottom));width:48px!important;height:48px!important;font-size:11px!important}
+
+#t-sac{position:fixed!important;right:calc(118px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));bottom:auto;width:58px!important;height:36px!important;border-radius:10px!important;font-size:12px!important}
+#t-ouvrir{position:absolute;left:50%;top:60%;transform:translateX(-50%);height:48px;border-radius:24px;padding:0 22px;background:#e0443ad0;border:2px solid #fff8;font-size:15px;font-weight:800;color:#fff;pointer-events:auto;touch-action:none}
+#t-ouvrir.cache{display:none}
+body.tel #invite{display:none}
+body.tel #etat{top:calc(56px + env(safe-area-inset-top));bottom:auto;left:max(14px,env(safe-area-inset-left));min-width:150px;transform:scale(.85);transform-origin:top left}
+#astuce{display:none!important}
+body.tel #version{display:none}
+body.tel #munitions{bottom:calc(270px + env(safe-area-inset-bottom))!important}
+body.tel #barre-inv .case{width:32px!important;height:32px!important}body.tel #barre-inv .case img{width:26px;height:26px}
+body.tel #barre-inv{left:calc(46% - 20px)!important;bottom:calc(6px + env(safe-area-inset-bottom))!important;padding:2px!important}
+#tourne{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:#07080bf2;text-align:center;padding:24px}
+#tourne .t{font-size:56px;line-height:1;display:inline-block;animation:tourne 1.8s ease-in-out infinite}
+@keyframes tourne{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+#tourne p{font-size:17px;font-weight:700;margin:18px 0 6px}#tourne small{color:var(--doux)}
+@media (orientation:portrait){body.tel:not(.portrait-ok) #tourne{display:grid}}
+
+/* ---------- le téléphone du héros (V2) ---------- */
+#telephone{position:fixed;left:max(16px,env(safe-area-inset-left));top:64px;height:min(470px,calc(100vh - 214px));aspect-ratio:0.5;z-index:16;pointer-events:auto;background:#050608;border:2px solid #2a2d33;border-radius:26px;padding:7px;box-shadow:0 10px 30px #000a;font-family:system-ui,sans-serif;color:#e9ecf1;user-select:none;-webkit-user-select:none}
+#telephone.cache{display:none}
+.tel-ecran{position:relative;height:100%;border-radius:20px;overflow:hidden;background:linear-gradient(170deg,#1b2230,#0c0f15 70%);display:flex;flex-direction:column}
+.tel-barre{display:flex;justify-content:space-between;padding:6px 14px 2px;font:600 12px system-ui;color:#fff}
+.tel-res{letter-spacing:-1px;font-size:8px;opacity:.8}
+#tel-contenu{flex:1;min-height:0;display:flex;flex-direction:column}
+.tel-bas{display:flex;justify-content:center;padding:5px 0 7px}
+#tel-maison{width:38%;height:5px;border-radius:3px;border:0;background:#ffffffaa;cursor:pointer;padding:0}
+.tel-apps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 4px;padding:16px 8px}
+.tel-app{background:none;border:0;color:#e9ecf1;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font:500 10.5px system-ui;padding:0}
+.tel-app i{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;box-shadow:inset 0 1px 0 #ffffff30}
+.tel-app svg,.case-tel svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tel-app:active i{transform:scale(.92)}
+.tel-tete{display:flex;align-items:center;gap:4px;padding:2px 8px 6px;border-bottom:1px solid #ffffff14}
+.tel-tete b{font:700 14px system-ui}
+.tel-retour{background:none;border:0;color:#7fb2ff;font:400 26px/1 system-ui;width:28px;height:30px;cursor:pointer;padding:0}
+.tel-defile{flex:1;min-height:0;overflow-y:auto;padding:8px 10px;-webkit-overflow-scrolling:touch}
+.tel-vide{color:#8b93a1;text-align:center;padding:30px 6px;font:500 13px system-ui}
+.tel-objectif i{display:block;width:70px;height:52px;margin:10px auto;border:2px solid #ffffff40;border-radius:6px}
+.tel-journal h3{font:800 13px/1.2 Georgia,serif;margin:10px 0 4px;color:#fff}
+.tel-journal p{font:400 12px/1.4 Georgia,serif;color:#c7ccd5;margin:0}
+.tel-date{font:600 11px system-ui;color:#8b93a1}
+.tel-fiche{font-size:12px}
+.tel-cliche{display:block;width:100%;border-radius:8px;margin-bottom:8px;aspect-ratio:4/3;object-fit:cover;background:#000}
+.tel-nom{font:700 15px system-ui}.tel-nom span{font-weight:600;color:#ff8b7a}
+.tel-sous{color:#9aa2af;margin:2px 0 8px}
+.st-crim{color:#ff6b5c}.st-mort{color:#8b93a1;text-decoration:line-through}.st-ok{color:#7fd49a}
+.tel-fiche dl{display:grid;grid-template-columns:1fr;gap:0;margin:0 0 8px}
+.tel-fiche dt{color:#8b93a1;font-size:10.5px;margin-top:5px}.tel-fiche dd{margin:0}
+.tel-casier{background:#ffffff0d;border-radius:8px;padding:7px 9px}
+.tel-casier b{display:block;font-size:11px;color:#ffb3a8;margin-bottom:3px}
+.tel-casier ul{margin:0;padding-left:16px}.tel-casier p{margin:0;color:#7fd49a}
+.tel-vu{color:#8b93a1;margin-top:7px;font-size:11px}
+.tel-ligne{display:flex;align-items:center;gap:9px;width:100%;background:none;border:0;border-bottom:1px solid #ffffff10;padding:6px 0;color:#e9ecf1;text-align:left;cursor:pointer}
+.tel-ligne img,.tel-ligne i{width:44px;height:33px;border-radius:5px;object-fit:cover;background:#ffffff14;flex:none}
+.tel-ligne span{display:flex;flex-direction:column;min-width:0}.tel-ligne b{font:600 13px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tel-ligne small{font-size:11px}
+.tel-btn{display:flex;justify-content:space-between;align-items:center;width:100%;margin:6px 0;padding:11px 12px;border-radius:10px;border:0;background:#ffffff12;color:#e9ecf1;font:500 13px system-ui;cursor:pointer;text-align:left}
+.tel-reglage span{width:36px;height:21px;border-radius:11px;background:#3a3f48;position:relative;transition:.15s}
+.tel-reglage span::after{content:'';position:absolute;left:2px;top:2px;width:17px;height:17px;border-radius:50%;background:#fff;transition:.15s}
+.tel-reglage span.on{background:#3fb760}.tel-reglage span.on::after{left:17px}
+.tel-oublier{justify-content:center;color:#ff8b7a;margin-top:12px}
+.tel-notes{flex:1;margin:8px;resize:none;border:0;border-radius:10px;background:#f4efd8;color:#222;font:16px/1.4 system-ui;padding:10px;user-select:text;-webkit-user-select:text}
+.tel-carte-z{flex:1;position:relative;min-height:0}
+#tel-carte{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.tel-quartier{position:absolute;left:8px;top:6px;font:700 12px system-ui;text-shadow:0 1px 3px #000}
+.tel-zoom{position:absolute;right:6px;bottom:8px;display:flex;flex-direction:column;gap:5px}
+.tel-zoom button{width:32px;height:32px;border-radius:9px;border:0;background:#0c0f15d9;color:#fff;font:600 17px system-ui;cursor:pointer}
+.case-tel{display:grid;place-items:center;background:#ffffff10!important}
+.case-tel.sel{background:#3a74c955!important}
+#viseur-photo{position:fixed;left:50%;top:50%;width:min(46vh,300px);aspect-ratio:4/3;transform:translate(-50%,-50%);z-index:6;pointer-events:none}
+#viseur-photo.cache{display:none}
+#viseur-photo i{position:absolute;width:22px;height:22px;border:0 solid #ffffffcc}
+#viseur-photo i:nth-child(1){left:0;top:0;border-width:2px 0 0 2px}#viseur-photo i:nth-child(2){right:0;top:0;border-width:2px 2px 0 0}
+#viseur-photo i:nth-child(3){left:0;bottom:0;border-width:0 0 2px 2px}#viseur-photo i:nth-child(4){right:0;bottom:0;border-width:0 2px 2px 0}
+#viseur-photo.vu i{border-color:#5ff08a}
+#flash-photo{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:30}
+#flash-photo.go{animation:flashPhoto .35s ease-out}
+@keyframes flashPhoto{0%{opacity:.85}100%{opacity:0}}
+body.tel #telephone{top:calc(8px + env(safe-area-inset-top));height:calc(100vh - 62px - env(safe-area-inset-top) - env(safe-area-inset-bottom));left:max(10px,env(safe-area-inset-left))}
+body.tel-ouvert #joy:not(.actif){opacity:0}
+body.tel .tel-apps{gap:8px 2px;padding:10px 4px}body.tel .tel-app i{width:38px;height:38px}
+
+/* (13/12) les blessures du héros : silhouette à côté de la vie */
+#corps-bless{position:absolute;left:calc(100% + 10px);bottom:-4px;height:74px;width:36px;pointer-events:none}
+#corps-bless.cache{display:none}
+#corps-bless rect{fill:#ffffff30;stroke:#0008;stroke-width:.6;transition:fill .3s}
+#corps-bless .saigne{animation:saigneHud .8s ease-in-out infinite}
+@keyframes saigneHud{50%{fill:#ff1a1a;filter:drop-shadow(0 0 3px #f00)}}
+#corps-bless.interne [data-z="torse"],#corps-bless.interne [data-z="ventre"]{stroke:#c46bff;stroke-width:1.6}
+#charge.soin{background:conic-gradient(#7fd49a calc(var(--k)*360deg),#ffffff22 0)}
+#telephone,body.tel #telephone{width:min(310px,88vw);height:min(594px,calc(100dvh - 38px));top:12px;left:max(12px,env(safe-area-inset-left));z-index:42;border:2px solid #5e6876;--accent:#94f3e0;--shade:#195752;color:#f5fbff}
+#telephone.nox{--accent:#ffb8ad;--shade:#7b273b}
+#telephone .tel-ecran{background:#101b29}
+#telephone.nox .tel-ecran{background:#201820}
+#telephone .tel-res{font-size:11px;letter-spacing:0}
+#telephone .tel-barre{padding:9px 14px}
+#telephone .tel-bas{padding:0}
+#tel-maison{height:20px;background:linear-gradient(transparent 8px,#fff9 8px 12px,transparent 12px)}
+#telephone button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#telephone .v{flex:1;min-height:0;overflow:auto;touch-action:pan-y;padding:10px;font:14px/1.44 system-ui;scrollbar-width:thin}
+#telephone .home{background:linear-gradient(156deg,#12234c,#347688 38%,#dd795e 67%,#211e36 84%);position:relative}
+#telephone.nox .home{background:linear-gradient(150deg,#150f20,#542031 46%,#cf4f49 69%,#240e1e 88%)}
+#telephone .city{position:absolute;bottom:0;left:0;width:100%;pointer-events:none}
+#telephone .grid{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:10px 0}
+#telephone .grid button{font-size:10px;font-weight:600;min-width:0;padding:2px 0;border:0;background:transparent;text-shadow:0 1px 3px #000,0 1px 6px #000}
+#telephone .grid svg{display:block;width:80%;max-width:48px;height:auto;margin:0 auto 4px;filter:drop-shadow(0 3px 4px #0005)}
+#telephone .grid button:active{transform:scale(.94)}
+#telephone .v button:not(.ico),#telephone .bar button,#telephone .box{display:block;text-align:left;position:relative;border-radius:13px;border:1px solid #ffffff25;background:#ffffff0b;padding:11px;margin:6px 0;width:100%;line-height:1.35}
+#telephone .v .primary:not(.ico){background:var(--shade);font-weight:bold}
+#telephone .v button:disabled{opacity:.55}
+#telephone .v button:hover{border-color:var(--accent)}
+#telephone .v b{color:var(--accent);display:block}
+#telephone .v small{font-size:12px;color:#cfdae5}
+#telephone .v h2{margin:0;font:600 21px system-ui}
+#telephone .v img{width:100%;border-radius:8px}
+#telephone .bar{display:flex;align-items:center;gap:6px;padding:2px 10px}
+#telephone .bar button{font:600 12px system-ui;width:auto;margin:0;padding:8px}
+#telephone .bar strong{flex:1;font-size:13px}
+#telephone .v textarea{width:100%;height:145px;border:0;border-radius:12px;background:#ffffff0b;color:white;padding:9px;font:15px system-ui;user-select:text}
+#telephone .home .lead{position:relative;margin:8px 0 16px;font-size:13px;background:#0b1528b8;border-radius:14px;padding:12px}
+#telephone .home .lead button:not(.ico){margin:6px 0 0;padding:8px}
+#telephone .home h2{font-size:24px}
+#telephone .v .warn{background:#79402c;border-radius:10px;padding:7px;position:relative}
+#telephone .v .bubble{margin:9px 15px 9px 0;padding:10px;background:#293748;border-radius:13px 13px 13px 2px}
+#telephone .v .me{margin:9px 0 9px 15px;border-radius:13px 13px 2px 13px;background:var(--shade)}
+#telephone .v .lead,#telephone .grid{z-index:1}
+#telephone .v button svg{vertical-align:middle;width:30px;height:30px;margin-right:8px}
+@media(max-height:500px) and (pointer:fine){body.tel #telephone,#telephone{top:3px;height:calc(100dvh - 6px);width:min(280px,49vw)}#telephone .grid svg{max-width:37px}#telephone .v .lead{margin:0 0 6px}}
+#telephone .grid button.ico svg{height:auto;width:76%;margin:0 auto 4px}
+#telephone .v small{display:block}
+#conversation{position:fixed;bottom:10%;width:min(90vw,525px);left:50%;transform:translateX(-50%);padding:17px 22px;background:#0b1528f0;border:1px solid #ffffff44;z-index:51;color:white;border-radius:20px;max-height:80dvh;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@media (pointer:coarse){#conversation{bottom:auto;top:max(8px,env(safe-area-inset-top));max-height:calc(100dvh - 16px);width:min(70vw,525px);padding:10px 14px;border-radius:14px}#conversation p{font-size:15px;margin:4px 0 8px}#conversation button{padding:8px 11px;font-size:14px}}
+#conversation small{color:#94f3e0;font-weight:bold}
+#conversation p{margin:7px 0 11px;font-size:18px}
+#conversation button,#dire{padding:9px 13px;border-radius:15px;background:#17283f;border:1px solid #ffffff44;color:white;margin:3px}
+#conversation button:hover{background:#1b6453}
+#dire{position:fixed;top:15%;right:12px;z-index:35}
+
+#poste{display:none}
+body.enService #scene{z-index:10000}
+body.enService #poste{display:block;position:fixed;inset:0;z-index:10001;background:linear-gradient(#061523e8,transparent 28%,transparent 65%,#04101ef2);color:white;text-align:center;padding:4vh 4vw;touch-action:manipulation}
+#poste header{margin:auto;max-width:76vw;text-shadow:0 2px 6px #000}
+#poste strong{display:block;font:600 clamp(16px,2.4vw,27px)/1.2 system-ui}
+#poste small{display:block;color:#9ef5db;text-transform:uppercase;letter-spacing:2px;font:700 12px system-ui;margin-bottom:8px}
+#poste footer{position:absolute;bottom:5vh;left:50%;width:min(94vw,1020px);transform:translateX(-50%);display:flex;gap:1vw;justify-content:center}
+#poste button{font:600 clamp(12px,1.5vw,16px)/1.2 system-ui;cursor:pointer;border:1px solid #ffffff55;color:white;background:#0b1c2ceb;border-radius:12px;padding:14px 6px;max-width:340px;flex:1}
+#poste button b{display:inline-block;margin-right:8px;color:#90f2ce}
+#poste button:hover,#poste button.selected{border-color:#98ffe3;background:#115f59}
+#poste .pausePoste{position:absolute;top:3vh;right:2vw;padding:8px;font-size:12px}
+@media(max-width:570px){#poste button b{display:block;margin:0 0 6px}#poste header{max-width:68vw}}
+#poste footer[hidden]{display:none}
+#telephone:has(#atlas12),body.tel #telephone:has(#atlas12){width:min(880px,96vw);height:min(780px,95dvh);left:50%;top:2.5dvh;transform:translateX(-50%);aspect-ratio:auto}
+#atlas12{display:flex;flex-direction:column;min-height:0;flex:1;background:#0b1c29}
+#atlas12 nav,#atlas12 footer{display:flex;align-items:center;padding:7px;gap:6px;flex-wrap:wrap}
+#atlas12 button,#atlas12 select{color:#dcfff8;font:600 13px system-ui;border:1px solid #365364;background:#1a3445;padding:8px 11px;border-radius:10px;cursor:pointer}
+#atlas12 button:hover{background:#236259}
+#atlas12 select,#atlas12 output{flex:1;min-width:100px}
+#atlas12 output{color:#dcf4fb;font:600 13px system-ui}
+#atlas12 [data-map=taxi]{background:#86edd1;color:#102537}
+#atlas12 button:disabled{opacity:.5}
+#atlas12 .tel-zoom{right:12px;bottom:12px}
+#cap12{position:fixed;top:10%;left:50%;transform:translateX(-50%);border-radius:24px;padding:7px 14px;background:#0a1a2cde;color:white;font:600 13px system-ui;z-index:11;pointer-events:none}
+#cap12 b{display:inline-block;margin-right:10px;color:#91efca;font-size:18px}
+@media(max-height:500px){#telephone:has(#atlas12) .tel-barre{display:none}#atlas12 button,#atlas12 select{padding:4px 6px}}
+#telephone:has(#atlas12),body.tel #telephone:has(#atlas12){z-index:750}
+body:has(#telephone:not(.cache) #atlas12) #barre-inv{visibility:hidden}
+body:has(#poste:not(:empty)) #cap12{display:none}
+/* (20/12, « le téléphone doit apparaître complètement ») : au téléphone, la barre du bas se cache quand il est sorti, et l'écran d'accueil se tasse sur les petits écrans */
+body.tel.tel-ouvert #barre-inv{display:none!important}
+@media(max-height:500px) and (pointer:fine){#telephone .tel-barre{padding:4px 14px}#telephone .bar{padding:0 8px}#telephone .bar button{padding:6px 8px}#telephone .v{padding:6px 10px}#telephone .home .lead{padding:6px 10px;margin:2px 0 8px}#telephone .home .lead h2{font-size:18px;margin:0 0 2px;line-height:1.1}#telephone .home .lead button:not(.ico){margin:4px 0 0;padding:6px 8px}#telephone .grid{gap:6px 0}#telephone .grid svg{max-width:34px;margin-bottom:2px}}
+@media(max-height:350px) and (pointer:fine){#telephone .home .lead h2{display:none}#telephone .home .lead{padding:4px 8px;margin:0 0 6px}#telephone .grid svg{max-width:30px}#telephone .grid{gap:3px 0}#telephone .tel-barre{padding:2px 14px}}
+
+#vitesse{position:fixed;right:calc(18px + env(safe-area-inset-right));top:58px;display:none;color:#e8e2cf;font:700 22px system-ui;text-shadow:0 0 6px #000;pointer-events:none;z-index:9}
+#vitesse small{font-size:11px;font-weight:600;margin-left:3px;opacity:.8}
+
+body.conduit #vitesse{display:block;width:174px;padding:12px 15px;border:1px solid #ffffff26;border-radius:14px;background:linear-gradient(125deg,#101c23f5,#081018d9);box-shadow:0 6px 22px #0004;color:#f5fbff;font-variant-numeric:tabular-nums;text-shadow:none}
+.autoTitre,.autoBas{display:flex;align-items:center;justify-content:space-between;font:600 11px system-ui;letter-spacing:.04em}
+.autoTitre{text-transform:uppercase;letter-spacing:.11em;color:#a6bbc9}
+.autoTitre b{background:#a5efda;color:#102223;padding:3px 8px;border-radius:5px;font-size:13px}
+.autoV{font:650 46px/1.1 system-ui;letter-spacing:-.04em}
+#vitesse .autoV small{letter-spacing:0;margin-left:7px}
+.autoTr{margin:8px 0 10px;height:5px;background:#ffffff25;border-radius:4px;overflow:hidden}
+.autoTr i{display:block;height:100%;background:linear-gradient(90deg,#7ceac9 0 76%,#ffc564 76% 90%,#ff795e 90%);background-size:174px 100%}
+@media(max-width:750px),(max-height:520px){body.conduit #vitesse{transform:scale(.7);transform-origin:top right;top:44px}}
+
+body.conduit #btns>button:not(#t-attaque):not(#t-saut){display:none!important}
+body.conduit #joy b{display:none}
+body.menu-ouvert #tactile,body.menu-ouvert #barre-inv,body.menu-ouvert #haut,body.menu-ouvert #invite{display:none!important}
+#telephone .alb{display:flex;align-items:center;gap:10px}#telephone .alb img,#telephone .alb i{width:52px;height:39px;border-radius:7px;object-fit:cover;background:#ffffff14;flex:none}#telephone .alb>span{display:flex;flex-direction:column;min-width:0}#telephone .alb b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#telephone .alb small{font-size:11px}
+#telephone .pastille{display:inline-block;min-width:16px;padding:0 5px;border-radius:9px;background:#e5484d;color:#fff;font:700 10px/16px system-ui;text-align:center;vertical-align:middle}#telephone .fil{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}#telephone .bulle{align-self:flex-start;max-width:80%;background:#ffffff14;border-radius:14px 14px 14px 4px;padding:7px 10px;font-size:13px;position:relative}#telephone .bulle.me{align-self:flex-end;background:#2f6fd6;border-radius:14px 14px 4px 14px}#telephone .bulle small{display:block;font-size:9.5px;opacity:.6;margin-top:2px}#telephone .bulle img{max-width:100%;border-radius:9px;display:block}#telephone .bulle i{position:absolute;right:-6px;bottom:-8px;font-style:normal;font-size:14px}#telephone .emojis{display:flex;gap:6px;margin-bottom:6px}#telephone .emojis button{flex:1;text-align:center!important;font-size:16px}#telephone .ecrit{font-size:11px;opacity:.6;margin:0 0 6px 4px}#telephone .v button small{display:block;opacity:.6;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#telephone .jn{background:#f4f1ea;color:#1b1b1b;border-radius:12px;overflow:hidden;margin-bottom:8px}#telephone .jn header{padding:9px 11px 7px;border-bottom:3px double #1b1b1b;text-align:center}#telephone .jn header b{color:#1b1b1b!important;display:block;font:900 20px/1 Georgia,serif;letter-spacing:.06em}#telephone .jn header small{font-size:10px;opacity:.7;color:#1b1b1b}#telephone .jn article{padding:9px 11px;border-bottom:1px solid #0002}#telephone .jn h4{color:#1b1b1b;margin:4px 0 1px;font:800 14px/1.15 Georgia,serif}#telephone .jn article.une h4{font-size:17px}#telephone .jn small{font-size:10px;opacity:.6;color:#1b1b1b}#telephone .jn p{margin:4px 0 2px;font:13px/1.35 Georgia,serif}#telephone .jn figure{margin:2px 0 4px}#telephone .jn figure img{width:100%;display:block;border-radius:4px}#telephone .jn figcaption{font-size:9.5px;opacity:.6;font-style:italic;margin-top:2px}
+#telephone .appel{text-align:center;padding:6px 0 10px}#telephone .appel .av{width:56px;height:56px;margin:0 auto 6px;border-radius:50%;background:#ffffff14;display:grid;place-items:center;font-size:28px}#telephone .appel b{display:block;font-size:15px}#telephone .appel small{font-size:12px;opacity:.7;font-variant-numeric:tabular-nums}#telephone .phrase{min-height:20px;padding:7px 10px;margin-bottom:6px;border-radius:10px;background:#2f6fd622;border:1px dashed #2f6fd6aa;font-size:13px}#telephone .phrase i{opacity:.55}#telephone .phrase u{opacity:.6}#telephone .mots{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}#telephone .v .mots button{width:auto!important;flex:0 1 auto;max-width:100%;white-space:normal!important;padding:6px 10px!important;margin:0!important;border-radius:16px!important;font-size:12.5px;text-align:center!important}#telephone .v .mots button.ph{padding:2px!important}#telephone .mots button.ph img{width:58px;height:44px;object-fit:cover;border-radius:12px;display:block}#telephone .mots>i{font-size:12px;opacity:.6}#telephone .v .raccroche{background:#d93636!important;color:#fff!important;font-weight:bold;text-align:center!important}
+
+.ag-t{font-size:12px;opacity:.7;margin:10px 2px 4px}
+.ag-j{font-size:12px;font-weight:bold;color:#fdba70;margin:8px 2px 3px;text-transform:uppercase;letter-spacing:.04em}
+.ag-e{display:flex;align-items:center;gap:8px;padding:7px 9px;margin-bottom:4px;border-radius:10px;background:#ffffff10}
+.ag-e b{font-variant-numeric:tabular-nums;min-width:42px}
+.ag-e span{flex:1;font-size:13px}
+.ag-e i{font-size:10px;opacity:.5;font-style:normal}
+.ag-e.passe{opacity:.45}
+.ag-e button.ag-x{width:auto!important;margin:0!important;padding:3px 8px!important;font-size:12px}
+.ag-f{margin:8px 0;padding:8px;border-radius:12px;background:#ffffff0d;display:flex;flex-direction:column;gap:6px}
+.ag-f input,.ag-f select{font:inherit;font-size:14px;padding:6px 8px;border-radius:8px;border:1px solid #ffffff33;background:#0b1528;color:white}
+.ag-f div{display:flex;gap:5px}.ag-f div select{flex:1;min-width:0}
+
+
+#telephone .rs-tabs{display:flex;gap:4px;margin:9px 0}
+#telephone .rs-tabs button{font-size:11px!important;flex:1;width:auto!important;margin:0!important;padding:8px 4px!important;border-radius:10px}
+#telephone .rs-tabs .choisi{color:#102b33!important;background:#9ce7d4!important}
+#telephone button.rs-lien,#telephone button.rs-personne{display:inline-flex!important;align-items:center;gap:7px;min-height:0!important;text-align:left!important;font:inherit!important;color:inherit!important}
+#telephone button.rs-lien{padding:0!important;margin:0!important;width:auto!important;background:none!important;border:none!important}
+#telephone .rs-h .rs-lien{flex:1}
+#telephone .rs-c .rs-lien{color:#94d6ff!important}
+#telephone .rs-personne small{display:block;opacity:.7}
+.rs-identite,.rs-reponses{padding:12px;border-radius:14px;background:#ffffff10;font-size:13px}
+.rs-identite .rs-av{width:44px;height:44px;font-size:20px}
+.rs-reponses summary{cursor:pointer}
+.rs-vu{display:block;color:#9be2cf;margin-top:7px;font-size:11px}.rs-moi{display:flex;align-items:center;gap:10px;margin:2px 0 8px}.rs-moi small{display:block;opacity:.65;font-size:12px}
+.rs-av{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;font-style:normal;font-weight:bold;font-size:14px;color:white;flex:none}
+.rs-p{padding:9px 10px;margin:7px 0;border-radius:12px;background:#ffffff0e}
+.rs-p.moi{background:#2f6fd622}.rs-p.off{background:#1f59b633;border:1px solid #50c6fe55}
+.rs-h{display:flex;align-items:center;gap:8px}.rs-h b{flex:1;font-size:13px}.rs-h small{opacity:.55;font-size:11px}
+.rs-p p{margin:6px 0;font-size:13.5px;line-height:1.35}
+.rs-p img{width:100%;border-radius:10px;display:block;margin:4px 0}
+.rs-b button.rs-l{width:auto!important;margin:2px 0!important;padding:3px 10px!important;font-size:12px;border-radius:14px!important}
+.rs-c{font-size:12px;opacity:.85;margin-top:3px}.rs-c b{opacity:.8}
+.mots button.ph.choisi{outline:3px solid #44e5cb}
+
+#cadres-photo i{position:fixed;transform:translate(-50%,-50%);border:2px solid #ffd84d;border-radius:5px;z-index:6;pointer-events:none;box-shadow:0 0 0 1px #0006}
+#cadres-photo i[hidden]{display:none}
+#cam-barre{pointer-events:auto;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:41;display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:30px;background:#0b0d12c0}
+#cam-barre.cache{display:none}
+#cam-barre button{font:600 13px system-ui;color:#fff;background:#ffffff1c;border:0;border-radius:20px;padding:9px 13px;cursor:pointer;touch-action:none;white-space:nowrap}
+#cam-barre button[hidden]{display:none}
+#cam-barre b{font-weight:600}#cam-barre small{opacity:.6;margin-left:7px}body.tel #cam-barre small{display:none}
+#cam-barre #cam-go{width:48px;height:48px;padding:4px;border-radius:50%;background:none;border:3px solid #fff;flex:none}
+#cam-go i{display:block;width:100%;height:100%;border-radius:50%;background:#fff;transition:.15s}
+#cam-go.video i{background:#e5342b}#cam-go.filme i{border-radius:6px;transform:scale(.6)}
+#cam-rec{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap;font:600 14px system-ui;color:#fff;background:#b3201bd0;border-radius:12px;padding:3px 10px}#cam-rec:empty{display:none}
+body.photo-ouverte #barre-inv{display:none!important}
+body.tel #cam-barre{left:auto;right:calc(262px + env(safe-area-inset-right));transform:none;bottom:calc(8px + env(safe-area-inset-bottom));padding:4px 8px;gap:6px}
+body.tel #cam-barre button{padding:9px 11px;font-size:13px}body.tel #cam-barre b{display:none}
+@media(max-width:760px){body.tel #cam-barre{gap:3px;padding:3px 4px}body.tel #cam-barre button{padding:8px 7px;font-size:12px}body.tel #cam-barre #cam-go{width:40px;height:40px;padding:3px}}
+#telephone .vid-v{position:relative;padding:0!important;overflow:hidden;display:block}#telephone .vid-v img{display:block;width:100%;margin:0;border-radius:10px}
+#telephone .vid-v>i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:30px;color:#fff;text-shadow:0 2px 8px #000}
+#telephone .vid-v>em{position:absolute;right:8px;bottom:7px;font:600 11px system-ui;background:#000a;color:#fff;border-radius:6px;padding:2px 6px}
+#telephone .mots button.ph{position:relative}#telephone .mots button.ph i{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;color:#fff;text-shadow:0 1px 5px #000}
+#telephone .lecteur{position:absolute;inset:0;z-index:50;background:#000;border-radius:inherit;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:14px}
+#telephone .lec-img{position:relative}#telephone .lec-img img{width:100%;display:block;border-radius:10px}
+#telephone .lec-img p{position:absolute;left:8px;right:8px;bottom:8px;margin:0;text-align:center;font:700 15px system-ui;color:#fff;text-shadow:0 1px 4px #000,0 0 2px #000}
+#telephone .lec-barre{height:4px;border-radius:2px;background:#ffffff30;overflow:hidden}#telephone .lec-barre i{display:block;height:100%;width:0;background:#e5342b}
+#telephone .lec-b{display:flex;gap:8px}#telephone .lec-b button{flex:1;padding:10px;border:0;border-radius:12px;background:#ffffff22;color:#fff;font:600 14px system-ui}
+
+/* (21/12, sa demande) sur un vrai téléphone, le téléphone du héros a EXACTEMENT les mêmes proportions que sur ordinateur : même dessin de 310 × 594, juste réduit pour tenir en hauteur (--telk, calculé dans redim). La carte garde son grand écran. */
+body.tel #telephone:not(:has(#atlas12)){width:310px;height:594px;top:3px;transform:scale(var(--telk,.64));transform-origin:0 0}
+</style>
+
+</head>
+<body>
+<div id="scene"></div>
+
+<div id="hud" class="cache">
+  <div id="astuce">Z Q S D bouger · Maj sprint · Espace sauter · F ou clic attaquer · G ou clic droit viser · E inventaire · 1-9 objets · V vue · flèches caméra</div>
+  <div id="viseur" class="cache"></div>
+  <div id="charge"></div>
+  <div id="rouge"></div><div id="focus"></div><div id="ralenti"></div><div id="indic"><i></i></div>
+  <div id="mort" class="cache"><b>TU ES MORT</b><span>Une balle, un coup de couteau : ici, ça ne pardonne pas.</span></div>
+  <div id="haut"><button id="b-touches">Touches</button></div>
+  <div id="etat">
+    <div class="nom" id="e-nom">Debout</div>
+    <div style="position:relative"><svg id="corps-bless" class="cache" viewBox="0 0 40 84" aria-hidden="true"><circle cx="20" cy="8" r="6" fill="#ffffff30"/><rect data-z="torse" x="12" y="16" width="16" height="16" rx="3"/><rect data-z="ventre" x="12.5" y="33" width="15" height="11" rx="3"/><rect data-z="brasG" x="4" y="17" width="6.5" height="28" rx="3"/><rect data-z="brasD" x="29.5" y="17" width="6.5" height="28" rx="3"/><rect data-z="jambeG" x="12.5" y="45" width="7" height="36" rx="3"/><rect data-z="jambeD" x="20.5" y="45" width="7" height="36" rx="3"/></svg><div class="lib"><span>Vie</span></div><div class="jauge" id="vie"><i style="background:#d9d9d9"></i></div></div>
+    <div class="lib argent"><span>Argent</span><span id="e-argent">150 €</span></div>
+    <div><div class="lib"><span>Bruit</span><span id="e-bruit">silencieux</span></div><div class="jauge" id="bruit"><i></i></div></div>
+  </div>
+  <div id="horloge">21:00</div>
+  <div id="noir"></div>
+  <div id="boutique" class="cache"><div class="fenetre"><div class="tete"><b>L'ordinateur de chez toi</b><span class="argent">0 €</span><button id="boutique-fermer">Fermer</button></div><div class="onglets"><button data-o="balles">Balles</button><button data-o="armes">Armes</button><button data-o="vehicules">Véhicules</button><button data-o="soins">Soins</button><button data-o="ameliorations">Améliorations</button></div><div class="liste"></div></div></div><div id="telephone" class="cache"><div class="tel-ecran"><div class="tel-barre"><span id="tel-heure">21:00</span><span class="tel-res">▂▄▆█</span></div><div id="tel-contenu"></div><div class="tel-bas"><button id="tel-maison" aria-label="Accueil"></button></div></div></div><div id="viseur-photo" class="cache"><i></i><i></i><i></i><i></i></div><div id="cadres-photo"></div><div id="cam-barre" class="cache"><div id="cam-rec"></div><button id="cam-tour" type="button">⟲<b> Retourner</b><small>↑</small></button><button id="cam-mode" type="button">Vidéo<small>→</small></button><button id="cam-go" type="button" aria-label="Déclencher"><i></i></button><button id="cam-dire" type="button">💬<b> Provoquer</b><small>↓</small></button></div><div id="flash-photo"></div><div id="version">v12.26</div>
+</div>
+
+
+<div id="vitesse"></div><div id="pedalesAuto"><button id="pedale-frein">Frein</button><button id="pedale-gaz">Gaz</button></div><aside id="barAuto"></aside><dialog id="menuAuto"></dialog>
+<style>
+
+#pedalesAuto{display:none;position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:18px;gap:12px;z-index:16}
+body.piloteAuto #pedalesAuto{display:flex}
+#pedalesAuto button{border:1px solid #fff6;border-radius:20px;touch-action:none;width:75px;height:90px;color:white;font:700 15px system-ui;background:#592f37e6}
+#pedalesAuto #pedale-gaz{background:#1b544cee}
+#pedalesAuto button:active{filter:brightness(1.7)}
+body.piloteAuto #btns #t-attaque{right:194px;bottom:15px;width:62px!important;height:62px!important;font-size:12px!important}
+body.piloteAuto #btns #t-saut{right:194px;bottom:85px}
+
+body.conduit:not(.piloteAuto):not(.passagerAuto) #btns{display:none}
+body.passagerAuto #btns>button#t-saut,body.passagerAuto:not(.viseAuto) #btns>button#t-attaque,body.passagerAuto #vitesse,body.passagerAuto #joy{display:none!important}
+body.passagerAuto #btns>button#t-viser,body.passagerAuto.viseAuto #btns>button#t-lancer:not(.cache),body.passagerAuto.viseAuto #btns>button#t-recharge:not(.cache){display:block!important}
+
+#menuAuto,#barAuto{color:#eef8ff;font:600 14px system-ui;user-select:none;touch-action:manipulation}
+#menuAuto{background:linear-gradient(145deg,#172832,#0a121a);width:min(420px,84vw);max-height:80dvh;overflow:auto;padding:21px;border:1px solid #fff3;border-radius:20px;box-shadow:0 12px 60px #0009;margin:auto}
+#menuAuto::backdrop{background:#040911aa}
+#menuAuto small{color:#99e2ca;letter-spacing:2px}
+#menuAuto h2{margin:6px 0 16px;font-size:23px}
+#menuAuto p{font-size:12px;color:#b5c5ce}
+#menuAuto section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#menuAuto button,#barAuto button{font:600 13px system-ui;color:#eef8ff;background:#172932f5;border:1px solid #ffffff36;border-radius:10px;padding:10px;min-height:42px;cursor:pointer;touch-action:manipulation}
+#menuAuto button:focus,#menuAuto button:hover,#barAuto button:active{color:#102120;background:#a5efda;outline:none}
+#menuAuto .present{border-color:#a5efda}
+#barAuto{display:none;position:fixed;top:calc(58px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:11;text-align:center;width:max-content;max-width:60vw;pointer-events:none}
+body.conduit #barAuto{display:block}
+#barAuto strong{display:inline-block;background:#091521e6;border-radius:8px;color:#a5efda;padding:5px 12px;margin-bottom:4px}
+#barAuto section{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+#barAuto button{pointer-events:auto;font-size:12px;min-height:36px;padding:6px 9px}
+body.conduit #t-ouvrir,body:has(#menuAuto[open]) #barAuto{display:none!important}
+@media(max-height:520px),(max-width:750px){#barAuto{top:8px;max-width:55vw;font-size:11px}#barAuto button{font-size:11px;padding:4px 6px}#menuAuto{padding:12px}#menuAuto button{padding:6px;min-height:36px}}
+</style>
+<div id="tactile" class="cache">
+  <div id="joy"><i></i><b>SPRINT</b></div>
+  <button id="t-ouvrir" class="cache">Ouvrir le coffre</button>
+  <div id="btns">
+    <button id="t-attaque">Attaque</button><button id="t-saut">Saut</button><button id="t-glisse">Esquive</button>
+    <button id="t-viser">Viser</button><button id="t-accroupi">Ramper</button><button id="t-recharge" class="cache">Recharger</button><button id="t-lancer" class="cache">Lancer</button>
+    <button id="t-sac">Sac</button>
+  </div>
+</div>
+<div id="tourne"><div><div class="t">📱</div><p>Tourne ton téléphone</p><small>Le jeu se joue à l'horizontale.<br>Touche l'écran pour continuer quand même.</small></div></div>
+
+<div id="panneau" class="cache">
+  <div class="boite">
+    <h2>Touches</h2>
+    <div id="liste"></div>
+    <div class="bas"><button id="p-intro">Revoir l’introduction</button><button id="p-defaut">Par défaut</button><button id="p-ok" class="ok">OK</button></div>
+  </div>
+</div>
+
+<div id="accueil">
+  <div class="boite">
+    <h1>Assassin ChatGPT</h1>
+    <p>Jour 1 · Les Tilleuls</p><p>Touche 5 pour le téléphone. Ouvre Messages pour ton premier travail. T pour parler tout près d’un passant.</p>
+    <div id="barre"><i></i></div>
+    <button id="jouer" disabled>Chargement…</button>
+    <div id="aide-touches"></div>
+    <p style="margin-top:14px;font-size:12px">Sons de pas et de chocs : Kenney (CC0). Animations et mannequin des criminels : Quaternius (CC0).</p>
+  </div>
+</div>
+
+<script type="module">
+const lire=async liste=>{
+ const morceaux=await Promise.all(liste.map(async nom=>{
+  const r=await fetch('./'+nom)
+  if(!r.ok)throw Error(nom)
+  return r.arrayBuffer()
+ }))
+ return new Blob(morceaux,{type:'text/javascript'})
+}
+async function lancer(blob){
+ const url=URL.createObjectURL(blob)
+ try{await import(url)}finally{URL.revokeObjectURL(url)}
+}
+try{
+ const [assets,jeu]=await Promise.all([lire(["assets-d7716c9e4d954c.bin", "assets-e2ddad8ff877f3.bin", "assets-a7ebf48e39fc05.bin", "assets-d79bd8ba7dab9a.bin", "assets-a2c9826d128c08.bin", "assets-8f42d405bc3532.bin", "assets-db4458afc8a513.bin", "assets-6fc0f61871f26b.bin", "assets-ffbf2c87afb894.bin", "assets-69187b19af9c31.bin", "assets-ba9c9bec75f2e1.bin", "assets-4057119dbc1ec5.bin", "assets-412bf015d0b5da.bin", "assets-99ddc8ddf56710.bin", "assets-52c382828676f8.bin", "assets-8c560346ae7e53.bin", "assets-af750ba6ee7da3.bin", "assets-74ecad82ee54f6.bin", "assets-e90801dcfd5b85.bin", "assets-3709d1455677ee.bin", "assets-e72e3e9b640a96.bin", "assets-a77fadf547102b.bin"]),lire(["jeu-e6bbb3b90a77c6.bin", "jeu-ffebfa6fa8ba63.bin", "jeu-8ee95d26ae7fa3.bin", "jeu-9577e5024c6bef.bin", "jeu-845e092302e7da.bin", "jeu-f27b0cb99e7efc.bin"])])
+ await lancer(assets)
+ await lancer(jeu)
+}catch(e){
+ console.error(e)
+ const b=document.createElement('button')
+ b.textContent='Chargement interrompu · Réessayer'
+ b.style='position:fixed;inset:40% 12% auto;z-index:99999;background:#171b28;color:white;padding:22px;border-radius:12px'
+ b.onclick=()=>location.reload()
+ document.body.append(b)
+}
+</script>
+</body>
+</html>
