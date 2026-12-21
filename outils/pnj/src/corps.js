@@ -95,6 +95,9 @@ let VU; export function lisser(g, n, P, N0, mini) { // un tissu bien tendu : on 
   for (const k of ['position', 'normal']) { const a = g.attributes[k].array, N = g.V.length; let X = new Float32Array(N * 3), Y; g.unq.forEach((b, i) => { for (let j = 0; j < 3; j++) X[b * 3 + j] = a[i * 3 + j]; }); for (let t = 0; t < n; t++) { Y = X.slice(); for (let b = 0; b < N; b++) if (!g.fixe[b]) for (let j = 0; j < 3; j++) { let s = 0; for (const c of g.V[b]) s += X[c * 3 + j]; Y[b * 3 + j] = X[b * 3 + j] * .4 + s / g.V[b].length * .6; } X = Y; } g.unq.forEach((b, i) => { for (let j = 0; j < 3; j++) a[i * 3 + j] = X[b * 3 + j]; }); g.attributes[k].needsUpdate = true; }
   if (!VU) { VU = new Uint8Array(H.nv); for (const v of TB.corps) VU[RV[v]] = 1; } const a = g.attributes.position.array; g.L.forEach((v, i) => { const b = RV[v]; if (!VU[b]) return; const j = b * 3, k = i * 3, d = (a[k] - P[j]) * N0[j] + (a[k + 1] - P[j + 1]) * N0[j + 1] + (a[k + 2] - P[j + 2]) * N0[j + 2]; if (d < mini) for (let q = 0; q < 3; q++) a[k + q] += N0[j + q] * (mini - d); }); // jamais sous la peau
 }
+export const peau = () => [...new Set([...TB.tout].map(v => RV[v]))]; // les points de la peau
+export const voisinsPeau = () => { const V = new Map(), a = (x, y) => { V.has(x) ? V.get(x).add(y) : V.set(x, new Set([y])); }; for (let i = 0; i < TB.tout.length; i += 3) for (const [p, q] of [[0, 1], [1, 2], [2, 0]]) { const x = RV[TB.tout[i + p]], y = RV[TB.tout[i + q]]; a(x, y); a(y, x); } return V; };
+export const poidsPeau = () => ({ i: SI, w: SW }), numerosOs = sq => H.os.map(o => sq.bones.findIndex(b => b.name === 'DEF-' + o));
 export const points = g => g.L.map(v => RV[v]);
 
 // ---------- les cheveux provisoires : des couches de points au-dessus du crâne ----------

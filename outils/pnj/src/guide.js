@@ -4,6 +4,7 @@ export const AIDES = {
   corps: ['Corps', 'Choisis homme ou femme, puis une corpulence.', '« Body fat » règle la graisse, « Masse musculaire » les muscles. Son poids en kilos suit.', 'Plus bas, tu peux changer une seule zone : bras, dos, ventre…', 'Tourne autour avec le doigt ou la souris.'],
   visage: ['Visage', 'Pas d\'idée ? « Un visage au hasard ».', 'Sinon choisis une partie (nez, bouche…) et bouge les curseurs.'],
   cheveux: ['Cheveux', 'Choisis une coupe et une couleur.', 'Tu peux ajouter tes cheveux, un chapeau ou des lunettes en .glb.', 'La barbe et les sourcils se règlent ici aussi.'],
+  habits: ['Habits', 'Touche un vêtement pour le mettre, retouche-le pour l\'enlever.', 'Choisis sa couleur juste en dessous.', '« Ajouter un vêtement » prend un .glb posé sur le mannequin. Il s\'adapte à toutes les corpulences.'],
   peau: ['Couleurs', 'Touche une couleur de peau, puis des yeux.', '« Ajouter ma peau » met ta propre image de peau.'],
   vie: ['Vie', 'Touche une animation : il la joue.', 'Choisis une émotion, écris une phrase, et il la dit.'],
   fichier: ['Fichier', 'Tout s\'enregistre tout seul.', '« Envoyer à un ami » fait un fichier que ton pote ouvre avec « Ouvrir un fichier ».', '« Exporter pour le jeu » fabrique la personne avec son squelette et ses animations.'],
