@@ -7,7 +7,8 @@ export const AIDES = {
   habits: ['Habits', 'Touche un vêtement pour le mettre, retouche-le pour l\'enlever.', 'Choisis sa couleur et sa taille juste en dessous. « Auto » prend la bonne taille pour ce corps.', '« Ajouter un vêtement » prend un .glb posé sur le mannequin. Il s\'adapte à toutes les corpulences.'],
   peau: ['Couleurs', 'Touche une couleur de peau, puis des yeux.', '« Ajouter ma peau » met ta propre image de peau.'],
   vie: ['Vie', 'Touche une animation : il la joue.', 'Choisis une émotion, écris une phrase, et il la dit.'],
-  fichier: ['Fichier', 'Tout s\'enregistre tout seul.', '« Envoyer à un ami » fait un fichier que ton pote ouvre avec « Ouvrir un fichier ».', '« Exporter pour le jeu » fabrique la personne avec son squelette et ses animations.'],
+  mes: ['Mes PNJ', '« Enregistrer » range le PNJ ici, avec sa photo.', 'Touche une photo pour le rouvrir. La croix le supprime.', '« Tout mettre dans un fichier » sert à les garder en sécurité ou à les mettre sur un autre appareil.'],
+  fichier: ['Fichier', '« Envoyer à un ami » fait un fichier que ton pote ouvre avec « Ouvrir un fichier ».', '« Exporter pour le jeu » fabrique la personne avec son squelette et ses animations.'],
 };
 export function creerGuide(K) {
   const { E, P, stock, son } = K, el = document.getElementById('guide'), $ = q => document.querySelector(q); let k = -1, t = null, dep = null;
