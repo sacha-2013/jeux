@@ -8,3 +8,4 @@ Des petits jeux multijoueur dans le navigateur (ordinateur et téléphone), sans
 - `nuit-des-gobelins/` : La Nuit des Gobelins, le jeu de survie en 2D (chiffré : il faut le code)
 - `terrain-essai/` : le terrain d'essai des mécaniques du futur jeu Roblox (chiffré : il faut le code)
 - `outils/chiffrer.py` : ferme un jeu à clé (le jeu chiffré + une porte qui demande le code)
+- `outils/batiments/` : le créateur de bâtiments (plan, façades, taches, export .glb)
