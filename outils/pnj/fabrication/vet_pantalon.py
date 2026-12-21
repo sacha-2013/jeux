@@ -41,8 +41,8 @@ ph=np.unwrap(np.arctan2(an0[:,0]-c0[0],an0[:,2]-c0[1]));cible=np.linspace(ph[0],
 Rj=[];Rd=nd.gaussian_filter1d
 for i,y in enumerate(basR):
     f=min(1,(i+1)/14);f=f*f*(3-2*f);p=ph*(1-f)+cible*f;p=np.array(p);r=rayon(jambe(max(y,.10)),C_[i+1],p) if y>.1 else r
-    droit=np.interp(y,[.03,.45,.62,YC],[.070,.071,.074,.0])   # coupe droite : jamais plus serré que ça
-    Rj.append((p,np.maximum(r+.011,droit)))
+    droit=np.interp(y,[.03,.45,.62,YC],[.0605,.0625,.071,.0])   # jean normal : il suit la jambe, avec un peu d'aisance
+    Rj.append((p,np.maximum(r+.0105,droit)))
 Ph=np.array([p for p,_ in Rj]);Rr=nd.gaussian_filter(np.array([r for _,r in Rj]),(2.2,1.5),mode=('nearest','wrap'))
 r0=np.hypot(an0[:,0]-c0[0],an0[:,2]-c0[1]);k=np.clip(np.arange(len(basR))/9,0,1)[:,None];Rr=Rr*k+(r0*(1-np.arange(len(basR))[:,None]/9)+Rr*(np.arange(len(basR))[:,None]/9))*(1-k)
 L=[an0]
