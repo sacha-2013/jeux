@@ -301,3 +301,8 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
   - Remplace les 2 boutons de la v12.8 (« Signaler quelque chose ici », « Les narguer »).
   - SA DEMANDE (20/12, 18h37) : CE MÊME SYSTÈME de phrases à construire servira AUSSI pour les PNJ, les MESSAGES et les DIALOGUES (à faire après qu'il a validé l'appel).
   - SA DÉCISION (20/12, 20h27) : PAS de localisation par la police pendant l'appel : c'est la SPÉCIALITÉ du téléphone du justicier (intraçable). Il testera l'appel plus tard (« je vérifierai après ») ; on passe à la suite.
+- v12.11 (20/12 soir - 21/12) = LE SYSTÈME DE PHRASES COMMUN (sa demande du 20/12, 18h37) : nouveau module phrases.js (nouvelle, apercu, boutons, prete, dire, phrase) chargé AVANT police.js (index.template.html) et ajouté à FILES dans ASSASSIN_Claude_V12_11.py.
+  - APPEL À LA POLICE : il utilise phrases.js ; SA DÉCISION appliquée : plus de localisation (« Merci pour l'adresse. On arrive. » supprimé).
+  - MESSAGES : les 4 réponses rapides remplacées par le constructeur (police.js : MOTS_MESSAGE, LIENS_MESSAGE ; Salut / Tu… vas bien ? fais quoi en ce moment ? veux qu'on se voie ? / Merci… pour l'autre fois, pour ton aide / la blague ; et… / mais…), bouton « Envoyer ▶ » ; la personne répond à toute la phrase (reponse avec une liste de mots). Après une question, « , et » devient « ? Et … ».
+  - DIALOGUES PNJ (T) : la personne salue, puis on construit ses phrases (police.js : motsPNJ, LIENS_PNJ, parler ; passants tutoyés, police vouvoyée ; « Dire ▶ » ou Entrée ; « Partir sans rien dire » ; nouvelles réponses discuter 'nouveau' et 'coin'). Textes PROVISOIRES.
+  - Il a validé de passer à l'application suivante du téléphone (21/12, 6h29).
