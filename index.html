@@ -47,6 +47,7 @@ footer{text-align:center;color:var(--gris);font-size:13px;padding:0 18px 30px}
 <script>
 {
  const JEUX = [
+  { dossier: 'pnj-chatgpt/', titre: 'PNJ ChatGPT', texte: 'Crée tes personnages en 3D. Choisis une morphologie et ajuste la répartition des muscles et de la graisse par zone.', tags: ['Créateur', '3D', 'V1'], fond: 'linear-gradient(145deg,#543992,#211543)', soleil: '#ffb290', bouton: 'Ouvrir le créateur' },
   { dossier: 'assassin-chatgpt/', titre: 'ASSASSIN ChatGPT', texte: 'Explore la ville, travaille au supermarché, prends le volant et retrouve les témoignages des habitants sur ton téléphone. Sauvegarde indépendante.', tags: ['3D', 'Solo', 'V12.38'], fond: 'linear-gradient(160deg,#143748,#090c19)', soleil: '#51d6c6' },
   { dossier: 'assassin/', titre: 'ASSASSIN', texte: 'Le nouveau jeu : nettoyer la ville de ses criminels. En ce moment : le prototype des déplacements (déplacements, ARMES : couteau, katana, armes à feu, grappin, canon à pastèques…, inventaire façon Minecraft, mannequins d’entraînement). Perso provisoire. Mets le son.', tags: ['3D', 'Solo', 'Prototype'], fond: 'linear-gradient(160deg,#2a1416,#0b0d12)', soleil: '#d23a2c' },
   { dossier: 'samourais/', titre: 'SAMOURAÏS', texte: 'Un combat de samouraïs en 3D. En ce moment : le test du mode multijoueur, avec un petit lobby.', tags: ['3D', 'Jusqu’à 10 joueurs', 'En test'], fond: 'linear-gradient(160deg,#3a1f2a,#14101a)', soleil: '#d9413a' },
@@ -62,7 +63,7 @@ footer{text-align:center;color:var(--gris);font-size:13px;padding:0 18px 30px}
   const corps = document.createElement('div'); corps.className = 'corps';
   const p = document.createElement('p'); p.textContent = j.texte;
   const tags = document.createElement('div'); tags.className = 'tags'; for (const x of j.tags) { const e = document.createElement('span'); e.textContent = x; tags.appendChild(e); }
-  const l = document.createElement('a'); l.className = 'jouer'; l.href = j.dossier; l.textContent = '▶ Jouer';
+  const l = document.createElement('a'); l.className = 'jouer'; l.href = j.dossier; l.textContent = j.bouton || '▶ Jouer';
   corps.append(p, tags, l); c.append(a, corps); zone.appendChild(c);
  }
  const b = document.createElement('article'); b.className = 'jeu bientot';

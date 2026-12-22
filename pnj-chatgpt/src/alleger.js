@@ -1,0 +1,15 @@
+// L'EXPORT LÉGER : le tissu est simulé avec le vêtement complet, puis on enlève des triangles SEULEMENT à la fin (la forme et les plis restent).
+import * as THREE from 'three'; import { MeshoptSimplifier as S } from 'meshoptimizer';
+// g : une géométrie finie ; but : le nombre de triangles voulu. Les points gardés sont des points d'origine (mêmes os, même image).
+export async function alleger(g, but, erreur = .02) {
+  await S.ready; const I = Uint32Array.from(g.index.array); if (I.length / 3 <= but) return g; const n = g.attributes.position.count, P = Float32Array.from(g.attributes.position.array), N = g.attributes.normal.array, U = g.attributes.uv?.array, A = new Float32Array(n * 5);
+  for (let i = 0; i < n; i++) { for (let j = 0; j < 3; j++) A[i * 5 + j] = N[i * 3 + j]; if (U) { A[i * 5 + 3] = U[i * 2]; A[i * 5 + 4] = U[i * 2 + 1]; } }
+  const [R] = S.simplifyWithAttributes(I, P, 3, A, 5, [.25, .25, .25, .6, .6], null, Math.floor(but) * 3, erreur, []); return tasser(g, R);
+}
+// on ne garde que les points encore utilisés
+export function tasser(g, R) { const m = new Map(), L = [], J = new Uint32Array(R.length); for (let i = 0; i < R.length; i++) { let k = m.get(R[i]); if (k === undefined) { k = L.length; m.set(R[i], k); L.push(R[i]); } J[i] = k; }
+  const q = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(g.attributes)) { const s = a.itemSize, r = new a.array.constructor(L.length * s); L.forEach((v, i) => { for (let j = 0; j < s; j++) r[i * s + j] = a.array[v * s + j]; }); q.setAttribute(k, new THREE.BufferAttribute(r, s, a.normalized)); } q.setIndex(new THREE.BufferAttribute(L.length < 65536 ? Uint16Array.from(J) : J, 1)); return q; }
+// une tige de chaussure cachée sous le pantalon n'est pas exportée : elle ne peut pas ressortir en marchant
+export function sousPantalon(pied, bas) { const b = bas.attributes.position.array, Q = .03, G = new Map(), cl = (x, y, z) => Math.floor(x / Q) * 1e6 + Math.floor(y / Q) * 1e3 + Math.floor(z / Q), ut = new Set(bas.index.array); let y0 = [9, 9]; for (const i of ut) { const c = b[i * 3] > 0 ? 1 : 0; y0[c] = Math.min(y0[c], b[i * 3 + 1]); } for (const i of ut) { const k = cl(b[i * 3], b[i * 3 + 1], b[i * 3 + 2]); G.has(k) ? G.get(k).push(i) : G.set(k, [i]); }
+  const p = pied.attributes.position.array, n = pied.attributes.normal.array, nb = p.length / 3, K = new Uint8Array(nb); for (let i = 0; i < nb; i++) { const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2]; if (y < y0[x > 0 ? 1 : 0] + .075) continue; let d0 = .0009 * 2, v = -1; for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) for (let e = -1; e < 2; e++) for (const j of G.get(cl(x + a * Q, y + c * Q, z + e * Q)) || []) { const d = (b[j * 3] - x) ** 2 + (b[j * 3 + 1] - y) ** 2 + (b[j * 3 + 2] - z) ** 2; if (d < d0) { d0 = d; v = j; } } K[i] = v >= 0 ? 1 : 0; }
+  const I = pied.index.array, R = []; for (let i = 0; i < I.length; i += 3) if (!(K[I[i]] && K[I[i + 1]] && K[I[i + 2]])) R.push(I[i], I[i + 1], I[i + 2]); return R.length === I.length ? pied : tasser(pied, R); }
