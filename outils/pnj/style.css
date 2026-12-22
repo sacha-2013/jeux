@@ -121,3 +121,10 @@ h3{font-size:17px;margin:20px 0 8px;font-weight:700}
 
 .gal{grid-auto-rows:auto;max-height:none}.gal .im{background-size:cover}.gal .im.peau{background:#d9a88a center/80% no-repeat}.gal .carte.on{border-color:var(--t2);background:var(--t);color:#fff!important}
 .repli{width:100%;text-align:left;margin:6px 0;position:relative}.repli::after{content:'';position:absolute;right:18px;top:50%;width:9px;height:9px;border:solid currentColor;border-width:0 3px 3px 0;transform:translateY(-70%) rotate(45deg)}.repli.ouvert::after{transform:translateY(-30%) rotate(-135deg)}
+
+.portraits26 h3{margin:14px 0 7px}.choix26{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.choix26 button.portrait26{display:flex;flex-direction:column;align-items:center;padding:0;gap:0;overflow:hidden;border:2px solid var(--bord);border-radius:12px;background:white;color:var(--encre);box-shadow:none;min-width:0}
+.choix26 button.portrait26 img{display:block;width:100%;height:auto;aspect-ratio:116/128;object-fit:cover}
+.choix26 button.portrait26 span{font-size:14px;line-height:1.75}.choix26 button.portrait26:is(:hover,:focus-visible,.on){border-color:var(--t);background:#fff0f3;color:var(--t2)}
+.choix26 button.portrait26 .vue26{display:block;width:100%;position:relative}.choix26 .profil26{position:absolute;inset:0;opacity:0;transition:opacity .16s}@media(hover:hover){.choix26 button.portrait26:hover .profil26{opacity:1}}
+@media(max-width:760px){.choix26{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px}.choix26 button.portrait26{flex:0 0 72px;scroll-snap-align:start}}

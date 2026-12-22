@@ -6,6 +6,21 @@ const lireBin = async u => { const r = await fetch(u); if (!r.ok) throw new Erro
 export async function charger(base = 'donnees/', v = '') { [H, blob, A, ablob] = await Promise.all([fetch(base + 'corps.json' + v).then(r => r.json()), lireBin(base + 'corps.bin' + v), fetch(base + 'anims.json' + v).then(r => r.json()), lireBin(base + 'anims.bin' + v)]); preparer(); }
 let T0, NP, BASE, RV, UV, SI, SW, JX, TB; export let tete, reste;
 const vue = (T, o, n) => new T(blob, o, n);
+// Déformations localisées du visage en coordonnées du modèle avant mise à l’échelle.
+// Les poids s'annulent sur la ligne médiane pour éviter toute cassure.
+function relief26(P,p,ajouter){
+ if(p.genre!==0||p.base||!p.r)return;
+ for(const [cle,cible,force] of [['ecartSourcils','sourcilH',.42],['ecartBouche','boucheA',.48],['ecartJoues','pommettes',.33]]){
+  const v=p.r[cle];if(!Number.isFinite(v)||!v)continue;
+  const delta=new Float32Array(P.length);
+  ajouter(delta,'r:'+cible+':+',.5);ajouter(delta,'r:'+cible+':-',-.5);
+  for(let i=0;i<P.length;i+=3){
+   const w=Math.tanh(P[i]*9)*force*Math.max(-1,Math.min(1,v));
+   P[i]+=delta[i]*w;P[i+1]+=delta[i+1]*w;P[i+2]+=delta[i+2]*w;
+  }
+ }
+}
+
 function preparer() {
   NP = H.nv + H.joints.length; BASE = vue(Float32Array, H.base, NP * 3); RV = vue(Uint16Array, H.rv, H.nr); const uv = vue(Uint16Array, H.uv, H.nr * 2); UV = new Float32Array(H.nr * 2); for (let i = 0; i < uv.length; i++) UV[i] = uv[i] / 65535;
   SI = vue(Uint8Array, H.si, H.nv * 4); SW = vue(Uint8Array, H.sw, H.nv * 4); JX = Object.fromEntries(H.joints.map((n, i) => [n, H.nv + i]));
@@ -47,6 +62,7 @@ export function modeler(p) { // réglages → points en mètres, pieds au sol
   if (!p.base && p.genre > .5) for (const k in HOMME) ajouter(P, `r:${k}:${HOMME[k] < 0 ? '-' : '+'}`, Math.abs(HOMME[k])); // un visage d'homme : mâchoire large, sourcils bas, yeux moins ouverts, nez et cou plus forts
   if (!p.base) for (const k in AGE) ajouter(P, `r:${k}:${AGE[k] < 0 ? '-' : '+'}`, Math.abs(AGE[k]) * ride(p)); // l'âge se voit : plis, poches, paupières qui tombent
   for (const [k, v] of Object.entries(p.r || {})) if (v) ajouter(P, `r:${k}:${v < 0 ? '-' : '+'}`, Math.abs(v) * (v > 0 && (k === 'poitrine' || k === 'fesses') ? .45 : 1)); // des formes naturelles
+  relief26(P,p,ajouter);
   let [bas, haut] = hauteurDe(P); const veut = p.taille / 10, dh = Math.max(-1, Math.min(1, (veut - (haut - bas)) / (veut > haut - bas ? 3.2 : 2.6))); // les jambes et les bras s'allongent, puis on ajuste au centimètre
   if (Math.abs(dh) > .01) { for (const s in S) for (const w in po) ajouter(P, `h:${s}:${w}:${dh > 0 ? 'max' : 'min'}`, S[s] * po[w] * Math.abs(dh) * .8); [bas, haut] = hauteurDe(P); }
   const k = p.taille / 100 / (haut - bas); for (let i = 0; i < NP; i++) { P[i * 3] *= k; P[i * 3 + 1] = (P[i * 3 + 1] - bas) * k; P[i * 3 + 2] *= k; } P.k = k; if (p.genre > 0 && !p.base) homme(P, p); const lc = p.cils || (p.genre < .5 && !p.base ? .3 : 0); if (lc) for (const c of 'LR') { const e = joint(P, 'eye.' + c), L = cils().filter(v => (P[v * 3] > 0) === e.x > 0), D = v => Math.hypot(P[v * 3] - e.x, P[v * 3 + 1] - e.y, P[v * 3 + 2] - e.z), r = Math.min(...L.map(D)); for (const v of L) { const d = D(v), f = (d - r) / d * lc * .9; P[v * 3] += (P[v * 3] - e.x) * f; P[v * 3 + 1] += (P[v * 3 + 1] - e.y) * f; P[v * 3 + 2] += (P[v * 3 + 2] - e.z) * f; } } return P;
