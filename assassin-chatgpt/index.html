@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Assassin ChatGPT — V12.41</title>
+<title>Assassin ChatGPT — V12.42</title>
 <style>
 :root{--encre:#f2ede4;--doux:#a9a6a0;--rouge:#d23a2c;--fond:#0b0d12}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -361,7 +361,10 @@ body.tel #cam-barre button{padding:9px 11px;font-size:13px}body.tel #cam-barre b
 body.tel #telephone:not(:has(#atlas12)){width:310px;height:594px;top:3px;transform:scale(var(--telk,.64));transform-origin:0 0}
 </style>
 
-</head>
+<style>
+body.poste-caisse #t-attaque,body.poste-caisse #t-viser,body.poste-caisse #t-saut,body.poste-caisse #t-glisse,body.poste-caisse #t-accroupi,body.poste-caisse #t-recharge,body.poste-caisse #t-lancer,body.poste-caisse #t-sac,body.poste-caisse #barre-inv,body.poste-caisse #lunette{display:none!important}
+body.poste-caisse #viseur{display:block!important}
+</style></head>
 <body>
 <div id="scene"></div>
 
@@ -461,7 +464,7 @@ async function lancer(blob){
  try{await import(url)}finally{URL.revokeObjectURL(url)}
 }
 try{
- const [assets,jeu]=await Promise.all([lire(["assets-d7716c9e4d954c.bin", "assets-e2ddad8ff877f3.bin", "assets-a7ebf48e39fc05.bin", "assets-d79bd8ba7dab9a.bin", "assets-a2c9826d128c08.bin", "assets-8f42d405bc3532.bin", "assets-db4458afc8a513.bin", "assets-6fc0f61871f26b.bin", "assets-ffbf2c87afb894.bin", "assets-69187b19af9c31.bin", "assets-ba9c9bec75f2e1.bin", "assets-4057119dbc1ec5.bin", "assets-412bf015d0b5da.bin", "assets-99ddc8ddf56710.bin", "assets-52c382828676f8.bin", "assets-8c560346ae7e53.bin", "assets-af750ba6ee7da3.bin", "assets-74ecad82ee54f6.bin", "assets-e90801dcfd5b85.bin", "assets-3709d1455677ee.bin", "assets-e72e3e9b640a96.bin", "assets-a77fadf547102b.bin"]),lire(["jeu-e6bbb3b90a77c6.bin", "jeu-8d2482b2103aaa.bin", "jeu-b942560492f64e.bin", "jeu-653a51cf276155.bin", "jeu-f09a322f89b05b.bin", "jeu-8b7e32fcb4611a.bin"])])
+ const [assets,jeu]=await Promise.all([lire(["assets-d7716c9e4d954c.bin", "assets-e2ddad8ff877f3.bin", "assets-a7ebf48e39fc05.bin", "assets-d79bd8ba7dab9a.bin", "assets-a2c9826d128c08.bin", "assets-8f42d405bc3532.bin", "assets-db4458afc8a513.bin", "assets-6fc0f61871f26b.bin", "assets-ffbf2c87afb894.bin", "assets-69187b19af9c31.bin", "assets-ba9c9bec75f2e1.bin", "assets-4057119dbc1ec5.bin", "assets-412bf015d0b5da.bin", "assets-99ddc8ddf56710.bin", "assets-52c382828676f8.bin", "assets-8c560346ae7e53.bin", "assets-af750ba6ee7da3.bin", "assets-74ecad82ee54f6.bin", "assets-e90801dcfd5b85.bin", "assets-3709d1455677ee.bin", "assets-e72e3e9b640a96.bin", "assets-a77fadf547102b.bin"]),lire(["jeu-e6bbb3b90a77c6.bin", "jeu-8d2482b2103aaa.bin", "jeu-b942560492f64e.bin", "jeu-dc95589d504165.bin", "jeu-a85009048e04f2.bin", "jeu-5fc6913f84f791.bin"])])
  await lancer(assets)
  await lancer(jeu)
 }catch(e){
