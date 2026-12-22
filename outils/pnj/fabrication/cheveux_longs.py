@@ -49,7 +49,7 @@ def pousser(ref,nb,bout,raie=.0,frange=None,onde=(0,.1),vol=.017,larg=.019,ligne
     fr=np.zeros(n,bool)
     if frange is not None: fr=(R[:,2]>.098)&(np.abs(R[:,0])<.052)
     haut=liss((R[:,1]-T.C[1]-.02)/.05);ray=unit((R-np.array([0,0,.02]))*[1,0,1]);dep=av[:,None]*np.c_[s*1.0,0*s-.1,0*s-recul]+(1-av[:,None])*np.c_[ray[:,0],0*s-.25,np.minimum(ray[:,2],.0)-.15]
-    basb=liss((T.C[1]+.035-R[:,1])/.05)[:,None]*(1-av[:,None]);dep=dep*(1-basb)+basb*np.array([0,-1.,0]);dep[fr]=np.c_[R[fr,0]*2,0*R[fr,0]-.2,0*R[fr,0]+1];nn=T.n(R);d=unit(dep-(dep*nn).sum(1,keepdims=True)*nn);couche=g.random(n)**.8;ep=.0045+vol*(.30+.55*couche);ep[fr]*=.45
+    basb=liss((T.C[1]+.035-R[:,1])/.05)[:,None]*(1-av[:,None]);dep=dep*(1-basb)+basb*np.array([0,-1.,0]);dep[fr]=np.c_[R[fr,0]*2,0*R[fr,0]-.2,0*R[fr,0]+1];nn=T.n(R);d=unit(dep-(dep*nn).sum(1,keepdims=True)*nn);couche=np.clip(.5+.22*np.sin(R[:,0]*61+1.3)*np.cos(R[:,2]*47+.4)+.16*np.sin(R[:,1]*83+R[:,0]*29)+g.normal(0,.05,n),0,1);ep=.0045+vol*(.30+.55*couche);ep[fr]*=.45
     yb=bout+dy+g.normal(0,1,n)*(.012 if tube is None else .02)+(cote*np.abs(R[:,0])/.08);yb[fr]=(frange or 0)+dy+g.normal(0,.004,fr.sum())+.10*np.abs(R[fr,0])**1.0*-.12
     ds=.0045;p=R+nn*.001;Q=[p.copy()];L=np.zeros(n);fini=np.zeros(n,bool);LF=np.zeros(n)
     for i in range(170):
@@ -86,7 +86,7 @@ def pousser(ref,nb,bout,raie=.0,frange=None,onde=(0,.1),vol=.017,larg=.019,ligne
     VV,NN_,UU,FF=[],[],[],[];o=0
     if tube is None:
         for i in g.permutation(n):
-            W=larg*(.8+.45*g.random())*(1 if not fr[i] else .8);w=W*(.62+.38*liss(t/.25))*(1-.35*serre*liss((t-.6)/.4));tw=(g.normal(0,.22)*liss((sl[i]-.05)/.08))[:,None];S_=sd[i]*np.cos(tw)+nm[i]*np.sin(tw);c=g.integers(8);u0=(c+.07)/8;u1=(c+.93)/8;inv=g.random()<.5
+            W=larg*(.8+.45*g.random())*(1 if not fr[i] else .8);w=W*(.95+.05*liss(t/.25))*(1-.35*serre*liss((t-.6)/.4));tw=(g.normal(0,.22)*liss((sl[i]-.05)/.08))[:,None];S_=sd[i]*np.cos(tw)+nm[i]*np.sin(tw);c=g.integers(8);u0=(c+.07)/8;u1=(c+.93)/8;inv=g.random()<.5
             for j,x in enumerate((-.5,0,.5)):
                 q=Pt[i]+S_*(w*x)[:,None]+nm[i]*((.16 if j==1 else 0)*w*liss((sl[i]-.03)/.08))[:,None];q=q+T.n(q)*((T.d(Pt[i])-T.d(q))*(T.d(Pt[i])<.03)*(1-liss((sl[i]-.06)/.08)))[:,None];VV.append(q);NN_.append(unit(nm[i]+S_*x*.7));UU.append(np.c_[np.full(lignes,(u1-(u1-u0)*(x+.5)) if inv else u0+(u1-u0)*(x+.5)),.03+t*(pointe-.03)])
             for a in range(2):
