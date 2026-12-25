@@ -442,3 +442,4 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
 - Version 5.1 (25/12, 18h12), sa remarque « évite les graphismes moches ou les emojis » : la petite maison et la barre d'air remplacées par un arc de lumière façon masque de plongée. À TESTER PAR LUI. Ensuite : à décider avec lui (le bateau, les deux mains et les autres appareils, les créatures, la zone qui reprend vie).
 - Version 5.2 (25/12, 18h16), après son test : respiration VALIDÉE ; 60 s d'air au départ (avant 90) et une impulsion dépense 2 s d'air (ses demandes).
 - Version 5.3 (25/12, 18h20), sa demande : on nage aussi avec un appareil en main, chacun à sa façon (l'épuisette pour l'instant). À TESTER PAR LUI.
+- Version 5.4 (25/12, 18h25), sa remarque : l'épuisette traversait ses doigts → vraie prise du manche. À TESTER PAR LUI.
