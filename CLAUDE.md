@@ -437,4 +437,5 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
 ## Les Abysses (`abysses/`, depuis le 25/12)
 - Petit jeu (défi d'une semaine) : un plongeur nettoie les fonds marins, 1re personne, style cartoon en pixels. En ligne SANS code d'accès, code BROUILLÉ.
 - Un seul fichier (abysses/index.html). Sources lisibles hors du dépôt : zip « Abysses_sources.zip » (LISEZ-MOI.md à lire en premier). Publier : `node construire.mjs --brouiller`, puis copier sortie/index.html ici.
-- Version 4 (25/12) : nage, hangar, ordinateur, mains + poches, épuisette, 657 déchets, vente, aide près des murs, boussole. À TESTER PAR LUI. Ensuite : l'oxygène.
+- Version 4 (25/12) : nage, hangar, ordinateur, mains + poches, épuisette, 657 déchets, vente, aide près des murs, boussole. VALIDÉE PAR LUI (25/12, 18h08).
+- Version 5 (25/12, 18h15) : l'OXYGÈNE (réserve, barre, alerte, évanouissement → réveil au hangar). À TESTER PAR LUI. Ensuite : à décider avec lui (le bateau, les deux mains et les autres appareils, les créatures, la zone qui reprend vie).
