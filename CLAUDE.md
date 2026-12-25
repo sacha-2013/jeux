@@ -433,3 +433,8 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
 - Ses avis avant la pause (25/12, 14h42) : la PRISE (attraper / jeter / bouclier humain) doit être RETIRÉE ; le système de combat est « pas mal » ; les criminels sont trop PASSIFS, surtout face à une arme à feu (se mettre à couvert, etc.).
 - Son CAHIER DES CHARGES d'Arcade (25/12, 14h47, « au cas où on reprend ») est dans l'Archive Assassin : arcade/CAHIER_DES_CHARGES_25-12.md. À lire en premier si on reprend.
 - 25/12 14h54, sa demande : le jeu s'appelle maintenant juste « ASSASSIN » (accueil, titre de la page, écran de départ). Le dossier reste assassin-chatgpt/ (le lien ne change pas).
+
+## Les Abysses (`abysses/`, depuis le 25/12)
+- Petit jeu (défi d'une semaine) : un plongeur nettoie les fonds marins, 1re personne, style cartoon en pixels. En ligne SANS code d'accès, code BROUILLÉ.
+- Un seul fichier (abysses/index.html). Sources lisibles hors du dépôt : zip « Abysses_sources.zip » (LISEZ-MOI.md à lire en premier). Publier : `node construire.mjs --brouiller`, puis copier sortie/index.html ici.
+- Version 4 (25/12) : nage, hangar, ordinateur, mains + poches, épuisette, 657 déchets, vente, aide près des murs, boussole. À TESTER PAR LUI. Ensuite : l'oxygène.
