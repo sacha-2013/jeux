@@ -443,3 +443,4 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
 - Version 5.2 (25/12, 18h16), après son test : respiration VALIDÉE ; 60 s d'air au départ (avant 90) et une impulsion dépense 2 s d'air (ses demandes).
 - Version 5.7 (25/12, 18h40), SA MÉTHODE pour tous les appareils : la main de BASE du nageur (elle nage comme sans rien), l'appareil posé dans la paume et collé à elle, puis les doigts refermés dessus ; jamais tordre la main. Prise VALIDÉE PAR LUI (18h35).
 - Version 5.8 (25/12, 18h40) : le poignet se plie avec l'animation de nage (plus de pli fixe, sa remarque). À TESTER PAR LUI.
+- Version 5.9 (25/12, 18h45) : 75 s d'air au départ (sa demande : plus de temps dans l'eau). SUITE (sa décision) : travailler LA MAP d'abord ; lui demander quoi changer avant de coder.
