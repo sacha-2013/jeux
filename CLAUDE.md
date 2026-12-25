@@ -441,4 +441,5 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
 - Version 5 (25/12, 18h15) : l'OXYGÈNE (réserve, barre, alerte, évanouissement → réveil au hangar) : VALIDÉ PAR LUI (18h11).
 - Version 5.1 (25/12, 18h12), sa remarque « évite les graphismes moches ou les emojis » : la petite maison et la barre d'air remplacées par un arc de lumière façon masque de plongée. À TESTER PAR LUI. Ensuite : à décider avec lui (le bateau, les deux mains et les autres appareils, les créatures, la zone qui reprend vie).
 - Version 5.2 (25/12, 18h16), après son test : respiration VALIDÉE ; 60 s d'air au départ (avant 90) et une impulsion dépense 2 s d'air (ses demandes).
-- Version 5.7 (25/12, 18h40), SA MÉTHODE pour tous les appareils : la main de BASE du nageur (elle nage comme sans rien), l'appareil posé dans la paume et collé à elle, puis les doigts refermés dessus ; jamais tordre la main. À TESTER PAR LUI.
+- Version 5.7 (25/12, 18h40), SA MÉTHODE pour tous les appareils : la main de BASE du nageur (elle nage comme sans rien), l'appareil posé dans la paume et collé à elle, puis les doigts refermés dessus ; jamais tordre la main. Prise VALIDÉE PAR LUI (18h35).
+- Version 5.8 (25/12, 18h40) : le poignet se plie avec l'animation de nage (plus de pli fixe, sa remarque). À TESTER PAR LUI.
