@@ -495,6 +495,11 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
   Pour l'instant SEULEMENT le niveau 1 (la Lambda). Ensuite il travaille lui-même les 3 ARMURES DIFFÉRENTES qui se débloquent après elle : 3 cases cadenas les attendent dans l'Atelier (remplir() dans main.js). Ne pas les inventer sans lui.
   Le casque a son propre dessin (un grand œil, un petit, l'antenne à ampoule) : ne pas revenir aux cornes en V ni à la grille sur la bouche, trop proches d'un robot japonais connu (il ne veut pas de plagiat).
   À TESTER PAR LUI.
-- ENSUITE : une première arme (onglet Armes) + robot d'entraînement, ses 3 armures, puis parties au hasard, puis carte générée.
+- Version 7 (26/12, 17h02-17h06), SES RÈGLES :
+  LES AMÉLIORATIONS = LES ARMURES (rien d'autre dans la liste). TROIS NIVEAUX : niveau 1 = la Lambda ; ensuite les 3 armures SPÉCIALISÉES, niveaux 2 et 3. Ressorts / grappin / réacteur sont mis de côté (AVEC_GADGETS = false dans main.js), ils pourront servir de capacités aux armures spécialisées s'il est d'accord.
+  L'ATELIER EST UNE LISTE CLASSÉE : d'abord tout ce qu'on peut fabriquer, puis tout ce qu'on ne peut pas encore, puis ce qu'on a ; on clique sur une ligne pour voir les détails (catalogue(), remplir(), rang()).
+  PLUS DE ROULADE DANS LES AIRS (salto) : le saut est celui d'avant, même hauteur avec ou sans armure. La roulade AU SOL après une grande chute reste.
+  À TESTER PAR LUI.
+- ENSUITE : ses 3 armures spécialisées (lui demander nom, spécialité, look), une première arme + robot d'entraînement, puis parties au hasard, puis carte générée.
 ## Version 1 (26/12) : petit robot, déplacements, animations, terrain d'essai. VALIDÉE PAR LUI.
 Sons : Kenney « Impact Sounds » (CC0).
