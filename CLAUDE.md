@@ -470,3 +470,14 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
 - 26/12, 12h51, sa demande : plus de récompense en argent quand un animal est propre (juste « Il est propre ! ») ; il dit que le reste est parfait. Images de la page itch.io faites (avant / après avec un slash, son idée).
 - Version 25 (26/12, 13h15), ses demandes : TROU NOIR : un seul à la fois au début, améliorations Réserve (remise) et PORTÉE (nouvelle) ; animations et sons qui manquaient sur les outils (trou noir, ballon, canon à vague, conque, compacteur, canon à bulle, aspirateur, aimant), aussi sur les animaux et chez les amis. À TESTER PAR LUI.
 - Version 25.1 (26/12, 13h50), sa demande : SONS PEAUFINÉS (volumes, variantes, gauche / droite, vrais bruits de recharge et de lampe). SA DÉCISION : c'est la dernière chose, ensuite on met le jeu sur itch.io. À TESTER PAR LUI.
+
+## La Machine (`robots/`, depuis le 26/12, nom provisoire)
+- Jeu de robots en 3e personne. En ligne SANS code d'accès, code BROUILLÉ. Sources lisibles hors du dépôt : zip « Robots_sources.zip ».
+- Le joueur EST le petit robot. Il commence tout petit et peut devenir un IMMENSE robot : le contraste entre les deux est voulu.
+- Les améliorations S'ADDITIONNENT et sont de vraies pièces visibles (ex. grappin dans l'avant-bras), jamais un bouton « +3 défense ». Inventaire : armes d'un côté, améliorations de l'autre.
+- Combat poussé jusqu'à l'absurde (sauts énormes, hauteur, snipers). Éléments à récolter sur la carte : s'améliorer ou les donner pour des points ; le plus de points gagne.
+- Mêmes shaders que ceux voulus pour le jeu des jumeaux (style Legocrok). Terrain d'essai simple. On code la base d'abord.
+- LE PLUS IMPORTANT ENSUITE : parties au hasard avec des joueurs au hasard, comme dans Brawl Stars.
+- Proposé par Claude, PAS ENCORE VALIDÉ : une énorme machine cassée au milieu de l'arène à qui on donne les pièces.
+## Version 1 (26/12) : petit robot, déplacements, animations, terrain d'essai. À TESTER PAR LUI.
+Sons : Kenney « Impact Sounds » (CC0).
