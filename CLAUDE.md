@@ -480,7 +480,7 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
 - LE PLUS IMPORTANT ENSUITE : parties au hasard avec des joueurs au hasard, comme dans Brawl Stars.
 - Proposé par Claude, PAS ENCORE VALIDÉ : une énorme machine cassée au milieu de l'arène à qui on donne les pièces.
 - PLUS TARD (sa demande) : carte générée au hasard à chaque partie, avec des zones en hauteur, des piliers…
-- Il ADORE la tête du robot : ne pas la changer.
+- Il ADORE la tête du petit robot : ne pas la changer.
 - Version 2 : AMÉLIORATIONS qui s'additionnent (src/pieces.js) : ressorts (saut), réacteurs (sauts en l'air), grappin, blindage (pour l'instant, seulement la taille). Chaque pièce se voit et le fait grandir, jusqu'à 4,6 fois. Bouton « Redevenir petit » dans la pause. Armes et inventaire : pas encore faits. VALIDÉE PAR LUI (26/12, 16h26 : « ultra satisfaisant à prendre en main ») : ne plus toucher aux déplacements.
 - Version 2.1 (sa demande) : le GRAND robot (taille 2 et plus) ne fait ni roulade ni salto, il s'écrase au sol lourdement.
 - Version 3 (26/12) : trois armures (Éclair, Faucon, Colosse) qui faisaient grandir le robot. MISES DE CÔTÉ à sa demande (src/armures.js est gardé, pas utilisé).
@@ -491,6 +491,10 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
   MIS DE CÔTÉ, PAS SUPPRIMÉ : l'ancienne armure en 4 couches (src/lambda.js, bonne base pour les armures spécialisées), ressorts / réacteurs / grappin / blindage (src/pieces.js ; leur code marche encore dans main.js avec J.n), Éclair / Faucon / Colosse (src/armures.js).
   Corrigé (sa remarque, 16h44) : le rond clair qui suivait le joueur sur le sol (reflet de bord, reflet: 0 pour le terrain).
   À TESTER PAR LUI.
-- ENSUITE : une première arme (onglet Armes) + robot d'entraînement, puis armures spécialisées, puis parties au hasard, puis carte générée.
+- Version 6 (26/12, 16h51-16h56), SES RÈGLES (elles complètent la version 5) : 1 AMÉLIORATION = 1 NIVEAU = une armure ENTIÈRE achetée d'un coup ; le petit robot seul = NIVEAU 0. L'armure le fait GRANDIR UN PEU (GRANDIT dans main.js). De GRANDES pièces, plus stylée. COULEURS : il a dit rouge, puis « garde les couleurs, elles sont bien » → blanc et orange. Aux niveaux 1 et 2 c'est ENCORE UN PETIT ROBOT : il garde roulades et saltos (agile() : niveau < 3). Au NIVEAU 3 d'une armure, le robot serait si grand que le PETIT ROBOT ENTRE DANS SON BUSTE (idée à faire plus tard).
+  Pour l'instant SEULEMENT le niveau 1 (la Lambda). Ensuite il travaille lui-même les 3 ARMURES DIFFÉRENTES qui se débloquent après elle : 3 cases cadenas les attendent dans l'Atelier (remplir() dans main.js). Ne pas les inventer sans lui.
+  Le casque a son propre dessin (un grand œil, un petit, l'antenne à ampoule) : ne pas revenir aux cornes en V ni à la grille sur la bouche, trop proches d'un robot japonais connu (il ne veut pas de plagiat).
+  À TESTER PAR LUI.
+- ENSUITE : une première arme (onglet Armes) + robot d'entraînement, ses 3 armures, puis parties au hasard, puis carte générée.
 ## Version 1 (26/12) : petit robot, déplacements, animations, terrain d'essai. VALIDÉE PAR LUI.
 Sons : Kenney « Impact Sounds » (CC0).
