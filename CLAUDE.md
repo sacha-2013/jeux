@@ -479,5 +479,8 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
 - Mêmes shaders que ceux voulus pour le jeu des jumeaux (style Legocrok). Terrain d'essai simple. On code la base d'abord.
 - LE PLUS IMPORTANT ENSUITE : parties au hasard avec des joueurs au hasard, comme dans Brawl Stars.
 - Proposé par Claude, PAS ENCORE VALIDÉ : une énorme machine cassée au milieu de l'arène à qui on donne les pièces.
+- PLUS TARD (sa demande) : carte générée au hasard à chaque partie, avec des zones en hauteur, des piliers…
+- Il ADORE la tête du robot : ne pas la changer.
+- Version 2 : AMÉLIORATIONS qui s'additionnent (src/pieces.js) : ressorts (saut), réacteurs (sauts en l'air), grappin, blindage (pour l'instant, seulement la taille). Chaque pièce se voit et le fait grandir, jusqu'à 4,6 fois. Bouton « Redevenir petit » dans la pause. Armes et inventaire : pas encore faits. À TESTER PAR LUI.
 ## Version 1 (26/12) : petit robot, déplacements, animations, terrain d'essai. À TESTER PAR LUI.
 Sons : Kenney « Impact Sounds » (CC0).
