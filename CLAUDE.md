@@ -481,6 +481,7 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
 - Proposé par Claude, PAS ENCORE VALIDÉ : une énorme machine cassée au milieu de l'arène à qui on donne les pièces.
 - PLUS TARD (sa demande) : carte générée au hasard à chaque partie, avec des zones en hauteur, des piliers…
 - Il ADORE la tête du robot : ne pas la changer.
-- Version 2 : AMÉLIORATIONS qui s'additionnent (src/pieces.js) : ressorts (saut), réacteurs (sauts en l'air), grappin, blindage (pour l'instant, seulement la taille). Chaque pièce se voit et le fait grandir, jusqu'à 4,6 fois. Bouton « Redevenir petit » dans la pause. Armes et inventaire : pas encore faits. À TESTER PAR LUI.
-## Version 1 (26/12) : petit robot, déplacements, animations, terrain d'essai. À TESTER PAR LUI.
+- Version 2 : AMÉLIORATIONS qui s'additionnent (src/pieces.js) : ressorts (saut), réacteurs (sauts en l'air), grappin, blindage (pour l'instant, seulement la taille). Chaque pièce se voit et le fait grandir, jusqu'à 4,6 fois. Bouton « Redevenir petit » dans la pause. Armes et inventaire : pas encore faits. VALIDÉE PAR LUI (26/12, 16h26 : « ultra satisfaisant à prendre en main ») : ne plus toucher aux déplacements.
+- Version 2.1 (sa demande) : le GRAND robot (taille 2 et plus) ne fait ni roulade ni salto, il s'écrase au sol lourdement.
+## Version 1 (26/12) : petit robot, déplacements, animations, terrain d'essai. VALIDÉE PAR LUI.
 Sons : Kenney « Impact Sounds » (CC0).
