@@ -500,6 +500,10 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
   L'ATELIER EST UNE LISTE CLASSÉE : d'abord tout ce qu'on peut fabriquer, puis tout ce qu'on ne peut pas encore, puis ce qu'on a ; on clique sur une ligne pour voir les détails (catalogue(), remplir(), rang()).
   PLUS DE ROULADE DANS LES AIRS (salto) : le saut est celui d'avant, même hauteur avec ou sans armure. La roulade AU SOL après une grande chute reste.
   À TESTER PAR LUI.
-- ENSUITE : ses 3 armures spécialisées (lui demander nom, spécialité, look), une première arme + robot d'entraînement, puis parties au hasard, puis carte générée.
+- Version 8 (26/12, 17h11-17h16), SES RÈGLES : NIVEAU 2 = L'ARMURE DES FLAMMES, sa première armure spécialisée (le feu) : ROUGE, BEAUCOUP plus grosse que la Lambda, TRÈS DÉTAILLÉE, avec une vraie AURA (« il doit y avoir un beau robot »). L'armure donne juste des AVANTAGES DE STYLE ET DE VITESSE ; ensuite certaines armures S'AMÉLIORENT : pour elle, les RÉACTEURS sous les pieds (sauter beaucoup plus haut) et le LANCE-FLAMMES, à débloquer (dans la liste avec un cadenas, PAS ENCORE CODÉS). Au niveau 2 il fait toujours la ROULADE au sol pour se réceptionner, comme au niveau 0.
+  src/feu.js : les flammes et la lave. src/armure.js : FLAMMES (formes) + DETAILS (rivets, tuyaux, pistons…). main.js : aura() (braises, lueur, traces de feu), GRANDIT = 2,3 au niveau 2, caméra qui recule avec la taille. L'armure des flammes remplace la Lambda morceau par morceau. Prix provisoire : 35 / 10 / 4.
+  CASQUE refait à sa demande (17h17, il n'aimait pas le premier) : heaume de chevalier de la forge, fente de feu, pas de bouche. CARTE BLANCHE pour les armures (17h19) : Claude peut inventer les suivantes, sans plagiat.
+  À TESTER PAR LUI.
+- ENSUITE : les améliorations de l'armure des flammes (réacteurs, puis lance-flammes), 2 autres armures spécialisées (carte blanche), une première arme + robot d'entraînement, puis parties au hasard, puis carte générée.
 ## Version 1 (26/12) : petit robot, déplacements, animations, terrain d'essai. VALIDÉE PAR LUI.
 Sons : Kenney « Impact Sounds » (CC0).
