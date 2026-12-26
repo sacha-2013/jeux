@@ -470,6 +470,7 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
 - 26/12, 12h51, sa demande : plus de récompense en argent quand un animal est propre (juste « Il est propre ! ») ; il dit que le reste est parfait. Images de la page itch.io faites (avant / après avec un slash, son idée).
 - Version 25 (26/12, 13h15), ses demandes : TROU NOIR : un seul à la fois au début, améliorations Réserve (remise) et PORTÉE (nouvelle) ; animations et sons qui manquaient sur les outils (trou noir, ballon, canon à vague, conque, compacteur, canon à bulle, aspirateur, aimant), aussi sur les animaux et chez les amis. À TESTER PAR LUI.
 - Version 25.1 (26/12, 13h50), sa demande : SONS PEAUFINÉS (volumes, variantes, gauche / droite, vrais bruits de recharge et de lampe). SA DÉCISION : c'est la dernière chose, ensuite on met le jeu sur itch.io. À TESTER PAR LUI.
+- Version 25.2 (26/12, 19h), son retour : le COMPACTEUR ne se posait presque jamais (bug) ; il prend maintenant la bonne place la plus proche et une silhouette jaune montre où il va tomber. À TESTER PAR LUI.
 
 ## La Machine (`robots/`, depuis le 26/12, nom provisoire)
 - Jeu de robots en 3e personne. En ligne SANS code d'accès, code BROUILLÉ. Sources lisibles hors du dépôt : zip « Robots_sources.zip ».
