@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover"
+  />
+  <title>Gravity Chaos</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      margin: 0;
+      height: 100dvh;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at center, #352571, transparent 70%), #0c0926;
+      color: white;
+      font: bold 15px system-ui;
+    }
+    body:before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle, #fff3 1px, transparent 1.6px) 0 0/47px 47px,
+        radial-gradient(circle, #88eaff33 1px, transparent 2px) 17px 7px/89px
+          81px;
+      pointer-events: none;
+    }
+    main {
+      position: relative;
+      width: min(99vw, 65dvh, 600px);
+      aspect-ratio: 400/580;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    button {
+      position: absolute;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      border-radius: 20px;
+      color: transparent;
+    }
+    button:focus-visible {
+      outline: 3px solid white;
+    }
+    #play {
+      left: 18%;
+      width: 64%;
+      top: 80%;
+      height: 11%;
+    }
+    #sound,
+    #fx,
+    #pause {
+      width: 11%;
+      height: 8%;
+      top: 3%;
+      right: 2%;
+    }
+    #fx {
+      right: 14%;
+    }
+    #pause {
+      right: 26%;
+    }
+  </style>
+  <main>
+    <canvas
+      width="800"
+      height="1160"
+      aria-label="Gravity Chaos. Vise et touche pour bondir, évite les dents. Flèches ou souris. Espace pour jouer ou mettre en pause."
+    ></canvas>
+    <button id="play">Jouer</button
+    ><button id="pause" aria-label="Pause" data-icon="II" hidden></button
+    ><button id="fx" aria-label="Effets" data-icon="✧"></button
+    ><button id="sound" aria-label="Son" data-icon="♫"></button>
+  </main>
+  <script>
+    "use strict";
+    const $ = (s) => document.querySelector(s),
+      cv = $("canvas"),
+      c = cv.getContext("2d"),
+      main = $("main"),
+      play = $("#play"),
+      pauseBtn = $("#pause"),
+      sound = $("#sound"),
+      fx = $("#fx");
+    c.scale(2, 2);
+    const ink = "#170f3e",
+      mint = "#55ffdc",
+      gold = "#ffdc50",
+      pink = "#ff527e",
+      white = "#fffcff",
+      pi = Math.PI,
+      rand = Math.random;
+    let active = [];
+    let mode = "home",
+      clock = 0,
+      age = 0,
+      p,
+      dir,
+      next,
+      period,
+      left,
+      steps,
+      bonus,
+      chain,
+      maxChain,
+      fruits,
+      presses,
+      queue,
+      parts = [],
+      trail = [],
+      message,
+      msgLife = 0,
+      best = 0,
+      quiet = false,
+      low = matchMedia("(prefers-reduced-motion: reduce)").matches,
+      ac,
+      record;
+    try {
+      best = Number(localStorage.gcBest) || 0;
+      quiet = localStorage.gcMute === "1";
+      if (localStorage.gcFx) low = localStorage.gcFx === "0";
+    } catch {}
+    function save() {
+      try {
+        localStorage.gcBest = best;
+        localStorage.gcMute = +quiet;
+        localStorage.gcFx = +!low;
+      } catch {}
+    }
+    function audio() {
+      try {
+        ac ??= new AudioContext();
+        if (ac.state === "suspended") ac.resume();
+      } catch {}
+    }
+    function beep(f, end, d = 0.12, type = "sine") {
+      if (!ac || quiet) return;
+      let t = ac.currentTime,
+        o = ac.createOscillator(),
+        v = ac.createGain();
+      o.type = type;
+      o.frequency.value = f;
+      o.frequency.exponentialRampToValueAtTime(end, t + d);
+      v.gain.setValueAtTime(0.001, t);
+      v.gain.linearRampToValueAtTime(0.12, t + 0.008);
+      v.gain.exponentialRampToValueAtTime(0.001, t + d);
+      o.connect(v).connect(ac.destination);
+      o.start();
+      o.stop(t + d);
+    }
+    function state(s) {
+      down = null;
+      mode = s;
+      play.hidden = s === "run";
+      pauseBtn.hidden = s !== "run";
+      main.classList.toggle("running", s === "run");
+      play.textContent =
+        s === "paused" ? "Reprendre" : s === "end" ? "Rejouer" : "Jouer";
+      sound.setAttribute("aria-pressed", !quiet);
+      fx.setAttribute("aria-pressed", !low);
+      sound.dataset.icon = quiet ? "×" : "♫";
+      fx.dataset.icon = low ? "·" : "✧";
+    }
+    sound.onclick = () => {
+      audio();
+      quiet = !quiet;
+      save();
+      state(mode);
+      beep(540, 810);
+    };
+    fx.onclick = () => {
+      low = !low;
+      save();
+      state(mode);
+    };
+    pauseBtn.onclick = () => state("paused");
+    document.onvisibilitychange = () => {
+      if (document.hidden && mode === "run") state("paused");
+    };
+    window.onblur = () => {
+      if (mode === "run") state("paused");
+    };
+    const dirs = [
+      [0, 1],
+      [1, 0],
+      [0, -1],
+      [-1, 0],
+    ];
+    function plan() {
+      if (!queue.length) {
+        let s = rand() < 0.5 ? 1 : -1;
+        queue = [
+          [s, s, s, s],
+          [s, -s, s, -s],
+          [s, 2, 2, -s],
+        ][Math.floor(rand() * 3)].slice();
+      }
+      next = steps === 0 ? 1 : steps === 1 ? 2 : (dir + queue.shift() + 4) % 4;
+      period = Math.max(1.95, 3.6 - age * 0.021);
+      left = period;
+      let a = steps === 2 ? 1 : rand() < 0.5 ? 0 : 1,
+        w = 104 + Math.min(60, age * 0.85);
+      presses =
+        steps < 2
+          ? []
+          : age > 45 && rand() < 0.55
+            ? [
+                [0, 108],
+                [252, 360],
+              ]
+            : [[a * (360 - w), w]];
+      let x =
+        presses.length === 2 ? 180 : presses.length ? (a ? 95 : 265) : 180;
+      let [dx, dy] = dirs[next];
+      fruits = [0, 1, 2].map((i) => ({
+        x: dx ? 180 + dx * (i * 56 + 22) : x + (i - 1) * 23,
+        y: dy ? 180 + dy * (i * 56 + 22) : x + (i - 1) * 23,
+      }));
+      if (age > 25 && presses.length)
+        fruits.push({
+          x: dx ? 180 + dx * 90 : presses[0][0] + 60,
+          y: dy ? 180 + dy * 90 : presses[0][0] + 60,
+          star: true,
+        });
+    }
+    function start() {
+      audio();
+      if (mode === "paused") {
+        state("run");
+        return;
+      }
+      p = { x: 180, y: 290, vx: 0, vy: -490, cd: 0, squash: 0 };
+      steps = bonus = maxChain = chain = age = dir = msgLife = 0;
+      active = [];
+      queue = [];
+      parts = [];
+      trail = [];
+      plan();
+      state("run");
+      beep(280, 980, 0.22);
+    }
+    play.onclick = start;
+    function burst(x, y, col, n) {
+      if (low) return;
+      for (let i = 0; i < n; i++) {
+        let a = rand() * pi * 2,
+          v = 40 + rand() * 170;
+        parts.push({
+          x,
+          y,
+          vx: Math.cos(a) * v,
+          vy: Math.sin(a) * v,
+          col,
+          t: 0.25 + rand() * 0.28,
+        });
+      }
+    }
+    function jump(x, y) {
+      let l = Math.hypot(x, y);
+      if (mode !== "run" || l < 8 || p.cd > 0) return;
+      x /= l;
+      y /= l;
+      let side = (-p.vx * y + p.vy * x) * 0.25;
+      p.vx = 590 * x - side * y;
+      p.vy = 590 * y + side * x;
+      p.cd = 0.7;
+      p.squash = -0.18;
+      burst(p.x, p.y, mint, 9);
+      beep(190, 620);
+    }
+    let down;
+    function point(e) {
+      let r = cv.getBoundingClientRect();
+      return [
+        ((e.clientX - r.left) * 400) / r.width - 20,
+        ((e.clientY - r.top) * 580) / r.height - 90,
+      ];
+    }
+    cv.onpointerdown = (e) => {
+      if (mode !== "run") return;
+      let [x, y] = point(e);
+      if (y > 360) {
+        down = [x, y];
+        cv.setPointerCapture(e.pointerId);
+      } else jump(x - p.x, y - p.y);
+    };
+    cv.onpointerup = (e) => {
+      if (down) {
+        let [x, y] = point(e);
+        jump(x - down[0], y - down[1]);
+        down = null;
+      }
+    };
+    cv.onpointercancel = () => (down = null);
+    window.onkeydown = (e) => {
+      if (e.repeat) return;
+      if (
+        e.code === "Space" &&
+        document.activeElement?.matches("button:focus-visible")
+      )
+        return;
+      let i = ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"].indexOf(
+        e.code,
+      );
+      if (i >= 0) {
+        e.preventDefault();
+        jump(...dirs[i].map((v) => v * 100));
+      }
+      if (e.code === "Space" || e.code === "Escape") {
+        e.preventDefault();
+        if (mode === "run") state("paused");
+        else if (e.code === "Space" || mode === "paused") start();
+      }
+    };
+    function end() {
+      record = steps * 10 + bonus > best;
+      best = Math.max(best, steps * 10 + bonus);
+      save();
+      beep(320, 55, 0.38, "triangle");
+      state("end");
+    }
+    function update(dt) {
+      age += dt;
+      left -= dt;
+      msgLife -= dt;
+      if (left <= 0) {
+        active = presses;
+        dir = next;
+        steps++;
+        plan();
+        beep(155, 70, 0.14, "triangle");
+      }
+      let [dx, dy] = dirs[dir];
+      p.cd = Math.max(0, p.cd - dt);
+      p.squash *= 0.89;
+      p.vx += dx * 900 * dt;
+      p.vy += dy * 900 * dt;
+      let k = Math.max(1, Math.hypot(p.vx, p.vy) / 780);
+      p.vx /= k;
+      p.vy /= k;
+      for (let a of ["x", "y"]) {
+        let v = "v" + a;
+        p[a] += p[v] * dt;
+        if (p[a] <= 15 || p[a] >= 345) {
+          p[a] = Math.max(15, Math.min(345, p[a]));
+          if (Math.abs(p[v]) > 170) {
+            p.squash = 0.25;
+            burst(p.x, p.y, gold, 5);
+            beep(145, 90, 0.06);
+          }
+          p[v] = Math.abs(p[v]) < 40 ? 0 : -p[v] * 0.46;
+          p.cd = 0;
+          chain = 0;
+        }
+      }
+      fruits = fruits.filter((f) => {
+        if (Math.hypot(f.x - p.x, f.y - p.y) > 26) return true;
+        chain++;
+        maxChain = Math.max(chain, maxChain);
+        let n = (f.star ? 8 : 2) + (chain === 3 ? 15 : 0);
+        bonus += n;
+        message = chain === 3 ? "COCKTAIL ! +" + n : "+" + n;
+        msgLife = 0.52;
+        burst(f.x, f.y, f.star ? gold : pink, 15);
+        beep(450 + chain * 145, 740 + chain * 170, 0.15);
+        return false;
+      });
+      if (
+        period - left >= 0.35 &&
+        period - left < Math.min(1.08, period - 1.1)
+      ) {
+        let [u, v] = dirs[dir],
+          gap = 180 - (p.x - 180) * u - (p.y - 180) * v,
+          t = u ? p.y : p.x;
+        for (let [a, w] of active)
+          if (gap < 37 && t > a - 10 && t < a + w + 10) {
+            end();
+            return;
+          }
+      }
+      parts = parts.filter((b) => {
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.t -= dt;
+        return b.t > 0;
+      });
+      trail.push([p.x, p.y]);
+      if (trail.length > 14) trail.shift();
+    }
+    function rect(x, y, w, h, r, col, stroke, l = 2) {
+      c.beginPath();
+      c.roundRect(x, y, w, h, r);
+      fill(col, stroke, l);
+    }
+    function fill(col, stroke, l = 2) {
+      if (col) {
+        c.fillStyle = col;
+        c.fill();
+      }
+      if (stroke) {
+        c.lineWidth = l;
+        c.strokeStyle = stroke;
+        c.stroke();
+      }
+    }
+    function oval(x, y, w, h, col, stroke, l = 2, a = 0) {
+      c.beginPath();
+      c.ellipse(x, y, w, h, a, 0, 2 * pi);
+      fill(col, stroke, l);
+    }
+    function poly(points, col, stroke, l) {
+      c.beginPath();
+      points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+      c.closePath();
+      fill(col, stroke, l);
+    }
+    function grad(y, h, ...colors) {
+      let g = c.createLinearGradient(0, y, 0, y + h);
+      colors.forEach((v, i) => g.addColorStop(i / (colors.length - 1), v));
+      return g;
+    }
+    function label(t, x, y, size, color = white, width = 380, outline = 0) {
+      c.font = "900 " + size + 'px "Arial Black",Arial, sans-serif';
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      if (outline) {
+        c.strokeStyle = ink;
+        c.lineWidth = outline;
+        c.strokeText(t, x, y, width);
+      }
+      c.fillStyle = color;
+      c.fillText(t, x, y, width);
+    }
+    function star(x, y, r, col, n = 4) {
+      poly(
+        Array.from({ length: 2 * n }, (_, i) => {
+          let a = (i * pi) / n,
+            s = i % 2 ? r * 0.38 : r;
+          return [x + Math.sin(a) * s, y - Math.cos(a) * s];
+        }),
+        col,
+      );
+    }
+    function pet(x, y, r, s = 0, look = [0, 0]) {
+      c.save();
+      c.translate(x, y);
+      c.scale((r / 20) * (1 + s), (r / 20) * (1 - s));
+      oval(5, -20, 9, 4.5, mint, ink, 1.8, -0.72);
+      oval(-4, -20, 6.6, 3.8, "#19d7a7", ink, 1.6, 0.68);
+      c.beginPath();
+      c.moveTo(-20, 5);
+      c.bezierCurveTo(-20, -26, 19, -28, 20, 5);
+      c.bezierCurveTo(22, 24, -22, 24, -20, 5);
+      fill(grad(-17, 34, "#fff78b", "#ffca32", "#ff842d"), ink, 2);
+      oval(-9, -10, 5.5, 2.4, "#fffcd7", null, 0, -0.6);
+      for (let i of [-1, 1]) {
+        oval(12 * i, 6, 3.8, 2.1, "#ff815e");
+        let ex = i * 7 + look[0] * 1.6,
+          ey = 1 + look[1] * 1.8;
+        oval(ex, ey, 2.7, 4.6, ink);
+        oval(ex - 0.6, ey - 1.6, 0.95, 1.25, white);
+      }
+      c.beginPath();
+      c.arc(0, 4, 3.4, 0, pi);
+      fill("#a33c50", ink, 1.3);
+      c.restore();
+    }
+    function berry(x, y, r, rare = false) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(0.24 * Math.sin(clock * 3 + x));
+      c.scale(r / 12, r / 12);
+      if (rare) {
+        star(0, 0, 15, gold, 5);
+        star(0, 0, 7, white, 5);
+      } else {
+        c.beginPath();
+        c.moveTo(0, 12);
+        c.bezierCurveTo(-21, 0, -10, -14, 0, -9);
+        c.bezierCurveTo(14, -15, 16, 2, 0, 12);
+        fill(grad(-10, 22, "#ff9bb4", "#ff376c", "#d11969"), ink, 1.6);
+        poly(
+          [
+            [-9, -10],
+            [-3, -10],
+            [0, -15],
+            [3, -10],
+            [9, -11],
+            [3, -7],
+            [0, -4],
+            [-3, -7],
+          ],
+          mint,
+          ink,
+          1,
+        );
+        for (let [x, y] of [
+          [-5, -3],
+          [3, -2],
+          [-1, 4],
+          [7, 1],
+        ])
+          oval(x, y, 1, 1.7, "#fff4af");
+      }
+      c.restore();
+    }
+    function logo(t, y, size, color, w) {
+      c.save();
+      c.translate(180, y);
+      c.rotate(-0.07);
+      c.transform(1, 0, -0.11, 1, 0, 0);
+      label(t, 0, 7, size, "#833cbd", w, 12);
+      label(t, 0, 3, size, ink, w, 10);
+      label(t, 0, 0, size, color, w, 3);
+      c.restore();
+    }
+    function frame() {
+      rect(11, 83, 378, 382, 33, "#0c0926");
+      rect(
+        11,
+        80,
+        378,
+        380,
+        33,
+        grad(80, 380, "#aaa2ff", "#6953b7", "#44308f"),
+        "#160d38",
+        4,
+      );
+      rect(17, 87, 366, 366, 28, ink);
+      c.save();
+      c.translate(20, 90);
+      rect(0, 0, 360, 360, 25, grad(0, 360, "#251555", "#382277", "#164b73"));
+      c.clip();
+      for (let i = 0; i < 36; i++) {
+        let x = (i * 157) % 360,
+          y = (i * 89 - clock * (5 + (i % 6)) + 360000) % 360,
+          r = 2 + (i % 8);
+        oval(x, y, r, r, "#a8eaff09", "#b2f6ff21", 1);
+        oval(x - r * 0.35, y - r * 0.45, r * 0.23, r * 0.14, "#dcfaff44");
+      }
+      for (let i = 0; i < 3; i++) {
+        c.beginPath();
+        c.moveTo(0, 360);
+        for (let x = 0; x <= 360; x += 3)
+          c.lineTo(x, 322 + i * 16 + 8 * Math.sin(x / 44 + clock + i * 2));
+        c.lineTo(360, 360);
+        fill(["#39cbe120", "#44dcd62e", "#41ecca55"][i]);
+      }
+    }
+    function rim(d, col, warning = false) {
+      c.save();
+      c.translate(180, 180);
+      c.rotate((-d * pi) / 2);
+      rect(-176, 172, 352, 8, 4, col);
+      for (let i = -1; i <= 1; i++) {
+        let y = 161 + (warning ? Math.sin(clock * 12) * 3 : 0);
+        poly(
+          [
+            [i * 25 - 9, y - 7],
+            [i * 25, y - 1],
+            [i * 25 + 9, y - 7],
+            [i * 25 + 9, y - 1],
+            [i * 25, y + 5],
+            [i * 25 - 9, y - 1],
+          ],
+          col,
+        );
+      }
+      c.restore();
+    }
+    function teeth(d, list, hot) {
+      for (let [a, w] of list) {
+        c.save();
+        c.translate(180, 180);
+        c.rotate((-d * pi) / 2);
+        c.translate((d === 0 || d === 3 ? a : 360 - a - w) - 180, 180);
+        let n = Math.round(w / 17),
+          s = w / n;
+        rect(0, -29, w, 29, 4, hot ? "#ff396f55" : "#ff396f24");
+        for (let i = 0; i < n; i++)
+          poly(
+            [
+              [i * s, -6],
+              [(i + 0.5) * s, hot ? -28 : -16],
+              [(i + 1) * s, -6],
+            ],
+            hot ? "#fff5de" : pink,
+            pink,
+            2,
+          );
+        rect(0, -9, w, 11, 2, pink);
+        for (let i = 0; i < w - 8; i += 14)
+          poly(
+            [
+              [i, -1],
+              [i + 5, -9],
+              [i + 11, -9],
+              [i + 6, -1],
+            ],
+            "#9a1652",
+          );
+        if (!hot) label("!", w / 2, -34, 22, white, 50, 5);
+        c.restore();
+      }
+    }
+    function draw() {
+      c.lineJoin = "round";
+      c.clearRect(0, 0, 400, 580);
+      let run = mode === "run";
+      label(run ? "SCORE" : "RECORD", 56, 27, 11, mint);
+      label(run ? steps * 10 + bonus : best, 56, 52, 29, white, 98);
+      for (let [x, t, on] of [
+        [374, "♫", !quiet],
+        [326, "✦", !low],
+        [278, "Ⅱ", run],
+      ]) {
+        if (x === 278 && !run) continue;
+        rect(x - 19, 21, 38, 38, 13, "#392c71", "#695ba2", 1.5);
+        if (x === 278) {
+          for (let dx of [-5, 5]) rect(x + dx - 2, 32, 4, 16, 1, white);
+        } else label(t, x, 41, 20, on ? white : "#938aba");
+        if (!on)
+          poly(
+            [
+              [x - 12, 31],
+              [x - 10, 29],
+              [x + 12, 51],
+              [x + 10, 53],
+            ],
+            pink,
+          );
+      }
+      if (run) {
+        label("RECORD", 156, 27, 11, "#bdafea");
+        label(best, 156, 50, 20);
+      }
+      frame();
+      if (mode === "home") {
+        for (let [x, y, r] of [
+          [30, 94, 10],
+          [315, 52, 13],
+          [294, 228, 7],
+          [73, 207, 8],
+          [112, 304, 6],
+          [325, 285, 5],
+          [92, 47, 5],
+        ])
+          star(x, y, r, white);
+        logo("GRAVITY", 92, 65, grad(-30, 56, white, "#8bffef"), 295);
+        logo(
+          "CHAOS",
+          151,
+          80,
+          grad(-36, 70, "#fff7a7", "#ffcc31", "#ff993d"),
+          286,
+        );
+        oval(180, 314, 63, 9, "#17114066");
+        pet(
+          180,
+          252 + Math.sin(clock * 3) * 6,
+          54,
+          0.028 * Math.sin(clock * 3),
+        );
+        berry(66, 264 + Math.cos(clock * 3) * 7, 23);
+        berry(294, 253 + Math.sin(clock * 2) * 8, 19);
+      } else {
+        rim(dir, mint);
+        if (left < 1.1) {
+          rim(next, gold, true);
+          teeth(next, presses, false);
+        }
+        if (period - left < Math.min(1.08, period - 1.1))
+          teeth(dir, active, period - left >= 0.35);
+        if (!low)
+          trail.forEach(([x, y], i) =>
+            oval(x, y, i * 0.95, i * 0.95, "#ffd95638"),
+          );
+        for (let f of fruits) berry(f.x, f.y, 12, f.star);
+        for (let b of parts) {
+          c.globalAlpha = Math.min(1, b.t * 5);
+          star(b.x, b.y, b.t * 11, b.col);
+        }
+        c.globalAlpha = 1;
+        pet(p.x, p.y, 15, p.squash, dirs[left < 1.1 ? next : dir]);
+        if (p.cd) {
+          c.beginPath();
+          c.arc(p.x, p.y, 20, -pi / 2, pi * 2 * (1 - p.cd / 0.7) - pi / 2);
+          fill(null, mint, 2);
+        }
+        if (msgLife > 0)
+          label(message, 180, 118 + msgLife * 42, 22, gold, 285, 5);
+        if (!run) {
+          rect(0, 0, 360, 360, 0, "#130c35dd");
+          logo(mode === "end" ? "PLOUF !" : "PAUSE", 88, 55, gold, 295);
+          label(
+            mode === "paused"
+              ? "Partie en pause"
+              : record
+                ? "Nouveau record !"
+                : "Score",
+            180,
+            151,
+            18,
+            mint,
+          );
+          label(steps * 10 + bonus, 180, 199, 50);
+          label(
+            steps + " bascules  •  " + bonus + " pts de fruits",
+            180,
+            252,
+            16,
+          );
+          label("Meilleure série  × " + maxChain, 180, 281, 15, gold);
+        }
+      }
+      c.restore();
+      if (run) {
+        rect(32, 478, 336, 9, 5, "#43336a");
+        rect(32, 478, (336 * left) / period, 9, 5, left < 1.1 ? gold : mint);
+        label(
+          left < 1.1
+            ? "Prochaine gravité  " + ["↓", "→", "↑", "←"][next]
+            : p.cd > 0
+              ? "Recharge…"
+              : "Bond prêt",
+          200,
+          514,
+          20,
+          left < 1.1 ? gold : mint,
+        );
+        label(
+          steps === 0
+            ? "Touche où tu veux bondir"
+            : steps === 1
+              ? "Le jaune annonce la prochaine gravité"
+              : left < 1.1
+                ? "Vise le côté sans dents !"
+                : "3 fruits en plein vol = bonus",
+          200,
+          545,
+          15,
+        );
+      } else {
+        rect(74, 474, 252, 58, 24, "#088b99", ink, 4);
+        rect(
+          74,
+          467,
+          252,
+          57,
+          24,
+          grad(467, 57, "#a5ffdf", mint, "#22e2bf"),
+          ink,
+          3,
+        );
+        label(play.textContent.toUpperCase(), 210, 498, 23, ink);
+        poly(
+          [
+            [115, 485],
+            [115, 506],
+            [132, 495],
+          ],
+          ink,
+        );
+        label("Vise et touche pour bondir", 200, 557, 15, "#dcd5ff");
+      }
+    }
+    let last = 0,
+      acc = 0;
+    function tick(now) {
+      let delta = Math.min(0.06, (now - last) / 1000);
+      last = now;
+      if (mode === "run" || mode === "home") {
+        if (!low) clock += delta;
+      }
+      if (mode === "run") {
+        acc += delta;
+        while (acc >= 1 / 120 && mode === "run") {
+          update(1 / 120);
+          acc -= 1 / 120;
+        }
+      }
+      draw();
+      requestAnimationFrame(tick);
+    }
+    state("home");
+    requestAnimationFrame(tick);
+  </script>
+</html>
