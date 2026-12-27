@@ -200,6 +200,16 @@
       [0, -1],
       [-1, 0],
     ];
+    let waiting, shield, target, assist;
+    function safeSpot() {
+      if (!warning() || !presses.length) return null;
+      let [u, v] = dirs[next],
+        axis = presses.length === 2 ? 180 : presses[0][0] === 0 ? 265 : 95;
+      return { x: u ? 180 + u * 137 : axis, y: v ? 180 + v * 137 : axis };
+    }
+    function warning() {
+      return left < Math.min(2, period - 1.15);
+    }
     function plan() {
       if (!queue.length) {
         let s = rand() < 0.5 ? 1 : -1;
@@ -210,10 +220,10 @@
         ][Math.floor(rand() * 3)].slice();
       }
       next = steps === 0 ? 1 : steps === 1 ? 2 : (dir + queue.shift() + 4) % 4;
-      period = Math.max(1.95, 3.6 - age * 0.021);
+      period = Math.max(2.45, 4.5 - age * 0.022);
       left = period;
       let a = steps === 2 ? 1 : rand() < 0.5 ? 0 : 1,
-        w = 104 + Math.min(60, age * 0.85);
+        w = 80 + Math.min(75, age * 0.85);
       presses =
         steps < 2
           ? []
@@ -243,13 +253,22 @@
         state("run");
         return;
       }
-      p = { x: 180, y: 290, vx: 0, vy: -490, cd: 0, squash: 0 };
+      p = { x: 180, y: 320, vx: 0, vy: 0, cd: 0, squash: 0 };
       steps = bonus = maxChain = chain = age = dir = msgLife = 0;
+      assist = null;
+      waiting = true;
+      shield = true;
+      target = null;
       active = [];
       queue = [];
       parts = [];
       trail = [];
       plan();
+      fruits = [
+        { x: 180, y: 207 },
+        { x: 235, y: 155 },
+        { x: 292, y: 106 },
+      ];
       state("run");
       beep(280, 980, 0.22);
     }
@@ -269,15 +288,23 @@
         });
       }
     }
-    function jump(x, y) {
+    function jump(x, y, aim = false) {
       let l = Math.hypot(x, y);
-      if (mode !== "run" || l < 8 || p.cd > 0) return;
-      x /= l;
-      y /= l;
-      let side = (-p.vx * y + p.vy * x) * 0.25;
-      p.vx = 590 * x - side * y;
-      p.vy = 590 * y + side * x;
-      p.cd = 0.7;
+      if (mode !== "run" || l < 6) return;
+      waiting = false;
+      assist = null;
+      if (aim) {
+        const time = Math.max(0.15, l / 510),
+          [gx, gy] = dirs[dir];
+        p.vx = x / time - gx * 360 * time;
+        p.vy = y / time - gy * 360 * time;
+        target = { x: p.x + x, y: p.y + y, t: 0.33 };
+      } else {
+        p.vx = (530 * x) / l;
+        p.vy = (530 * y) / l;
+        target = null;
+      }
+      p.cd = 0;
       p.squash = -0.18;
       burst(p.x, p.y, mint, 9);
       beep(190, 620);
@@ -296,7 +323,16 @@
       if (y > 360) {
         down = [x, y];
         cv.setPointerCapture(e.pointerId);
-      } else jump(x - p.x, y - p.y);
+      } else if (y >= 0) {
+        const goal = safeSpot();
+        if (goal && Math.hypot(goal.x - x, goal.y - y) < 28) {
+          jump(goal.x - p.x, goal.y - p.y, true);
+          assist = goal;
+          return;
+        }
+        const f = fruits.find((f) => Math.hypot(f.x - x, f.y - y) < 24);
+        jump((f?.x ?? x) - p.x, (f?.y ?? y) - p.y, true);
+      }
     };
     cv.onpointerup = (e) => {
       if (down) {
@@ -334,11 +370,17 @@
       state("end");
     }
     function update(dt) {
+      if (waiting) return;
+      if (target) target.t -= dt;
       age += dt;
       left -= dt;
       msgLife -= dt;
       if (left <= 0) {
         active = presses;
+        if (assist) {
+          p.vx = p.vy = 0;
+          assist = null;
+        }
         dir = next;
         steps++;
         plan();
@@ -347,8 +389,8 @@
       let [dx, dy] = dirs[dir];
       p.cd = Math.max(0, p.cd - dt);
       p.squash *= 0.89;
-      p.vx += dx * 900 * dt;
-      p.vy += dy * 900 * dt;
+      p.vx += dx * 720 * dt;
+      p.vy += dy * 720 * dt;
       let k = Math.max(1, Math.hypot(p.vx, p.vy) / 780);
       p.vx /= k;
       p.vy /= k;
@@ -362,9 +404,20 @@
             burst(p.x, p.y, gold, 5);
             beep(145, 90, 0.06);
           }
-          p[v] = Math.abs(p[v]) < 40 ? 0 : -p[v] * 0.46;
+          p[v] = Math.abs(p[v]) < 40 ? 0 : -p[v] * 0.28;
           p.cd = 0;
           chain = 0;
+        }
+      }
+      if (assist) {
+        const d = Math.hypot(assist.x - p.x, assist.y - p.y);
+        if (d < 14) {
+          p.x = assist.x;
+          p.y = assist.y;
+          p.vx = p.vy = 0;
+        } else {
+          p.vx = ((assist.x - p.x) * 580) / d;
+          p.vy = ((assist.y - p.y) * 580) / d;
         }
       }
       fruits = fruits.filter((f) => {
@@ -380,7 +433,7 @@
         return false;
       });
       if (
-        period - left >= 0.35 &&
+        period - left >= 0.48 &&
         period - left < Math.min(1.08, period - 1.1)
       ) {
         let [u, v] = dirs[dir],
@@ -388,6 +441,17 @@
           t = u ? p.y : p.x;
         for (let [a, w] of active)
           if (gap < 37 && t > a - 10 && t < a + w + 10) {
+            if (shield) {
+              shield = false;
+              active = [];
+              p.vx = -u * 390;
+              p.vy = -v * 390;
+              burst(p.x, p.y, mint, 16);
+              message = "Bouclier perdu !";
+              msgLife = 1;
+              beep(610, 160);
+              return;
+            }
             end();
             return;
           }
@@ -679,12 +743,12 @@
         berry(294, 253 + Math.sin(clock * 2) * 8, 19);
       } else {
         rim(dir, mint);
-        if (left < 1.1) {
+        if (warning()) {
           rim(next, gold, true);
           teeth(next, presses, false);
         }
         if (period - left < Math.min(1.08, period - 1.1))
-          teeth(dir, active, period - left >= 0.35);
+          teeth(dir, active, period - left >= 0.48);
         if (!low)
           trail.forEach(([x, y], i) =>
             oval(x, y, i * 0.95, i * 0.95, "#ffd95638"),
@@ -695,7 +759,23 @@
           star(b.x, b.y, b.t * 11, b.col);
         }
         c.globalAlpha = 1;
-        pet(p.x, p.y, 15, p.squash, dirs[left < 1.1 ? next : dir]);
+        pet(p.x, p.y, 15, p.squash, dirs[warning() ? next : dir]);
+        if (shield) oval(p.x, p.y, 21, 21, "#55ffdc16", mint, 1.5);
+        if (target?.t > 0) oval(target.x, target.y, 12, 12, null, white, 2);
+        if (waiting) {
+          for (let i = 0; i < 5; i++) oval(180, 246 + i * 11, 2, 2, white);
+          oval(
+            180,
+            207,
+            22 + 3 * Math.sin(clock * 5),
+            22 + 3 * Math.sin(clock * 5),
+            null,
+            gold,
+            2,
+          );
+          label("Touche cette fraise", 180, 80, 21, white, 300, 5);
+          label("ou appuie sur ↑", 180, 109, 15, mint, 240, 4);
+        }
         if (p.cd) {
           c.beginPath();
           c.arc(p.x, p.y, 20, -pi / 2, pi * 2 * (1 - p.cd / 0.7) - pi / 2);
@@ -730,30 +810,45 @@
       c.restore();
       if (run) {
         rect(32, 478, 336, 9, 5, "#43336a");
-        rect(32, 478, (336 * left) / period, 9, 5, left < 1.1 ? gold : mint);
+        rect(32, 478, (336 * left) / period, 9, 5, warning() ? gold : mint);
+        const names = ["le bas ↓", "la droite →", "le haut ↑", "la gauche ←"];
         label(
-          left < 1.1
-            ? "Prochaine gravité  " + ["↓", "→", "↑", "←"][next]
-            : p.cd > 0
-              ? "Recharge…"
-              : "Bond prêt",
+          waiting
+            ? "Survis aux changements de gravité"
+            : warning()
+              ? "Dans " + Math.ceil(left) + " s vers " + names[next]
+              : "Chute vers " + names[dir],
           200,
           514,
           20,
-          left < 1.1 ? gold : mint,
+          warning() ? gold : mint,
+          355,
         );
         label(
-          steps === 0
-            ? "Touche où tu veux bondir"
-            : steps === 1
-              ? "Le jaune annonce la prochaine gravité"
-              : left < 1.1
-                ? "Vise le côté sans dents !"
-                : "3 fruits en plein vol = bonus",
+          waiting
+            ? "Chaque bascule vaut 10 points"
+            : warning() && presses.length
+              ? "Évite les dents roses sur le mur jaune"
+              : steps === 0
+                ? "Touche une autre fraise pour rebondir"
+                : steps === 1
+                  ? "Le mur jaune va devenir le sol"
+                  : shield
+                    ? "Le bouclier te protège une fois"
+                    : "Plus de bouclier • Évite les dents",
           200,
           545,
-          15,
+          16,
+          white,
+          352,
         );
+        const goal = safeSpot();
+        if (goal) {
+          const x = goal.x + 20,
+            y = goal.y + 90;
+          oval(x, y, 21, 21, "#174963", mint, 2);
+          label("ICI", x, y, 13, mint, 38, 3);
+        }
       } else {
         rect(74, 474, 252, 58, 24, "#088b99", ink, 4);
         rect(
@@ -775,7 +870,15 @@
           ],
           ink,
         );
-        label("Vise et touche pour bondir", 200, 557, 15, "#dcd5ff");
+        label(
+          mode === "end"
+            ? "Les dents roses ont percé ta bulle"
+            : "Survis aux bascules et attrape les fraises",
+          200,
+          557,
+          15,
+          "#dcd5ff",
+        );
       }
     }
     let last = 0,
