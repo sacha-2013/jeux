@@ -135,6 +135,24 @@
     .wide #full {
       left: 75.7%;
     }
+    #test {
+      top: 92.5%;
+      left: 18%;
+      width: 64%;
+      height: 7%;
+      border: 2px solid #ffb456;
+      background: linear-gradient(#6f315f, #391f59);
+      color: #fff3bd;
+      font: bold clamp(12px, 2.1vh, 18px) system-ui;
+      box-shadow: 0 3px #16082e;
+      letter-spacing: 1px;
+    }
+    .wide #test {
+      left: 59%;
+      width: 32%;
+      top: 79%;
+      height: 11%;
+    }
   </style>
   <main>
     <canvas
@@ -143,7 +161,7 @@
       aria-label="Gravity Chaos. Vise et touche pour bondir, évite les dents. Flèches ou souris. Espace pour jouer ou mettre en pause."
     ></canvas>
     <button id="full" aria-label="Plein écran">⛶</button
-    ><button id="play">Jouer</button
+    ><button id="test">TESTER LE BOSS</button><button id="play">Jouer</button
     ><button id="pause" aria-label="Pause" data-icon="II" hidden></button
     ><button id="fx" aria-label="Effets" data-icon="✧"></button
     ><button id="sound" aria-label="Son" data-icon="♫"></button>
@@ -199,7 +217,7 @@
       white = "#fffcff",
       pi = Math.PI,
       rand = Math.random;
-    const finish = 12,
+    const finish = 50,
       powers = ["Aimant", "Score ×2", "Étoile"];
     let power = -1,
       remaining = 0,
@@ -228,49 +246,93 @@
         end();
       }
     }
+    let practice = false,
+      round = 0,
+      lives = 3;
     function bossTurn() {
-      if (steps === finish) {
-        active = [];
+      if (round === 0) {
         shield = true;
-        announce("ROI PULPE !");
+        remaining = 0;
+        announce("ROI PULPE");
       }
-      hit = false;
-      attack = false;
-      core = { x: [180, 100, 260, 180][(steps - finish) % 4], y: 154 };
+      hit = attack = false;
+      let vertical = dir % 2 === 0;
+      let type = [0, 1, 2, 3, 1, 2][round % 6];
+      let pos = vertical ? p.x : p.y;
+      core = { x: [180, 108, 250, 155, 220, 110][round % 6], y: 155 };
       beam = {
-        vertical: dir % 2 === 0,
-        pos: dir % 2 === 0 ? p.x : p.y,
+        type,
+        vertical,
+        pos,
+        x: p.x,
+        y: p.y,
         fired: false,
+        fire: hp > 3 ? 1.8 : 1.45,
       };
     }
     function bossTime() {
       return period - left;
     }
     function exposed() {
-      return steps >= finish && !hit && bossTime() >= 1.55 && !warning();
+      return (
+        steps === finish && !hit && bossTime() >= beam.fire + 0.23 && !warning()
+      );
     }
     function bossUpdate() {
       let t = bossTime();
-      if (!beam.fired && t >= 1.35) {
-        beam.fired = true;
-        beep(175, 70);
-        if (Math.abs((beam.vertical ? p.x : p.y) - beam.pos) < 28)
-          hurt("Éloigne-toi de la ligne rose avant le tir");
+      if (!low && !exposed() && !hit && t < beam.fire) {
+        core.y = 155 + 9 * Math.sin(t * 4);
       }
-      if (mode !== "run") return;
-      if (exposed() && attack && Math.hypot(p.x - core.x, p.y - core.y) < 43) {
+      if (!beam.fired && t >= beam.fire) {
+        beam.fired = true;
+        beep(190, 48, 0.25, "triangle");
+        let d = Math.abs((beam.vertical ? p.x : p.y) - beam.pos);
+        const caught = [
+          d < 37,
+          Math.hypot(p.x - beam.x, p.y - beam.y) < 103,
+          Math.abs(p.x - beam.x) < 28 || Math.abs(p.y - beam.y) < 28,
+          Math.abs((beam.vertical ? p.x : p.y) - 180) > 52,
+        ][beam.type];
+        if (caught) {
+          lives--;
+          burst(p.x, p.y, pink, 16);
+          beep(300, 90);
+          if (lives <= 0) {
+            deadBy = "Le Roi Pulpe a gagné ce duel";
+            end();
+            return;
+          }
+          announce("−1 vie");
+        }
+      }
+      if (exposed() && attack && Math.hypot(p.x - core.x, p.y - core.y) < 53) {
         hp--;
         hit = true;
         flash = 0.3;
         bonus += 50;
-        burst(core.x, core.y, gold, 28);
+        burst(core.x, core.y, gold, 36);
         beep(330, 1200, 0.24);
         p.vx = 0;
         p.vy = 320;
-        announce("+50");
+        announce(hp === 3 ? "PHASE 2 !" : "+50");
         if (!hp) {
           bonus += 200;
-          end(true);
+          beep(320, 1480, 0.6);
+          if (practice) {
+            end(true);
+            return;
+          }
+          steps = 51;
+          shield = true;
+          active = [];
+          assist = null;
+          msgLife = 0;
+          plan();
+          period = left = 5;
+          announce("Roi vaincu !  +200");
+          msgLife = 2.4;
+          for (let i = 0; i < 5; i++)
+            burst(50 + i * 65, 100, i % 2 ? mint : gold, 18);
         }
       }
     }
@@ -279,67 +341,160 @@
         open = exposed(),
         x = core.x,
         y = core.y;
-      if (t < 1.55) {
-        c.save();
-        if (!beam.vertical) {
-          c.translate(360, 0);
-          c.rotate(pi / 2);
-        }
-        rect(beam.pos - 14, 0, 28, 360, 0, t >= 1.35 ? pink : "#ff396f55");
-        rect(beam.pos - 2, 0, 4, 360, 0, t >= 1.35 ? white : pink);
-        c.restore();
-      }
       c.save();
       c.translate(x, y);
-      for (let i = -1; i <= 1; i += 2)
-        oval(35 * i, 9, 12, 17, "#d02d71", ink, 3, -i * 0.45);
+      if (hp <= 3) {
+        c.save();
+        c.rotate(clock * 0.45);
+        for (let i = 0; i < 12; i++) {
+          c.rotate(pi / 6);
+          poly(
+            [
+              [-7, -77],
+              [0, -97],
+              [7, -77],
+              [0, -69],
+            ],
+            i % 2 ? gold : "#ff7b55",
+            ink,
+            2,
+          );
+        }
+        c.restore();
+      }
+      if (flash > 0) c.rotate(0.12 * Math.sin(flash * 50));
+      // Tentacules articulés et ventouses
+      for (let side of [-1, 1])
+        for (let i = 0; i < 3; i++) {
+          let a = side * (78 + i * 17),
+            b = 70 - i * 34 + 12 * Math.sin(clock * 3 + i * 2);
+          for (let [w, col] of [
+            [22, ink],
+            [16, "#941551"],
+            [8, "#ed3670"],
+          ]) {
+            c.beginPath();
+            c.moveTo(side * 29, 12);
+            c.bezierCurveTo(side * 105, 98 - i * 35, a * 0.62, b - 48, a, b);
+            c.lineWidth = w;
+            c.lineCap = "round";
+            c.strokeStyle = col;
+            c.stroke();
+          }
+          oval(a, b, 10, 10, "#f94b70", ink, 2);
+          oval(a, b, 5, 5, "#ffd6a8");
+        }
       oval(
         0,
-        0,
-        39,
-        35,
-        flash > 0 ? white : grad(-36, 70, "#ff88ac", "#ff396a", "#af1863"),
+        8,
+        66,
+        61,
+        flash > 0
+          ? white
+          : grad(
+              -55,
+              125,
+              hp <= 3 ? "#ffbb36" : "#ff8cbb",
+              "#fc3267",
+              "#871052",
+            ),
         ink,
-        3,
+        4,
       );
-      poly(
-        [
-          [-21, -27],
-          [-25, -49],
-          [-9, -39],
-          [0, -55],
-          [9, -39],
-          [25, -49],
-          [21, -27],
-        ],
-        gold,
-        ink,
-        3,
-      );
-      for (let i of [-1, 1]) {
-        oval(i * 14, -6, 9, 8, white);
-        oval(i * 12, -5, 4, 6, ink);
+      for (let side of [-1, 1]) {
+        oval(51 * side, 16, 5, 11, "#ffab93", null, 0, side * 0.4);
+        oval(21 * side, -4, 19, 17, "#ffefb5", ink, 3);
+        oval(18 * side, -4, 8, 14, ink);
+        oval(17 * side, -10, 3, 4, white);
         poly(
           [
-            [i * 4, -8],
-            [i * 24, -16],
-            [i * 24, -22],
-            [i * 4, -14],
+            [side * 3, -8],
+            [side * 46, -19],
+            [side * 49, -32],
+            [side * 6, -18],
           ],
           ink,
         );
       }
-      oval(0, 14, 12, 8, ink);
+      oval(0, 33, 30, 18, ink);
+      for (let i of [-1, 1])
+        poly(
+          [
+            [i * 24, 23],
+            [i * 12, 21],
+            [i * 16, 36],
+          ],
+          white,
+        );
+      poly(
+        [
+          [-38, -40],
+          [-50, -75],
+          [-22, -60],
+          [0, -90],
+          [21, -60],
+          [50, -75],
+          [38, -40],
+        ],
+        grad(-90, 50, "#fff9b5", gold, "#ee8021"),
+        ink,
+        4,
+      );
+      rect(-42, -51, 84, 14, 6, gold, ink, 3);
+      star(0, -60, 14, mint);
       if (open) {
-        oval(0, 0, 44, 44, null, gold, 4);
-        star(0, 13, 12, gold);
-        label("FRAPPE !", 0, 58, 16, gold, 125, 5);
-      } else if (!hit) oval(0, 0, 44, 44, "#72368455", "#ba91ff", 2);
+        oval(0, 30, 23, 23, gold, white, 3);
+        star(0, 30, 19, ink);
+        star(0, 30, 10, white);
+        label("FRAPPE !", 0, 90, 19, gold, 140, 5);
+      }
       c.restore();
-      for (let i = 0; i < 4; i++)
-        rect(118 + i * 32, 42, 27, 7, 3, i < hp ? pink : "#645288", ink, 1);
+      if (t < beam.fire + 0.23) {
+        let fired = t >= beam.fire;
+        function stripe(vertical, mid, width) {
+          c.save();
+          if (!vertical) c.transform(0, 1, 1, 0, 0, 0);
+          rect(
+            mid - width / 2,
+            0,
+            width,
+            360,
+            0,
+            fired ? "#fff0bfed" : "#ff225a80",
+            pink,
+            2,
+          );
+          for (let j = 0; j < 360; j += 27)
+            poly(
+              [
+                [mid - 8, j],
+                [mid, j + 6],
+                [mid + 8, j],
+                [mid, j + 13],
+              ],
+              "#fff8",
+            );
+          c.restore();
+        }
+        if (beam.type === 0) stripe(beam.vertical, beam.pos, 50);
+        if (beam.type === 1) {
+          oval(beam.x, beam.y, 90, 90, fired ? white : "#ff205985", pink, 4);
+          let r = 90 * Math.min(1, t / beam.fire);
+          oval(beam.x, beam.y, r, r, null, white, 2);
+        }
+        if (beam.type === 2) {
+          stripe(true, beam.x, 32);
+          stripe(false, beam.y, 32);
+        }
+        if (beam.type === 3) {
+          stripe(beam.vertical, 58, 116);
+          stripe(beam.vertical, 302, 116);
+        }
+      }
+      rect(74, 12, 212, 29, 14, "#170e38dd");
+      for (let i = 0; i < 6; i++)
+        rect(85 + i * 32, 22, 29, 9, 4, i < hp ? pink : "#685086", ink, 1);
     }
-
     let mode = "home",
       clock = 0,
       age = 0,
@@ -401,6 +556,7 @@
       down = null;
       mode = s;
       play.hidden = s === "run";
+      $("#test").hidden = s === "run" || s === "paused";
       pauseBtn.hidden = s !== "run";
       main.classList.toggle("running", s === "run");
       play.textContent =
@@ -455,8 +611,8 @@
         ][Math.floor(rand() * 3)].slice();
       }
       next = steps === 0 ? 1 : steps === 1 ? 2 : (dir + queue.shift() + 4) % 4;
-      period = Math.max(2.45, 4.5 - age * 0.022);
-      if (steps >= finish) period = 5.6;
+      period = Math.max(2.8, 4.5 - age * 0.012);
+      if (steps === finish) period = hp > 3 ? 5.8 : 5.15;
       left = period;
       let a = steps === 2 ? 1 : rand() < 0.5 ? 0 : 1,
         w = 80 + Math.min(75, age * 0.85);
@@ -476,7 +632,7 @@
         x: dx ? 180 + dx * (i * 56 + 22) : x + (i - 1) * 23,
         y: dy ? 180 + dy * (i * 56 + 22) : x + (i - 1) * 23,
       }));
-      if (steps >= finish) {
+      if (steps === finish) {
         active = [];
         presses = [];
         bossTurn();
@@ -491,7 +647,7 @@
           star: true,
         });
     }
-    function start() {
+    function start(test = false) {
       audio();
       if (mode === "paused") {
         state("run");
@@ -502,7 +658,10 @@
       assist = null;
       waiting = true;
       shield = true;
-      hp = 4;
+      hp = 6;
+      round = 0;
+      lives = 3;
+      practice = test === true;
       power = -1;
       remaining = flash = 0;
       core = beam = null;
@@ -513,16 +672,23 @@
       queue = [];
       parts = [];
       trail = [];
-      plan();
-      fruits = [
-        { x: 180, y: 207 },
-        { x: 235, y: 155 },
-        { x: 292, y: 106 },
-      ];
+      if (practice) {
+        steps = finish;
+        waiting = false;
+        age = 170;
+        plan();
+      } else plan();
+      if (!practice)
+        fruits = [
+          { x: 180, y: 207 },
+          { x: 235, y: 155 },
+          { x: 292, y: 106 },
+        ];
       state("run");
       beep(280, 980, 0.22);
     }
-    play.onclick = start;
+    play.onclick = () => start();
+    $("#test").onclick = () => start(true);
     function burst(x, y, col, n) {
       if (low) return;
       for (let i = 0; i < n; i++) {
@@ -583,7 +749,7 @@
           assist = goal;
           return;
         }
-        if (exposed() && Math.hypot(x - core.x, y - core.y) < 50) {
+        if (exposed() && Math.hypot(x - core.x, y - core.y) < 74) {
           jump(core.x - p.x, core.y - p.y, true);
           attack = true;
           return;
@@ -621,8 +787,8 @@
       }
     };
     function end(win = false) {
-      record = steps * 10 + bonus > best;
-      best = Math.max(best, steps * 10 + bonus);
+      record = !practice && steps * 10 + bonus > best;
+      if (!practice) best = Math.max(best, steps * 10 + bonus);
       save();
       if (win) beep(320, 1480, 0.6);
       else beep(320, 55, 0.38, "triangle");
@@ -643,7 +809,12 @@
           assist = null;
         }
         dir = next;
-        steps++;
+        if (steps === finish) round++;
+        else steps++;
+        if (steps % 10 === 0 && steps < finish && !shield) {
+          shield = true;
+          announce("Bouclier rechargé !");
+        }
         plan();
         beep(155, 70, 0.14, "triangle");
       }
@@ -681,7 +852,7 @@
           p.vy = ((assist.y - p.y) * 580) / d;
         }
       }
-      if (steps >= finish) {
+      if (steps === finish) {
         bossUpdate();
         if (mode !== "run") return;
       }
@@ -863,6 +1034,82 @@
       label(t, 0, 0, size, color, w, 3);
       c.restore();
     }
+    function scenery() {
+      const boss = steps === finish,
+        level = boss ? 5 : Math.floor((steps || 0) / 10) % 5;
+      const tint = [
+        "#96a6ff",
+        "#72f2cc",
+        "#ff9559",
+        "#ff88d7",
+        "#bb9eff",
+        "#ff6556",
+      ][level];
+      const sky = [
+        "#251653",
+        "#093846",
+        "#652952",
+        "#391348",
+        "#172757",
+        "#53082e",
+      ][level];
+      rect(0, 0, 360, 360, 0, grad(0, 360, sky, sky, tint));
+      for (let i = 0; i < 58; i++) {
+        let x = (i * 157) % 360,
+          y = (i * 113) % 232;
+        star(
+          x,
+          y,
+          (i % 7 === 0 ? 4 : 1.6) + Math.sin(clock + i) * 0.7,
+          "#fffa",
+        );
+      }
+      let mx = boss ? 180 : 277,
+        my = boss ? 155 : 89,
+        r = boss ? 120 : 48;
+      let halo = c.createRadialGradient(mx, my, 2, mx, my, r * 1.65);
+      halo.addColorStop(0, tint);
+      halo.addColorStop(1, "#ffffff00");
+      oval(mx, my, r * 1.65, r * 1.65, halo);
+      oval(
+        mx,
+        my,
+        r,
+        r,
+        grad(my - r, 2 * r, boss ? "#f98549" : "#ffe6b7", tint),
+      );
+      if (!boss) {
+        oval(mx, my, 76, 13, null, "#fffff390", 4, -0.33);
+        oval(mx - 19, my - 12, 9, 6, "#fff4");
+      }
+      for (let layer = 0; layer < 3; layer++) {
+        const y = 238 + layer * 39;
+        for (let i = -1; i < 10; i++) {
+          let x = i * 50 + 8 * Math.sin(clock * 0.3 + layer),
+            top = y - 50 * Math.cos(i * 13 + layer * 5);
+          poly(
+            [
+              [x - 50, 360],
+              [x - 24, top + 41],
+              [x, top],
+              [x + 38, top + 55],
+              [x + 64, 360],
+            ],
+            ["#31245696", "#231e50c9", "#15133dee"][layer],
+          );
+          poly(
+            [
+              [x - 24, top + 41],
+              [x, top],
+              [x + 7, top + 45],
+              [x - 2, top + 30],
+            ],
+            "#ffffff14",
+          );
+        }
+      }
+      rect(0, 0, 360, 360, 0, mode === "home" ? "#140d3c36" : "#120c364a");
+    }
     function frame() {
       rect(11, 83, 378, 382, 33, "#0c0926");
       rect(
@@ -884,14 +1131,15 @@
         360,
         360,
         25,
-        steps >= finish && mode !== "home"
+        steps === finish && mode !== "home"
           ? grad(0, 360, "#550e46", "#94245e", "#342068")
           : steps >= 6 && mode !== "home"
             ? grad(0, 360, "#123449", "#145669", "#165451")
             : grad(0, 360, "#251555", "#382277", "#164b73"),
       );
       c.clip();
-      for (let i = 0; i < 36; i++) {
+      scenery();
+      for (let i = 0; i < 18; i++) {
         let x = (i * 157) % 360,
           y = (i * 89 - clock * (5 + (i % 6)) + 360000) % 360,
           r = 2 + (i % 8);
@@ -969,8 +1217,15 @@
       c.clearRect(0, 0, 800, 580);
       if (wide) c.translate(400, 50);
       let run = mode === "run";
-      label(run ? "SCORE" : "RECORD", 56, 27, 11, mint);
-      label(run ? steps * 10 + bonus : best, 56, 52, 29, white, 98);
+      label(run ? (practice ? "ESSAI" : "SCORE") : "RECORD", 56, 27, 11, mint);
+      label(
+        run ? (practice ? bonus : steps * 10 + bonus) : best,
+        56,
+        52,
+        29,
+        white,
+        98,
+      );
       for (let [x, t, on] of [
         [374, "♫", !quiet],
         [326, "✦", !low],
@@ -993,8 +1248,23 @@
           );
       }
       if (run) {
-        label(steps >= finish ? "ROI PULPE" : "BOSS", 156, 27, 11, "#bdafea");
-        label(steps >= finish ? hp + " PV" : steps + " / 12", 156, 50, 20);
+        label(
+          steps === finish ? "TES VIES" : steps > finish ? "ÉTAPE" : "BOSS",
+          156,
+          27,
+          11,
+          "#bdafea",
+        );
+        label(
+          steps === finish
+            ? lives + " / 3"
+            : steps > finish
+              ? steps
+              : steps + " / 50",
+          156,
+          50,
+          20,
+        );
       }
       if (wide) {
         label("GRAVITY CHAOS", 200, 120, 30, gold);
@@ -1041,7 +1311,7 @@
           trail.forEach(([x, y], i) =>
             oval(x, y, i * 0.95, i * 0.95, "#ffd95638"),
           );
-        if (steps >= finish) drawBoss();
+        if (steps === finish) drawBoss();
         for (let f of fruits) {
           if (f.power === undefined) berry(f.x, f.y, 12, f.star);
           else {
@@ -1074,7 +1344,8 @@
         }
         c.globalAlpha = 1;
         pet(p.x, p.y, 15, p.squash, dirs[warning() ? next : dir]);
-        if (shield) oval(p.x, p.y, 21, 21, "#55ffdc16", mint, 1.5);
+        if (shield && steps !== finish)
+          oval(p.x, p.y, 21, 21, "#55ffdc16", mint, 1.5);
         if (target?.t > 0) oval(target.x, target.y, 12, 12, null, white, 2);
         if (waiting) {
           for (let i = 0; i < 5; i++) oval(180, 246 + i * 11, 2, 2, white);
@@ -1099,7 +1370,7 @@
           label(
             message,
             180,
-            steps >= finish ? 265 : 118 + msgLife * 42,
+            steps === finish ? 296 : 118 + msgLife * 42,
             22,
             gold,
             285,
@@ -1108,7 +1379,11 @@
         if (!run) {
           rect(0, 0, 360, 360, 0, "#130c35dd");
           logo(
-            mode === "end" ? (hp === 0 ? "VICTOIRE" : "PLOUF !") : "PAUSE",
+            mode === "end"
+              ? practice && hp === 0
+                ? "VICTOIRE"
+                : "PLOUF !"
+              : "PAUSE",
             88,
             55,
             gold,
@@ -1125,10 +1400,17 @@
             18,
             mint,
           );
-          label(steps * 10 + bonus, 180, 199, 50);
-          label(steps + " bascules  •  " + bonus + " pts bonus", 180, 252, 16);
+          label(practice ? bonus : steps * 10 + bonus, 180, 199, 50);
           label(
-            hp === 0
+            practice
+              ? "Entraînement • Record inchangé"
+              : steps + " bascules  •  " + bonus + " pts bonus",
+            180,
+            252,
+            16,
+          );
+          label(
+            practice && hp === 0
               ? "Roi Pulpe vaincu ! +200"
               : "Meilleure série  × " + maxChain,
             180,
@@ -1155,9 +1437,14 @@
           );
         const names = ["le bas ↓", "la droite →", "le haut ↑", "la gauche ←"];
         label(
-          steps >= finish && !warning()
-            ? bossTime() < 1.55
-              ? "Évite la ligne rose !"
+          steps === finish && !warning()
+            ? bossTime() < beam.fire + 0.23
+              ? [
+                  "Évite le rayon !",
+                  "Sors du cercle !",
+                  "Évite la croix !",
+                  "Rejoins le milieu !",
+                ][beam.type]
               : hit
                 ? "Bien joué !"
                 : "Vise le roi maintenant !"
@@ -1173,14 +1460,14 @@
           355,
         );
         label(
-          steps >= finish && !warning()
-            ? bossTime() < 1.55
-              ? "Touche une zone hors du rayon"
+          steps === finish && !warning()
+            ? bossTime() < beam.fire + 0.23
+              ? "Va hors de la zone rose"
               : hit
                 ? "Prépare la prochaine bascule"
                 : "Touche le boss quand il brille"
             : waiting
-              ? "12 bascules avant le boss"
+              ? "50 bascules avant le boss"
               : warning() && presses.length
                 ? "Évite les dents roses sur le mur jaune"
                 : remaining > 0
@@ -1233,17 +1520,10 @@
           ],
           ink,
         );
-        label(
-          mode === "end"
-            ? hp === 0
-              ? "Bravo ! Tu as terminé Gravity Chaos"
-              : deadBy
-            : "Survis à 12 bascules et affronte le boss",
-          200,
-          557,
-          15,
-          "#dcd5ff",
-        );
+        if (mode === "paused")
+          label("Touche pour reprendre", 200, 555, 16, white);
+        else if (mode === "end" && !(practice && hp === 0))
+          label(deadBy, 200, 408, 14, white, 300, 3);
       }
     }
     let last = 0,
