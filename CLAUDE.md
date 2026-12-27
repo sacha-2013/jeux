@@ -472,6 +472,7 @@ Site publié avec GitHub Pages (branche `main`, dossier racine) : https://sacha-
 - Version 25.1 (26/12, 13h50), sa demande : SONS PEAUFINÉS (volumes, variantes, gauche / droite, vrais bruits de recharge et de lampe). SA DÉCISION : c'est la dernière chose, ensuite on met le jeu sur itch.io. À TESTER PAR LUI.
 - Version 25.2 (26/12, 19h), son retour : le COMPACTEUR ne se posait presque jamais (bug) ; il prend maintenant la bonne place la plus proche et une silhouette jaune montre où il va tomber. À TESTER PAR LUI.
 - Version 25.3 (27/12, 10h40), ses retours : TROU NOIR amélioré qui restait tout petit → sa taille suit l'amélioration Rayon ; CANON À BULLE (bug surtout au téléphone) → la bulle va vers le déchet le plus proche du viseur, aucun appui perdu, bulles bien plus visibles, bouton plus facile à toucher ; bouton « Voir la fin du jeu » RETIRÉ. À TESTER PAR LUI.
+- Version 25.4 (27/12, 14h30), son bug : ses amis marqués « pas là » alors qu'ils avaient le jeu ouvert → présence et invitations passent par le serveur de contact (plus besoin de liaison directe), jeu ouvert dans deux onglets géré, relais pour la 4G, bouton Inviter toujours visible. À TESTER PAR LUI.
 
 ## La Machine (`robots/`, depuis le 26/12, nom provisoire)
 - Jeu de robots en 3e personne. En ligne SANS code d'accès, code BROUILLÉ. Sources lisibles hors du dépôt : zip « Robots_sources.zip ».
