@@ -158,7 +158,18 @@
           padding: 5px 10px;
         }
       }
-    </style>
+    #select{position:fixed;inset:0;background:#30274fab;display:grid;place-items:center;z-index:8;padding:12px}
+#book{width:min(100%,520px);border:4px solid #352544;border-radius:26px;background:#fff7e2;box-shadow:0 6px #352544;padding:14px;max-height:93dvh;overflow-y:auto;overscroll-behavior:contain}
+#book,#select,#book *{touch-action:pan-y}
+#book header{display:flex;align-items:center;justify-content:space-between;font-size:20px;font-weight:900;margin-bottom:12px}
+#book header button{padding:0;width:40px;min-height:36px}
+#grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-bottom:7px}
+#grid button{font-size:clamp(12px,3.3vw,16px);text-align:left;border-radius:15px;padding:8px 9px;min-height:60px;border-width:2px;box-shadow:0 3px #352544}
+#grid button:first-child{grid-column:span 2;background:#ffd250;min-height:45px}
+#grid small{display:block;font-weight:600;line-height:1.2;font-size:11px;margin-top:3px}
+#grid em{float:right;font-style:normal;color:#126954}
+@media(max-height:500px) and (min-width:610px){#book{width:min(95vw,960px);padding:10px}#grid{grid-template-columns:repeat(5,minmax(0,1fr))}#grid button{font-size:13px}#grid button:first-child{grid-column:span 5}}
+</style>
   </head>
   <body>
     <canvas
@@ -187,7 +198,8 @@
         <button id="share">Partager</button><button id="home">Accueil</button>
       </div>
     </section>
-    <div id="note" role="status" hidden></div>
+    <section id="select" hidden><div id="book"><header><span id="completed"></span><button id="close" aria-label="Fermer">×</button></header><div id="grid"></div></div></section>
+<div id="note" role="status" hidden></div>
     <script>
       /*The MIT License (MIT)
 
@@ -347,7 +359,38 @@ THE SOFTWARE.*/
         seed = (seed * 16807) % 2147483647;
         return seed / 2147483647;
       }
-      function resize() {
+      const levels=[
+ ["Classique","La partie originale","#65c5f8"],
+ ["Le balcon","Coussin à gauche","#7dcfaa"],
+ ["Chatons","Six petits formats","#f3ab95"],
+ ["Lune","Gravité réduite","#52528d"],
+ ["Trampoline","Attention aux rebonds","#ec8694"],
+ ["Bourrasques","Le vent alterne","#84c5dc"],
+ ["Le vertige","Base étroite à droite","#bb93d4"],
+ ["Cache-cache","Sans ligne de visée","#586193"],
+ ["Le sprint","3 secondes par chat","#ffae54"],
+ ["Tapis volant","Le coussin bouge","#7095ed"],
+ ["La finale","Vent, chrono et mini base","#ff7777"]
+];
+let level=0,records={},aimTime=0,reason="",baseScale=1,wind=0;
+try{records=JSON.parse(localStorage.chatTowers||"{}")||{}}catch{}
+const sizeAt=i=>level===2?.76:level===7?[1,.8,1.08,.82,1,.85][i]:1;
+const timed=()=>level===8||level===10;
+function choose(){
+ $("select").hidden=false;
+ $("completed").textContent="Niveaux  "+levels.slice(1).filter((_,i)=>records[i+1]).length+" / 10";
+ $("grid").replaceChildren();
+ levels.forEach(([name,tip,col],i)=>{
+ const btn=document.createElement("button");
+ btn.innerHTML=(records[i]?"<em>✓</em>":"")+(i?i+". ":"")+name+"<small>"+tip+(records[i]?" · "+records[i]+" pts":"")+"</small>";
+ if(i)btn.style.background="linear-gradient(120deg,"+col+"a0,#fff9ea)";
+ btn.onclick=()=>{$("select").hidden=true;level=i;start()};
+ $("grid").append(btn)
+ });
+ $("book").scrollTop=0
+}
+$("close").onclick=()=>{$("select").hidden=true};
+function resize() {
         W = innerWidth;
         H = innerHeight;
         D = Math.min(2, devicePixelRatio || 1);
@@ -358,10 +401,10 @@ THE SOFTWARE.*/
         g = C;
         g.setTransform(D, 0, 0, D, 0, 0);
         g.lineCap = g.lineJoin = "round";
-        seed = 135;
+        seed = 135+level*69;
         let grad = g.createLinearGradient(0, 0, 0, H);
-        grad.addColorStop(0, "#65c5f8");
-        grad.addColorStop(0.59, "#ffecbb");
+        grad.addColorStop(0,levels[level][2]);
+        grad.addColorStop(0.59, [3,7].includes(level)?"#ac9acb":"#ffecbb");
         grad.addColorStop(1, "#ffbb90");
         g.fillStyle = grad;
         g.fillRect(0, 0, W, H);
@@ -657,7 +700,8 @@ THE SOFTWARE.*/
         mode = s;
         $("actions").hidden = ["aim", "drop", "hold", "lost"].includes(s);
         $("go").textContent =
-          s === "menu" ? "JOUER" : s === "pause" ? "REPRENDRE" : "REJOUER";
+          s==="menu"?"JOUER  •  NIVEAUX":s==="pause"?"REPRENDRE":s==="win"&&level>0&&level<10?"SUIVANT":"REJOUER";
+ $("home").textContent="Niveaux";
         $("extras").hidden = s === "menu";
         $("share").hidden = s === "pause";
         $("pause").hidden = !["aim", "drop", "hold"].includes(s);
@@ -680,6 +724,7 @@ THE SOFTWARE.*/
         }
       }
       function start() {
+ resize();reason="";baseScale=level===6?.54:level===10?.64:1;
         audio();
         acc = 0;
         gameTime = 0;
@@ -687,8 +732,8 @@ THE SOFTWARE.*/
           positionIterations: 14,
           velocityIterations: 12,
         });
-        engine.gravity.y = 1.48;
-        base = Bodies.rectangle(0, 263, 178, 54, {
+        engine.gravity.y = level===3?.61:1.48;
+        base = Bodies.rectangle(level===1?-71:level===6?67:0, 263, 178*baseScale, 54, {
           isStatic: true,
           friction: 1,
           chamfer: { radius: 12 },
@@ -721,21 +766,22 @@ THE SOFTWARE.*/
         return cats.length ? Math.min(...cats.map((a) => a.bounds.min.y)) : 236;
       }
       function prepare() {
+ aimTime=0;wind=(level===5||level===10)?(count%2?-1:1):0;
         phase = (count % 2 ? pi : 0) + (count ? -0.93 : -pi / 2);
         heldY = Math.min(-121, towerTop() - 142);
         goalCam = Math.max(0, -heldY - 200);
-        heldX = 140 * sin(phase);
+        heldX = 139 * sin(phase);
         stable = wait = 0;
         display("aim");
       }
       function release() {
         if (mode !== "aim") return;
         let n = count,
-          cat = Bodies.rectangle(heldX, heldY, widths[n], heights[n], {
+          cat = Bodies.rectangle(heldX, heldY, widths[n]*sizeAt(n), heights[n]*sizeAt(n), {
             chamfer: { radius: 11 },
             friction: 0.83,
             frictionStatic: 2.4,
-            restitution: 0.022,
+            restitution: level===4?.42:.022,
             frictionAir: 0.006,
             density: 0.0014,
           });
@@ -760,7 +806,8 @@ THE SOFTWARE.*/
       function finish(win) {
         finalScore =
           score + (win ? Math.max(0, Math.round(250 - 6 * gameTime)) : 0);
-        best = Math.max(best, count);
+        if(win){records[level]=Math.max(records[level]||0,finalScore);try{localStorage.chatTowers=JSON.stringify(records)}catch{}}
+best = Math.max(best, count);
         high = Math.max(high, finalScore);
         save();
         display(win ? "win" : "fail");
@@ -776,10 +823,17 @@ THE SOFTWARE.*/
         shake = Math.max(0, shake - dt);
         cam += (goalCam - cam) * dt * 6;
         if (mode === "aim") {
-          phase += dt * (1.55 + count * 0.203);
+          aimTime+=dt;
+ if(timed()&&aimTime>3){reason="Temps écoulé !";lose();return}
+ if(level===9&&!count)Body.setPosition(base,{x:65*sin(gameTime*1.65),y:263});
+ phase+=dt*(1.55+count*.203)*(level===8?1.18:level===7?(1+.5*sin(5*gameTime)):1);
           heldX = (139 + count * 1.6) * sin(phase);
         }
-        Engine.update(engine, dt * 1000);
+        if(wind&&mode==="drop"){
+ let a=cats[cats.length-1];
+ if(!a.touch)Body.applyForce(a,a.position,{x:wind*a.mass*.00017,y:0})
+ }
+ Engine.update(engine, dt * 1000);
         for (let a of cats) {
           a.squash *= 0.89;
           if (
@@ -852,12 +906,14 @@ THE SOFTWARE.*/
       }
       function go() {
         if (mode === "pause") display(past);
-        else start();
+        else if(mode==="menu")choose();
+ else if(mode==="win"&&level>0&&level<10){level++;start()}
+ else start();
       }
       $("go").onclick = go;
       $("pause").onclick = pause;
       $("home").onclick = () => {
-        display("menu");
+        level=0;resize();display("menu");choose();
         particles = [];
         cam = 0;
       };
@@ -868,7 +924,8 @@ THE SOFTWARE.*/
         }
       };
       window.onkeydown = (e) => {
-        if (e.repeat) return;
+        if(!$("select").hidden){if(e.code==="Escape")$("select").hidden=true;return}
+ if (e.repeat) return;
         if (e.code === "Escape" || e.code === "KeyP") {
           if (mode === "pause") go();
           else pause();
@@ -974,14 +1031,14 @@ THE SOFTWARE.*/
         }
         g.save();
         g.translate(shake * 15 * sin(T * 100), cam + shake * 19 * cos(T * 90));
-        cushion();
-        for (let a of cats) {
+        g.save();g.translate(base.position.x,0);g.scale(baseScale,1);cushion();g.restore();
+ for (let a of cats) {
           cat(
             a.position.x,
             a.position.y,
             a.num,
             a.angle,
-            1,
+            sizeAt(a.num),
             mode === "lost"
               ? "hurt"
               : !a.touch
@@ -993,9 +1050,9 @@ THE SOFTWARE.*/
           );
         }
         if (mode === "aim") {
-          let w = widths[count] / 2;
+          let w = widths[count]*sizeAt(count) / 2;
           g.setLineDash([4, 8]);
-          line("#35254477", 2, heldX, heldY + 35, heldX, towerTop());
+          if(level!==7)line("#35254477", 2, heldX, heldY + 35, heldX+wind*(towerTop()-heldY-30)*.112, towerTop());
           g.setLineDash([]);
           for (let k of [-1, 1]) {
             let x = heldX + k * (w - 19);
@@ -1003,9 +1060,9 @@ THE SOFTWARE.*/
             line("#fff2bc", 3, x, topY - cam, x, heldY - 18);
             box(x - 11, heldY - 60, 22, 44, 11, "#ffcd55", ink, 3);
           }
-          cat(heldX, heldY, count, 0, 1, "calm");
+          cat(heldX, heldY, count, 0, sizeAt(count), "calm");
           for (let k of [-1, 1])
-            oval(heldX + k * (w - 19), heldY - 27, 9, 7, "#ffd552", ink, 2.7);
+            oval(heldX + k * (w - 19), heldY - 27*sizeAt(count), 9, 7, "#ffd552", ink, 2.7);
         }
         for (let q of particles) {
           q.x += q.vx * dt;
@@ -1023,7 +1080,7 @@ THE SOFTWARE.*/
           let win = mode === "win",
             paused = mode === "pause";
           text(
-            paused ? "PAUSE" : win ? "MIAOU-GIQUE !" : "PATATRAS !",
+            paused ? "PAUSE" : win ? (level===10?"BRAVO !":"MIAOU-GIQUE !") : "PATATRAS !",
             0,
             -163,
             37,
@@ -1053,8 +1110,8 @@ THE SOFTWARE.*/
             paused
               ? "Reprends quand tu veux."
               : win
-                ? "Qui peut battre ton score ?"
-                : count < 3
+                ? (level?levels[level][0]+" terminé !":"Qui peut battre ton score ?")
+                : reason?reason: count < 3
                   ? "Vise le milieu du coussin."
                   : "Recentre la prochaine pose.",
             0,
@@ -1077,7 +1134,15 @@ THE SOFTWARE.*/
           text("ÇA TIENT ?", 0, topY + 109, 17, paper, 200, 4);
         }
         let foot = topY + hh - 50;
-        if (mode === "aim" && count === 0) {
+        if(level){
+ const t=level+" • "+levels[level][0]+"   "+score+" pts";
+ text(t,0,foot+14,21,paper,355,5);
+ let msg=levels[level][1];
+ if(wind)msg=wind>0?"Vent vers la droite →":"← Vent vers la gauche";
+ if(timed()&&mode==="aim")msg=(wind?msg+"   •   ":"")+Math.ceil(3-aimTime)+" s";
+ if(level===9&&count>0)msg="Coussin stabilisé";
+ box(-148,foot-38,296,32,15,paper);text(msg,0,foot-21,17,ink,280)
+ }else if (mode === "aim" && count === 0) {
           box(-152, foot - 22, 304, 42, 21, paper);
           text("TOUCHE POUR LÂCHER", 0, foot, 19);
         } else text(score + " pts", 0, foot, 24, paper, 280, 6);
@@ -1129,7 +1194,7 @@ THE SOFTWARE.*/
             0.82,
             count === 6 ? "happy" : count ? "calm" : "hurt",
           );
-        text("Et toi, tu en empiles combien ?", 0, 504, 20);
+        text(level?level+" • "+levels[level][0]:"Et toi, tu en empiles combien ?", 0, 504, 20);
         g = ctx;
         let blob = await new Promise((r) => card.toBlob(r));
         try {
