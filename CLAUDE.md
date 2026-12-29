@@ -672,3 +672,4 @@ Sons : Kenney « Impact Sounds » (CC0).
   Essayer vite : …/robots/?insecte puis « S'entraîner » = armure rapide complète et matériaux.
   SOURCES : le code de ChatGPT a été rendu lisible, avec ses noms : v36/jeu.js (la source maintenant), page.html, insecte.css, construire.mjs (--public = brouillé). Essais : v36/ess/. Ne pas repartir de src/.
   PAS FAIT : l'Insecte dans « Armures » au lobby (il s'ouvre avec les 4 plans rapides), Électrique, le feu au stade 3, l'équilibrage de la rapide. PAS TESTÉ : vrais téléphones, vraie connexion internet.
+- Version 36.2 (29/12, 9h20), SA RÉPONSE (9h13) : le PIÈGE est une ARME (onglet Armes), débloquée par l'amélioration de la TÊTE de l'Insecte (la Visière évoluée). L'Insecte a donc bien 9 améliorations : la question des 9 ou 10 est RÉGLÉE. Il teste et fera un retour plus tard.
