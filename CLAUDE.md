@@ -699,3 +699,4 @@ Sons : Kenney « Impact Sounds » (CC0).
   ERGOTS EN L'AIR : un cercle vert montre où on vise, il atterrit exactement là (viserTalon, 45 m au plus).
   EFFETS : grandes entailles vertes pour les lames, éclair + anneaux + traînée + éclats pour la riveteuse (FORMES[7]).
   Code : patch7.py, insecte_b.js. Dégâts et durées des deux faux PROVISOIRES. Réseau 'robots20'. Essais : i27 (incomplet), i28 (complet), i31 (équipement déjà acheté), d4 (deux joueurs).
+- Version 36.9 (29/12, 17h), SA DEMANDE (16h57) : les ERGOTS se visent avec le VISEUR NORMAL, le cercle vert au sol est retiré ; en l'air, il atterrit sous le viseur. Le viseur s'affiche avec les ergots même sans l'amélioration de l'onde. Rien d'autre n'a changé, réseau toujours 'robots20'. Essai : i32. À TESTER PAR LUI.
