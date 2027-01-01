@@ -811,3 +811,5 @@ Sons : Kenney « Impact Sounds » (CC0).
   LA SUITE, RIEN DE CODÉ : d'abord une SALLE DE COORDINATION (3 idées proposées, il n'a pas encore choisi), puis la BALANCE GÉANTE (l'idée lui plaît). Détail dans LISEZ-MOI.md du zip.
 - Version 9.3 (01/01/2027, 18h30), SA DEMANDE (18h18) : PLUS AUCUN ROBOT NE REVIENT (ni par les trappes, ni après une mort) ; il se faisait déborder. À TESTER PAR LUI. INVENTAIRE VALIDÉ (18h14).
   PLUS TARD (18h20) : un AUTRE COULOIR plus chaotique, vraiment en ruine, avec du vrai parcours et les BONUS.
+- Version 10 (01/01/2027, 18h45), SES DEMANDES (18h14-18h21), À TESTER PAR LUI : LA TOUR « À TOI, À MOI » (salle de coordination, pour l'instant dans Salle d'essai) : chacun sur sa plaque, une grille les sépare, chacun monte grâce à l'autre. Et LES DÉGÂTS : les robots n'en font plus aucun ; les chutes de haut et les pierres qui tombent dessus blessent. NOM DU MATÉRIAU qui ne réagit à aucun pouvoir : À CHOISIR AVEC LUI. Détail dans LISEZ-MOI.md du zip.
+  ENSUITE : relier la tour après le long couloir, puis la BALANCE GÉANTE, puis l'autre couloir en ruine avec les bonus (ordre à confirmer).
