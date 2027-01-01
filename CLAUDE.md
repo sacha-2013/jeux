@@ -704,3 +704,10 @@ Sons : Kenney « Impact Sounds » (CC0).
   EFFETS : grandes entailles vertes pour les lames, éclair + anneaux + traînée + éclats pour la riveteuse (FORMES[7]).
   Code : patch7.py, insecte_b.js. Dégâts et durées des deux faux PROVISOIRES. Réseau 'robots20'. Essais : i27 (incomplet), i28 (complet), i31 (équipement déjà acheté), d4 (deux joueurs).
 - Version 36.9 (29/12, 17h), SA DEMANDE (16h57) : les ERGOTS se visent avec le VISEUR NORMAL, le cercle vert au sol est retiré ; en l'air, il atterrit sous le viseur. Le viseur s'affiche avec les ergots même sans l'amélioration de l'onde. Rien d'autre n'a changé, réseau toujours 'robots20'. Essai : i32. À TESTER PAR LUI.
+
+## Les Jumeaux (`jumeaux/`, depuis le 01/01/2027)
+- Petit jeu (thème « ça va s'écrouler »), abandonné le 26/12 puis repris à sa demande (« vas-y, termine pour voir »). Deux créatures jumelles s'évadent : l'une FIGE (violet et noir), l'autre FAIT TOMBER (jaune et blanc). 1re personne, écran coupé en deux, manettes ou clavier, mode « Jouer seul » (les deux pouvoirs). Ordinateur seulement.
+- Version 1 : départ + 3 salles calmes (figer, faire tomber, les deux), course, saut, glissade, accroche aux rebords. EN LIGNE SANS code d'accès, code BROUILLÉ. À TESTER PAR LUI.
+- SES RÈGLES : les objets réagissent toujours de la même façon (les lois sont dans monde.js) ; salles pas trop colorées ; pas d'armes ; pas de salles secondaires ; rien ne ressemble à Portal.
+- Sources lisibles hors du dépôt : zip « Jumeaux_sources.zip » (LISEZ-MOI.md). Publier : `node construire.mjs --brouiller`, puis copier sortie/index.html ici.
+- SUITE prévue si ça lui plaît : la poursuite avec les robots, les autres salles, le boss, puis le mode en ligne avec le chat vocal.
