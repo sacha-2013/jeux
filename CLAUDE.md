@@ -752,6 +752,12 @@ Sons : Kenney « Impact Sounds » (CC0).
   CHOIX DE CLAUDE, À CONFIRMER : tous les chiffres (REGLES_F, REGLES_M) et les prix ; environ 5 s de tir qui touche par niveau ; le poing va droit sur un robot presque devant (moins de 15 m).
   Sources : v54/foudre (minigun_56.py, fabriquer_foudre.py, foudre_b.js, brancher_foudre.py) ; MAINTENANT modifier directement v54/base/jeu.js. Essayer : …/robots/?foudre puis « S'entraîner » (?foudre=pieces = pièce par pièce), ?minigun. Réseau 'robots26'. Essais : f1 à f6, g1 à g3, d9 et d10 (deux joueurs), i17f (robots), l1f, fz. PAS TESTÉ : vrais téléphones, vraie connexion.
   ENSUITE : parler des QUÊTES avec lui, puis les Flammes, puis l'animation d'amélioration magnifique.
+- Version 57 (01/01/2027, fin d'après-midi), SES DEMANDES (16h50), À TESTER PAR LUI :
+  QUÊTES, BADGES ET CLASSES SE RÉCUPÈRENT À LA MAIN : plus aucun message en pleine partie quand une quête est finie, seulement un petit rond rouge avec le nombre (sur « Quêtes » et sur sa classe à l'accueil, et sur les onglets) ; bouton « Récupérer ». Une quête finie mais pas prise à minuit reste à prendre le lendemain.
+  CLASSEMENT PLUS LENT, avec des PALIERS (Bronze 1, 2, 3, Argent 1…) : chaque palier donne des boulons, une classe entière finie en donne beaucoup plus. PALIERS et PLEINES dans jeu.js ; chiffres CHOISIS PAR CLAUDE, À CONFIRMER : Légende à 3 500 XP (avant 800), dernier palier à 6 000. L'XP des joueurs est gardée, donc leur classe affichée peut baisser ; ce que l'ancien système avait déjà payé pour une classe finie ne se reprend pas.
+  SUPER DE L'INSECTE, l'effet est refait (avant : un disque plat à hauteur des yeux, presque invisible) : trois faux géantes d'énergie tournent autour de lui, un grand croissant par coup, puis elles se plantent dans le sol (SuperMante). Dégâts, durée et portée INCHANGÉS.
+  Réseau toujours 'robots26'. Essais : q1 (récupérer, ordinateur et téléphone), q3 (fin de partie), s1 (Super), d11 (Super à deux). Construire pour un essai : ess/goD.sh.
+  ENSUITE : les Flammes (stade 3), puis l'animation d'amélioration magnifique, puis les retouches.
 
 ## Les Jumeaux (`jumeaux/`, depuis le 01/01/2027)
 - Petit jeu (thème « ça va s'écrouler »), abandonné le 26/12 puis repris à sa demande (« vas-y, termine pour voir »). Deux créatures jumelles s'évadent : l'une FIGE (violet et noir), l'autre FAIT TOMBER (jaune et blanc). 1re personne, écran coupé en deux, manettes ou clavier, mode « Jouer seul » (les deux pouvoirs). Ordinateur seulement.
