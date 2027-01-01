@@ -836,3 +836,9 @@ Sons : Kenney « Impact Sounds » (CC0).
   - Essai : `npm i --no-save peer`, puis node t40.mjs (`images` ; LAG=90 = connexion lente qui perd des messages). PAS TESTÉ : deux vrais appareils, le vrai serveur de contact. Pas de relais de secours maison comme dans Abysséa (à ajouter si des réseaux bloquent).
   - PLUS TARD : chat vocal avec la voix modifiée, balance géante.
 - **SA DÉCISION (01/01/2027, 20h13) : PAS de bouton « Continuer seul » dans le jeu en ligne des Jumeaux, à RETIRER PLUS TARD (pas encore fait, il teste d'abord la version 13).** Le bouton « Continuer » du mode seul n'est pas concerné.
+- **Version 14 (01/01/2027, 21h), SES DEMANDES (20h54, 20h56), À TESTER PAR LUI. Son frère et lui ont adoré la version 13.**
+  - LES ARAIGNÉES SORTENT DE NOUVEAU DES CONDUITS DU LONG COULOIR, MAIS PAS À L'INFINI (remplace « plus aucun robot ne revient ») : 17 conduits, UNE SEULE araignée par conduit pour toute la partie, même après une mort (t.vide ; seule une nouvelle partie les remplit). Elles ne sortent plus que des conduits, plus jamais de nulle part. CHOIX DE CLAUDE, À CONFIRMER : 2 en chasse à la fois à deux, 1 en solo ; aucune nouvelle si 4 araignées (3 en solo) sont déjà réveillées ; environ 4,5 s entre deux (REGLES_ROBOTS : conduits, ensemble, nombre, seul, rythme). Celles déjà sur place n'ont pas changé.
+  - LE JAUNE : DE NOUVEAU DEUX TIRS pour tuer une araignée (remplace « un seul tir », version 8.2) : le 1er la plaque au sol 2,2 s, le 2e l'écrase. Le violet, toujours deux.
+  - Réseau : VERSION 2 (les deux joueurs doivent recharger la page ; les parties gardées restent).
+  - Essais : t41 (conduits, `seul`), t40 (araignée qui sort et deux tirs du jaune chez les deux). t35 est dans anciens/.
+  - TOUJOURS À FAIRE : retirer « Continuer seul » (sa décision, 20h13). DEMAIN : on continue, lui demander par quoi (balance géante plus dure, ou autre couloir en ruine avec les bonus).
