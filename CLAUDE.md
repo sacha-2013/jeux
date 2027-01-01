@@ -835,3 +835,4 @@ Sons : Kenney « Impact Sounds » (CC0).
   - Toute NOUVELLE SALLE : ce qui se décide (plaques, portes, balance…) se décide chez celui qui tient la partie, puis s'envoie (voir 'grille', 'tour'). Les blocs, eux, passent tout seuls.
   - Essai : `npm i --no-save peer`, puis node t40.mjs (`images` ; LAG=90 = connexion lente qui perd des messages). PAS TESTÉ : deux vrais appareils, le vrai serveur de contact. Pas de relais de secours maison comme dans Abysséa (à ajouter si des réseaux bloquent).
   - PLUS TARD : chat vocal avec la voix modifiée, balance géante.
+- **SA DÉCISION (01/01/2027, 20h13) : PAS de bouton « Continuer seul » dans le jeu en ligne des Jumeaux, à RETIRER PLUS TARD (pas encore fait, il teste d'abord la version 13).** Le bouton « Continuer » du mode seul n'est pas concerné.
