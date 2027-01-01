@@ -809,3 +809,5 @@ Sons : Kenney « Impact Sounds » (CC0).
 - Version 9.1 (01/01/2027, 18h15), SA DEMANDE (18h06) : UNE SEULE ORBE, tout à la fin du long couloir (salle d'arrivée), pour que ça ne soit pas trop simple. À TESTER PAR LUI.
 - Version 9.2 (01/01/2027, 18h20), SA DEMANDE (18h10) : l'INVENTAIRE est une barre en bas à droite, fond un peu transparent, objets nets. À TESTER PAR LUI. PLUS TARD : l'orbe de soin devient une MACHINE, assets à demander à CHATGPT.
   LA SUITE, RIEN DE CODÉ : d'abord une SALLE DE COORDINATION (3 idées proposées, il n'a pas encore choisi), puis la BALANCE GÉANTE (l'idée lui plaît). Détail dans LISEZ-MOI.md du zip.
+- Version 9.3 (01/01/2027, 18h30), SA DEMANDE (18h18) : PLUS AUCUN ROBOT NE REVIENT (ni par les trappes, ni après une mort) ; il se faisait déborder. À TESTER PAR LUI. INVENTAIRE VALIDÉ (18h14).
+  PLUS TARD (18h20) : un AUTRE COULOIR plus chaotique, vraiment en ruine, avec du vrai parcours et les BONUS.
