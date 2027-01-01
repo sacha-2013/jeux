@@ -758,6 +758,12 @@ Sons : Kenney « Impact Sounds » (CC0).
   SUPER DE L'INSECTE, l'effet est refait (avant : un disque plat à hauteur des yeux, presque invisible) : trois faux géantes d'énergie tournent autour de lui, un grand croissant par coup, puis elles se plantent dans le sol (SuperMante). Dégâts, durée et portée INCHANGÉS.
   Réseau toujours 'robots26'. Essais : q1 (récupérer, ordinateur et téléphone), q3 (fin de partie), s1 (Super), d11 (Super à deux). Construire pour un essai : ess/goD.sh.
   ENSUITE : les Flammes (stade 3), puis l'animation d'amélioration magnifique, puis les retouches.
+- Version 58 (01/01/2027, 17h40), SES DEMANDES (17h17-17h23), À TESTER PAR LUI :
+  FOUDRE : la JAUGE se remplit beaucoup plus lentement (6 par seconde de sprint, avant 24 : environ 17 s pour la remplir, 25 s avec la Réserve). LA FOUDRE EST UNE FORME (REMPLACE le dash court de la 56) : en l'air, encore « sauter » = il devient un éclair et se balade dans tous les sens (il monte et descend avec le regard) tant qu'il reste de l'énergie ; « sauter » ou « tirer » = il redevient un robot. SANS ÉNERGIE, il saute, c'est tout. ÉCLAIRS des mains : 26 m (avant 15). RIVETEUSE : SA RÈGLE, une arme est un OBJET qu'il tient (avant, elle se confondait avec l'avant-bras) : vraie poignée, arme au-dessus et devant le poing, coude en bas.
+  MINIGUN : au niveau 5, plus de traits bleus, tout est orange et rouge.
+  CHOIX DE CLAUDE, À CONFIRMER : 18 d'énergie par seconde de forme (5 à 6 s avec la jauge pleine), 12 pour se transformer, 14 dégâts par robot traversé, le même robot reblessé au plus toutes les 1,2 s. Les robots de l'ordinateur gardent le dash court.
+  PAS SÛR : il a dit aussi « la mini, c'est un objet » ; compris comme le minigun tenu en main, rien changé à sa prise (deux mains), à lui demander.
+  Réseau 'robots27'. Code : formeF, vueF, dasherF, riveteuseF dans jeu.js. Essais : fo1 (la forme), r4 (la riveteuse), g5 (niveau 5), d10.
 
 ## Les Jumeaux (`jumeaux/`, depuis le 01/01/2027)
 - Petit jeu (thème « ça va s'écrouler »), abandonné le 26/12 puis repris à sa demande (« vas-y, termine pour voir »). Deux créatures jumelles s'évadent : l'une FIGE (violet et noir), l'autre FAIT TOMBER (jaune et blanc). 1re personne, écran coupé en deux, manettes ou clavier, mode « Jouer seul » (les deux pouvoirs). Ordinateur seulement.
