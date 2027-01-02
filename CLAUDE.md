@@ -777,6 +777,9 @@ Sons : Kenney « Impact Sounds » (CC0).
   MORT SUBITE : 75 s de trêve au début pour s'équiper (personne ne peut se blesser), puis « Combat ! ».
   FLUIDITÉ : 10 à 25 % de triangles en moins, même image (objets hors du champ et ombres lointaines). NETTOYAGE : ancien code de l'Essaim et des vieux gadgets retiré ; les flammes sont gardées.
   CHOIX DE CLAUDE, À CONFIRMER : 13 min, 75 s, 18 noyaux, + 10 points, force des robots. Réseau 'robots29'. Essais : as1 et mm (animation), x1 (miniguns), fm (parties entières avec des robots), nv, fd. PAS TESTÉ : vrais téléphones, vraie connexion.
+- Version 62 (02/01/2027, 13h20), SA DEMANDE (12h58 : « fais les sound effects, ils sont vraiment dégueulasses »), À TESTER PAR LUI : TOUS LES SONS REFAITS. Avant : 15 bruits de métal minuscules + des bips fabriqués par le jeu. Maintenant 57 sortes, 151 sons, faits de vrais enregistrements libres (CC0 : Kenney, Superpowers, C-Dogs SDL, GunLib / Freesound) mélangés. Chaque arme, chaque armure et chaque capacité a son bruit ; son mixage (compresseur, sons étouffés de loin).
+  Claude ne peut PAS écouter : volumes équilibrés par mesures seulement (ess/so60.py). Lui demander quels sons ne vont pas, un par un.
+  Code : sons/fabriquer_sons.py (les recettes, et où télécharger les sources), puis sons/brancher.py met la banque dans base/jeu.js ; class Sons, SONS_I / T / B / M / F. Les notes des petits airs sont les mêmes, avec un plus beau timbre. Règles du jeu et réseau INCHANGÉS.
 
 ## Les Jumeaux (`jumeaux/`, depuis le 01/01/2027)
 - Petit jeu (thème « ça va s'écrouler »), abandonné le 26/12 puis repris à sa demande (« vas-y, termine pour voir »). Deux créatures jumelles s'évadent : l'une FIGE (violet et noir), l'autre FAIT TOMBER (jaune et blanc). 1re personne, écran coupé en deux, manettes ou clavier, mode « Jouer seul » (les deux pouvoirs). Ordinateur seulement.
